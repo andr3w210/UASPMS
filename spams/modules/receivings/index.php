@@ -1420,9 +1420,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="card-body p-4">
                 <div class="workspace-header mb-3">
                     <div class="workspace-header-copy">
-                        <p class="page-kicker mb-1">Supply Operations</p>
                         <h5 class="page-title mb-1">Encode Receiving</h5>
-                        <p class="text-muted mb-0">Capture deliveries, inspect accepted quantities, and prepare IAR output from a receiving workspace that stays usable on smaller screens.</p>
                     </div>
                 </div>
                 <?php if ($errors): ?><div class="alert alert-danger receiving-alert receiving-alert-danger"><i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i><div><?php foreach ($errors as $error): ?><div><?php echo h($error); ?></div><?php endforeach; ?></div></div><?php endif; ?>
@@ -1538,13 +1536,13 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                             <table class="table table-sm" style="font-size:12px;" data-no-table-search>
                                                                 <thead>
                                                                     <tr>
-                                                                        <th style="width:40px">Line</th>
-                                                                        <th>Description</th>
-                                                                        <th style="width:70px">Type</th>
-                                                                        <th class="text-end" style="width:75px">Ordered</th>
-                                                                        <th class="text-end" style="width:75px">Received</th>
-                                                                        <th class="text-end" style="width:75px">Remaining</th>
-                                                                        <th style="width:70px">Status</th>
+                                                                        <th scope="col" style="width:40px">Line</th>
+                                                                        <th scope="col">Description</th>
+                                                                        <th scope="col" style="width:70px">Type</th>
+                                                                        <th scope="col" class="text-end" style="width:75px">Ordered</th>
+                                                                        <th scope="col" class="text-end" style="width:75px">Received</th>
+                                                                        <th scope="col" class="text-end" style="width:75px">Remaining</th>
+                                                                        <th scope="col" style="width:70px">Status</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody id="detailItemsBody"></tbody>
@@ -1565,7 +1563,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <?php endif; ?>
 
                                 <?php if ($selectedPurchaseOrder): ?>
-                                        <div class="workspace-header mb-3 p-3 rounded-3" style="background:var(--bs-secondary-bg); font-size:12px;">
+                                        <div class="workspace-header receiving-selected-po-header mb-3 p-3">
                                             <div class="workspace-header-copy">
                                                 <span class="fw-semibold"><?php echo h($selectedPurchaseOrder['po_number']); ?></span>
                                                 <span class="text-muted ms-2"><?php echo h($selectedPurchaseOrder['supplier_name']); ?></span>
@@ -1652,7 +1650,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <input type="hidden" name="confirm_physical_receipt_checked" id="confirm_physical_receipt_checked" value="<?php echo $form['confirm_physical_receipt'] === '1' ? '1' : '0'; ?>">
                             <input type="hidden" name="purchase_order_id" value="<?php echo (int) $selectedPurchaseOrder['id']; ?>">
                         <section class="receiving-section" id="receivingHeaderSection">
-                        <div class="receiving-section-heading"><i class="bi bi-clipboard2-check"></i><div><h6>Receiving Header</h6><p>Record the delivery date, receipt references, inspector, and notes.</p></div></div>
+                        <div class="receiving-section-heading"><h6>Receiving Header</h6></div>
                         <div class="row g-3 mb-4 workspace-filter-panel receiving-header-panel">
                             <div class="col-12">
                                 <div id="receiving_form_feedback" class="alert alert-danger small py-2 px-3 mb-0 d-none" role="alert" aria-live="polite"></div>
@@ -1675,7 +1673,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
 
                         <section class="receiving-section" id="receivingItemsSection">
-                        <div class="receiving-section-heading"><i class="bi bi-box-seam"></i><div><h6>Items Workspace</h6><p>Encode delivered, accepted, and rejected quantities one line at a time.</p></div></div>
+                        <div class="receiving-section-heading"><h6>Items</h6></div>
                         <div class="receiving-workspace mb-4">
                             <aside class="receiving-line-list">
                                 <label class="form-label small fw-semibold d-md-none" for="receivingLinePicker">Jump to line</label>
@@ -1729,18 +1727,18 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <table class="table table-sm align-middle receiving-items-table" data-no-table-search>
                                 <thead>
                                     <tr>
-                                        <th style="width: 48px;">Line</th>
-                                        <th style="min-width: 280px;">Item</th>
-                                        <th style="width: 110px;">Type</th>
-                                        <th class="text-end" style="width: 90px;">Ordered</th>
-                                        <th class="text-end" style="width: 90px;">Received</th>
-                                        <th class="text-end" style="width: 90px;">Remaining</th>
-                                        <th style="width: 120px;">Delivered</th>
-                                        <th style="width: 120px;"><div class="receiving-accepted-heading"><span>Accepted</span><span class="small text-danger">Verify physically</span></div></th>
-                                        <th style="width: 120px;">Rejected</th>
-                                        <th style="min-width: 140px;">Condition</th>
-                                        <th style="min-width: 180px;">Remarks</th>
-                                        <th style="width: 110px;">Details</th>
+                                        <th scope="col" style="width: 48px;">Line</th>
+                                        <th scope="col" style="min-width: 280px;">Item</th>
+                                        <th scope="col" style="width: 110px;">Type</th>
+                                        <th scope="col" class="text-end" style="width: 90px;">Ordered</th>
+                                        <th scope="col" class="text-end" style="width: 90px;">Received</th>
+                                        <th scope="col" class="text-end" style="width: 90px;">Remaining</th>
+                                        <th scope="col" style="width: 120px;">Delivered</th>
+                                        <th scope="col" style="width: 120px;"><div class="receiving-accepted-heading"><span>Accepted</span><span class="small text-danger">Verify physically</span></div></th>
+                                        <th scope="col" style="width: 120px;">Rejected</th>
+                                        <th scope="col" style="min-width: 140px;">Condition</th>
+                                        <th scope="col" style="min-width: 180px;">Remarks</th>
+                                        <th scope="col" style="width: 110px;">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -2005,7 +2003,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                 <div class="table-responsive mobile-table-frame">
                     <table class="table align-middle receiving-records-table">
-                        <thead><tr><th data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th><th data-sort="ris">RIS No. <i class="bi bi-arrow-down-up text-muted small"></i></th><th data-sort="date">Received Date <i class="bi bi-arrow-down-up text-muted small"></i></th><th data-sort="po">PO Number <i class="bi bi-arrow-down-up text-muted small"></i></th><th data-sort="supplier">Supplier <i class="bi bi-arrow-down-up text-muted small"></i></th><th data-sort="dr">DR No. <i class="bi bi-arrow-down-up text-muted small"></i></th><th data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th><th class="text-end" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th><th class="text-end">Actions</th></tr></thead>
+                        <thead><tr><th scope="col" data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="ris">RIS No. <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="date">Received Date <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="po">PO Number <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="supplier">Supplier <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="dr">DR No. <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" class="text-end" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" class="text-end">Actions</th></tr></thead>
                         <tbody>
                             <?php if ($receivings): foreach ($receivings as $receiving): ?>
                                 <tr>
@@ -2044,16 +2042,19 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     </td>
                                 </tr>
                             <?php endforeach; else: ?>
-                                <tr>
-                                    <td colspan="9" class="text-center text-muted py-4">
-                                        <?php if ($filterPoNumber !== '' || $filterStatus !== ''): ?>
-                                            No receiving records matched your current filters.
-                                            <a href="<?php echo h(base_url('modules/receivings/index.php')); ?>" class="d-block mt-1">Clear filters and try again</a>
-                                        <?php else: ?>
-                                            No receiving records yet.
-                                        <?php endif; ?>
-                                    </td>
-                                </tr>
+                                <?php
+                                    $hasReceivingFilters = $filterPoNumber !== '' || $filterStatus !== '';
+                                    render_table_empty_state(
+                                        $hasReceivingFilters
+                                            ? 'No receiving records matched these filters.'
+                                            : 'No receivings yet. Start from a purchase order.',
+                                        9,
+                                        $hasReceivingFilters ? 'Clear filters' : 'Open Purchase Orders',
+                                        $hasReceivingFilters
+                                            ? base_url('modules/receivings/index.php')
+                                            : base_url('modules/purchase_orders/index.php')
+                                    );
+                                ?>
                             <?php endif; ?>
                         </tbody>
                     </table>

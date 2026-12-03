@@ -1,33 +1,3 @@
-/* University of Antique theme for SPAMS, layered over Tabler. Palette is taken from the UA seal. */
-:root,
-[data-bs-theme="light"] {
-    --ua-navy: #2b2f7e;
-    --ua-navy-deep: #1a1d52;
-    --ua-gold: #f2b705;
-    --ua-red: #c8102e;
-    --ua-green: #0a8f4a;
-
-    --tblr-primary: #2b2f7e;
-    --tblr-primary-rgb: 43, 47, 126;
-    --tblr-primary-fg: #ffffff;
-    --tblr-primary-darken: #232669;
-    --tblr-primary-lt: #e9eaf5;
-    --tblr-primary-lt-rgb: 233, 234, 245;
-    --tblr-secondary: #6b7280;
-    --tblr-success: #0a8f4a;
-    --tblr-success-rgb: 10, 143, 74;
-    --tblr-warning: #f2b705;
-    --tblr-warning-rgb: 242, 183, 5;
-    --tblr-danger: #c8102e;
-    --tblr-danger-rgb: 200, 16, 46;
-    --tblr-link-color: #2b2f7e;
-    --tblr-link-color-rgb: 43, 47, 126;
-    --tblr-link-hover-color: #1a1d52;
-    --tblr-body-bg: #f3f4f9;
-    --tblr-font-sans-serif: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-    --tblr-border-radius: 0.5rem;
-}
-
 body.ua-skin {
     background: var(--tblr-body-bg);
     font-family: var(--tblr-font-sans-serif);
@@ -79,7 +49,7 @@ body.ua-skin {
 }
 
 .navbar-vertical .nav-link {
-    border-radius: 0.5rem;
+    border-radius: var(--ua-radius-lg);
     margin: 1px 0.5rem;
 }
 
@@ -96,7 +66,7 @@ body.ua-skin {
 }
 
 .navbar-vertical .dropdown-item {
-    border-radius: 0.5rem;
+    border-radius: var(--ua-radius-lg);
     color: rgba(255, 255, 255, 0.75);
     font-size: 0.85rem;
     margin: 1px 0.5rem;
@@ -113,8 +83,8 @@ body.ua-skin {
 
 .navbar-vertical .dropdown-menu .dropdown-item.active,
 .navbar-vertical .dropdown-menu .dropdown-item.active:hover {
-    background: var(--ua-gold) !important;
-    color: var(--ua-navy-deep) !important;
+    background: var(--ua-gold);
+    color: var(--ua-navy-deep);
     font-weight: 600;
 }
 
@@ -190,12 +160,41 @@ body.ua-skin {
 
 .card {
     border-color: var(--tblr-border-color);
-    box-shadow: 0 1px 2px rgba(26, 29, 82, 0.05);
+    box-shadow: none;
 }
 
 .table thead th {
-    background: #f6f7fb;
-    color: #4b5266;
+    background: var(--ua-gray-100);
+    color: var(--ua-gray-700);
+}
+
+.ua-skin .card-header {
+    background: var(--ua-gray-50);
+}
+
+.ua-skin .workspace-summary-card,
+.ua-skin .workspace-hero,
+.ua-skin .workspace-filter-panel,
+.ua-skin .workspace-form-section,
+.ua-skin .workspace-editor-shell,
+.ua-skin .receiving-selected-po-header {
+    background: var(--ua-gray-0);
+    border: 1px solid var(--ua-gray-200);
+    border-radius: var(--ua-radius-md);
+    box-shadow: none;
+}
+
+.ua-skin .workspace-actions .btn,
+.ua-skin .workspace-filter-panel .btn {
+    border-radius: var(--ua-radius-md);
+}
+
+.ua-skin .po-list-table-wrap .po-list-table thead th,
+.ua-skin .receiving-workspace .receiving-items-table thead th {
+    background: var(--ua-gray-100);
+    position: sticky;
+    top: 0;
+    z-index: 2;
 }
 
 .btn-primary {
@@ -208,6 +207,10 @@ body.ua-skin {
 
 .badge.bg-primary-lt {
     color: var(--ua-navy);
+}
+
+.badge.text-bg-warning {
+    color: var(--ua-navy-deep) !important;
 }
 
 /* Select2 aligned with Tabler form controls */
@@ -251,7 +254,6 @@ body.compact-monitor .topbar-user-btn .text-end {
 
 .chat-widget-toggle {
     background: var(--ua-navy);
-    box-shadow: 0 0.75rem 1.75rem rgba(26, 29, 82, 0.28);
 }
 
 .chat-widget-toggle:hover {
@@ -298,17 +300,19 @@ body.ua-skin.module-master-data textarea.form-control {
 body.ua-skin.module-master-data .form-control:focus,
 body.ua-skin.module-master-data .form-select:focus {
     border-color: var(--ua-navy);
-    box-shadow: 0 0 0 0.2rem rgba(43, 47, 126, 0.15);
+    box-shadow: none;
+    outline: 2px solid var(--ua-navy);
+    outline-offset: 1px;
 }
 
 body.ua-skin.module-master-data .card,
 body.ua-skin.module-master-data .table-responsive {
-    border-radius: 0.6rem;
-    box-shadow: 0 1px 2px rgba(26, 29, 82, 0.05);
+    border-radius: var(--ua-radius-md);
+    box-shadow: none;
 }
 
 body.ua-skin.module-master-data .card-header {
-    background: #f6f7fb;
+    background: var(--ua-gray-50);
 }
 
 body.ua-skin.module-master-data .form-label {
@@ -323,7 +327,7 @@ body.ua-auth {
 
 body.ua-auth > .text-center.text-secondary {
     background: var(--tblr-body-bg);
-    padding: 0.5rem 0 !important;
+    padding: 0.5rem 0;
 }
 
 .ua-auth-shell {
@@ -341,9 +345,7 @@ body.ua-auth > .text-center.text-secondary {
 
 .ua-auth-brand {
     align-items: center;
-    background:
-        radial-gradient(circle at 85% 10%, rgba(242, 183, 5, 0.22), transparent 38%),
-        linear-gradient(160deg, var(--ua-navy) 0%, var(--ua-navy-deep) 100%);
+    background: var(--ua-navy-deep);
     color: #ffffff;
     display: flex;
     padding: 3rem;
@@ -393,7 +395,7 @@ body.ua-auth > .text-center.text-secondary {
 
 .ua-auth-points i {
     background: rgba(255, 255, 255, 0.12);
-    border-radius: 0.5rem;
+    border-radius: var(--ua-radius-lg);
     color: var(--ua-gold);
     flex: 0 0 auto;
     height: 2.2rem;
@@ -446,29 +448,29 @@ body.ua-auth > .text-center.text-secondary {
     }
 
     .asset-registry-table-frame .asset-col-primary {
-        min-width: 150px !important;
+        min-width: 150px;
         width: auto;
     }
 
     .asset-registry-table-frame .asset-col-classification {
-        min-width: 250px !important;
+        min-width: 250px;
     }
 
     .asset-registry-table-frame .asset-col-item-details {
-        min-width: 150px !important;
+        min-width: 150px;
     }
 
     .asset-registry-table-frame .asset-col-amount,
     .asset-registry-table-frame .asset-col-date {
-        min-width: 110px !important;
+        min-width: 110px;
     }
 
     .asset-registry-table-frame .asset-col-assignment {
-        min-width: 180px !important;
+        min-width: 180px;
     }
 
     .asset-registry-table-frame .asset-col-reference {
-        min-width: 150px !important;
+        min-width: 150px;
     }
 
     .asset-registry-table-frame .asset-registry-compact-meta {
@@ -493,19 +495,19 @@ body.ua-auth > .text-center.text-secondary {
     }
 
     .asset-registry-table-frame .asset-col-primary {
-        min-width: 120px !important;
+        min-width: 120px;
     }
 
     .asset-registry-table-frame .asset-col-classification {
-        min-width: 140px !important;
+        min-width: 140px;
     }
 
     .asset-registry-table-frame .asset-col-item-details {
-        min-width: 100px !important;
+        min-width: 100px;
     }
 
     .asset-registry-table-frame .asset-col-amount {
-        min-width: 76px !important;
+        min-width: 76px;
         white-space: nowrap;
     }
 
@@ -528,15 +530,15 @@ body.ua-auth > .text-center.text-secondary {
     }
 
     .asset-registry-table-frame .asset-col-date {
-        min-width: 92px !important;
+        min-width: 92px;
     }
 
     .asset-registry-table-frame .asset-col-assignment {
-        min-width: 130px !important;
+        min-width: 130px;
     }
 
     .asset-registry-table-frame .asset-col-reference {
-        min-width: 100px !important;
+        min-width: 100px;
     }
 }
 
@@ -567,7 +569,6 @@ body.ua-auth > .text-center.text-secondary {
     z-index: 4;
     min-width: 110px;
     background: #fff;
-    box-shadow: -8px 0 12px -12px rgba(15, 23, 42, 0.42);
 }
 
 .po-list-table thead .po-col-actions {
@@ -588,6 +589,14 @@ body.ua-auth > .text-center.text-secondary {
     z-index: 5;
 }
 
+.ua-skin .po-list-table-wrap .po-list-table thead .po-col-actions {
+    z-index: 6;
+}
+
+.ua-skin .po-list-table-wrap .po-list-table thead .po-col-amount {
+    z-index: 5;
+}
+
 /* Keep Select2 menus above cards/tables when attached to body */
 .select2-container--open {
     z-index: 2000;
@@ -595,4 +604,59 @@ body.ua-auth > .text-center.text-secondary {
 
 .select2-dropdown {
     z-index: 2000;
+}
+
+.ua-topbar .dropdown-menu,
+.select2-dropdown {
+    box-shadow: var(--ua-shadow-popover);
+}
+
+.ua-page-header .page-title {
+    font-size: var(--ua-font-size-xl);
+    font-weight: 700;
+}
+
+.ua-page-header .breadcrumb {
+    color: var(--ua-gray-600);
+    font-size: var(--ua-font-size-sm);
+}
+
+.ua-page-header .breadcrumb a {
+    color: var(--ua-gray-600);
+}
+
+.ua-page-header .breadcrumb a:hover {
+    color: var(--ua-navy);
+}
+
+.ua-page-header .btn-primary {
+    color: var(--ua-gray-0);
+}
+
+.ua-page-header .btn-primary:focus-visible,
+.ua-skin a:focus-visible,
+.ua-skin button:focus-visible,
+.ua-skin input:focus-visible,
+.ua-skin select:focus-visible,
+.ua-skin textarea:focus-visible {
+    outline: 2px solid var(--ua-navy);
+    outline-offset: 2px;
+}
+
+.ua-skin .table td,
+.ua-skin .table th {
+    vertical-align: middle;
+}
+
+.ua-skin .po-list-table > :not(caption) > * > * {
+    padding-bottom: var(--ua-space-2);
+    padding-top: var(--ua-space-2);
+}
+
+.ua-skin .receiving-section-heading {
+    align-items: center;
+    border-bottom: 1px solid var(--ua-gray-200);
+    display: flex;
+    margin-bottom: var(--ua-space-3);
+    padding-bottom: var(--ua-space-2);
 }

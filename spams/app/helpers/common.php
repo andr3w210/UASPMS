@@ -1,8 +1,62 @@
 <?php
 
+const PPE_RESIDUAL_VALUE_RATE = 0.05;
+
 function h(?string $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+function render_page_header(string $title, array $breadcrumbs, ?array $primaryAction = null): void
+{
+    ?>
+    <div class="page-header d-print-none ua-page-header">
+        <div class="container-fluid">
+            <div class="row g-2 align-items-center">
+                <div class="col">
+                    <h1 class="page-title"><?php echo h($title); ?></h1>
+                </div>
+                <?php if (!empty($primaryAction['label']) && !empty($primaryAction['href'])): ?>
+                    <div class="col-auto ms-auto">
+                        <a class="btn btn-primary" href="<?php echo h((string) $primaryAction['href']); ?>">
+                            <?php echo h((string) $primaryAction['label']); ?>
+                        </a>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <?php if ($breadcrumbs): ?>
+                <nav class="mt-2" aria-label="Breadcrumb">
+                    <ol class="breadcrumb breadcrumb-arrows mb-0">
+                        <?php foreach (array_values($breadcrumbs) as $index => $breadcrumb): ?>
+                            <?php $isCurrent = $index === count($breadcrumbs) - 1; ?>
+                            <li class="breadcrumb-item<?php echo $isCurrent ? ' active' : ''; ?>"<?php echo $isCurrent ? ' aria-current="page"' : ''; ?>>
+                                <?php if (!$isCurrent && !empty($breadcrumb['href'])): ?>
+                                    <a href="<?php echo h((string) $breadcrumb['href']); ?>"><?php echo h((string) ($breadcrumb['label'] ?? '')); ?></a>
+                                <?php else: ?>
+                                    <?php echo h((string) ($breadcrumb['label'] ?? '')); ?>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ol>
+                </nav>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php
+}
+
+function render_table_empty_state(string $message, int $columnCount, ?string $actionLabel = null, ?string $actionUrl = null): void
+{
+    ?>
+    <tr>
+        <td colspan="<?php echo max(1, $columnCount); ?>" class="table-empty-state text-center py-4">
+            <span class="text-muted"><?php echo h($message); ?></span>
+            <?php if ($actionLabel !== null && $actionLabel !== '' && $actionUrl !== null && $actionUrl !== ''): ?>
+                <div><a class="btn btn-sm btn-outline-primary mt-2" href="<?php echo h($actionUrl); ?>"><?php echo h($actionLabel); ?></a></div>
+            <?php endif; ?>
+        </td>
+    </tr>
+    <?php
 }
 
 function base_url(string $path = ''): string
@@ -861,6 +915,11 @@ function resolve_effective_useful_life_years($classificationUsefulLifeYears, $ac
     return null;
 }
 
+function is_depreciable_property_type($itemType): bool
+{
+    return trim((string) $itemType) === 'equipment';
+}
+
 function calculate_accumulated_depreciation($acquisitionCost, $acquisitionDate, $usefulLifeYears, $asOfDate): array
 {
     $cost = (float) ($acquisitionCost ?? 0);
@@ -868,7 +927,7 @@ function calculate_accumulated_depreciation($acquisitionCost, $acquisitionDate, 
     $defaultResult = [
         'accumulated_depreciation' => 0.0,
         'carrying_amount' => round(max($cost, 0.0), 2),
-        'salvage_value' => round(max($cost, 0.0) * 0.10, 2),
+        'salvage_value' => round(max($cost, 0.0) * PPE_RESIDUAL_VALUE_RATE, 2),
         'depreciable_base' => 0.0,
         'monthly_depreciation' => 0.0,
         'depreciated_months' => 0,
@@ -884,7 +943,7 @@ function calculate_accumulated_depreciation($acquisitionCost, $acquisitionDate, 
         return $defaultResult;
     }
 
-    $salvageValue = round($cost * 0.10, 2);
+    $salvageValue = round($cost * PPE_RESIDUAL_VALUE_RATE, 2);
     $depreciableBase = max($cost - $salvageValue, 0.0);
     if ($depreciableBase <= 0) {
         return [

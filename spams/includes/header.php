@@ -53,13 +53,14 @@ $bodyClass = trim(implode(' ', array_filter($bodyClasses)));
 <head>
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    <meta name="theme-color" content="#2b2f7e">
+    <meta name="theme-color" content="#1c355e">
     <meta name="spams-session-timeout-minutes" content="<?php echo h((string) ((int) (($_SESSION['user_id'] ?? 0) > 0 ? (function_exists('db') && function_exists('get_system_setting') ? (int) get_system_setting(db(), 'session_timeout_minutes', '30') : 30) : 30))); ?>">
     <title><?php echo h($pageTitle); ?> | SPAMS</title>
     <link rel="icon" type="image/png" href="<?php echo base_url('assets/img/ua-logo.png'); ?>">
     <link href="<?php echo base_url('assets/vendor/tabler/css/tabler.min.css'); ?>" rel="stylesheet">
     <link href="<?php echo base_url('assets/vendor/tabler/icons/bootstrap-icons.min.css'); ?>" rel="stylesheet">
     <link href="<?php echo base_url('assets/vendor/tabler/select2/select2.min.css'); ?>" rel="stylesheet">
+    <link href="<?php echo base_url('assets/css/tokens.css?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/css/tokens.css'))); ?>" rel="stylesheet">
     <link href="<?php echo base_url('assets/css/app.css?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/css/app.css'))); ?>" rel="stylesheet">
     <link href="<?php echo base_url('assets/css/ua-theme.css?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/css/ua-theme.css'))); ?>" rel="stylesheet">
 </head>

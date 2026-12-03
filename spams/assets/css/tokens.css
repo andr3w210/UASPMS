@@ -1,0 +1,112 @@
+:root,
+[data-bs-theme="light"] {
+    color-scheme: light;
+
+    --ua-navy: #1c355e;
+    --ua-navy-deep: #142743;
+    --ua-navy-rgb: 28, 53, 94;
+    --ua-gold: #c49620;
+    --ua-red: #a63a3a;
+    --ua-green: #2d6a4f;
+
+    --ua-gray-0: #ffffff;
+    --ua-gray-50: #f8fafc;
+    --ua-gray-100: #f1f5f9;
+    --ua-gray-200: #e2e8f0;
+    --ua-gray-300: #cbd5e1;
+    --ua-gray-400: #94a3b8;
+    --ua-gray-500: #64748b;
+    --ua-gray-600: #475569;
+    --ua-gray-700: #334155;
+    --ua-gray-800: #1e293b;
+    --ua-gray-900: #0f172a;
+
+    --ua-status-success-bg: #e8f3ec;
+    --ua-status-success-text: #20583d;
+    --ua-status-warning-bg: #f7edcf;
+    --ua-status-warning-text: #4a3912;
+    --ua-status-danger-bg: #f8e9e9;
+    --ua-status-danger-text: #7e2929;
+    --ua-status-info-bg: #e8eef5;
+    --ua-status-info-text: #263f5e;
+    --ua-status-neutral-bg: #edf0f3;
+    --ua-status-neutral-text: #3f4d5d;
+
+    --ua-font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+
+    --ua-font-size-xs: 0.75rem;
+    --ua-font-size-sm: 0.8125rem;
+    --ua-font-size-base: 0.875rem;
+    --ua-font-size-md: 1rem;
+    --ua-font-size-lg: 1.125rem;
+    --ua-font-size-xl: 1.25rem;
+    --ua-font-size-2xl: 1.5rem;
+    --ua-font-size-3xl: 1.875rem;
+
+    --ua-space-1: 0.25rem;
+    --ua-space-2: 0.5rem;
+    --ua-space-3: 0.75rem;
+    --ua-space-4: 1rem;
+    --ua-space-5: 1.25rem;
+    --ua-space-6: 1.5rem;
+    --ua-space-8: 2rem;
+
+    --ua-radius-sm: 4px;
+    --ua-radius-md: 6px;
+    --ua-radius-lg: 8px;
+    --ua-radius-pill: 999px;
+    --ua-shadow-popover: 0 4px 12px rgba(20, 39, 67, 0.12);
+
+    --tblr-primary: var(--ua-navy);
+    --tblr-primary-rgb: var(--ua-navy-rgb);
+    --tblr-primary-fg: var(--ua-gray-0);
+    --tblr-primary-darken: var(--ua-navy-deep);
+    --tblr-primary-lt: var(--ua-gray-100);
+    --tblr-primary-lt-rgb: 241, 245, 249;
+    --tblr-secondary: var(--ua-gray-600);
+    --tblr-secondary-rgb: 71, 85, 105;
+    --tblr-success: var(--ua-green);
+    --tblr-success-rgb: 45, 106, 79;
+    --tblr-warning: var(--ua-gold);
+    --tblr-warning-rgb: 196, 150, 32;
+    --tblr-danger: var(--ua-red);
+    --tblr-danger-rgb: 166, 58, 58;
+    --tblr-info: var(--ua-navy);
+    --tblr-info-rgb: var(--ua-navy-rgb);
+    --tblr-link-color: var(--ua-navy);
+    --tblr-link-color-rgb: var(--ua-navy-rgb);
+    --tblr-link-hover-color: var(--ua-navy-deep);
+    --tblr-body-bg: var(--ua-gray-50);
+    --tblr-body-color: var(--ua-gray-900);
+    --tblr-border-color: var(--ua-gray-200);
+    --tblr-font-sans-serif: var(--ua-font-sans);
+    --tblr-border-radius: var(--ua-radius-md);
+    --tblr-border-radius-sm: var(--ua-radius-sm);
+    --tblr-border-radius-lg: var(--ua-radius-lg);
+
+    --bs-primary: var(--ua-navy);
+    --bs-primary-rgb: var(--ua-navy-rgb);
+    --bs-success: var(--ua-green);
+    --bs-warning: var(--ua-gold);
+    --bs-danger: var(--ua-red);
+    --bs-info: var(--ua-navy);
+    --bs-info-rgb: var(--ua-navy-rgb);
+    --bs-body-bg: var(--ua-gray-50);
+    --bs-body-color: var(--ua-gray-900);
+    --bs-border-color: var(--ua-gray-200);
+    --bs-font-sans-serif: var(--ua-font-sans);
+}
+
+body {
+    font-family: var(--ua-font-sans);
+    font-size: var(--ua-font-size-base);
+}
+
+.table,
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.table-responsive .table {
+    font-variant-numeric: tabular-nums;
+}

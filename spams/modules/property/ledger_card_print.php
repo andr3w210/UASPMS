@@ -454,7 +454,7 @@ if ($db) {
 
     foreach ($cards as &$card) {
         ledger_sort_rows($card['ledger']);
-        if (($card['item_type'] ?? '') !== 'equipment') {
+        if (!is_depreciable_property_type($card['item_type'] ?? '')) {
             continue;
         }
 

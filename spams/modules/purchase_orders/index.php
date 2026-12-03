@@ -552,21 +552,20 @@ if (($_GET['export'] ?? '') === 'csv') {
     );
 }
 
+$page_header_action = [
+    'label' => 'Encode New PO',
+    'href' => base_url('modules/purchase_orders/create.php'),
+];
+
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 <section class="row g-4 page-section">
     <div class="col-12">
-        <div class="workspace-header mb-3">
-            <div class="workspace-header-copy">
-                <p class="page-kicker mb-1">Supply Operations</p>
-                <h5 class="page-title mb-1">Encoded Purchase Orders</h5>
-                <p class="text-muted mb-0">Review encoded, partial, completed, and cancelled purchase orders from a workspace that adapts cleanly on phone and tablet.</p>
-            </div>
+        <div class="workspace-header mb-3 justify-content-end">
             <div class="workspace-actions">
                 <a href="<?php echo h(base_url('modules/purchase_orders/index.php?' . http_build_query(array_merge($_GET, ['export' => 'csv'])))); ?>" class="btn btn-outline-success btn-sm">Export CSV</a>
-                <a href="<?php echo base_url('modules/purchase_orders/create.php'); ?>" class="btn btn-primary btn-sm">Encode New PO</a>
             </div>
         </div>
 
@@ -632,16 +631,16 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <table class="table table-sm align-middle po-list-table">
                         <thead>
                             <tr>
-                                <th data-sort="ref">System Ref <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="po">PO Number <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="date">Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="supplier">Supplier <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="fund">Fund <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="receiving">Receiving <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="enddate">End Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th class="text-end po-col-amount" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th class="text-end po-col-actions">Actions</th>
+                                <th scope="col" data-sort="ref">System Ref <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="po">PO Number <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="date">Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="supplier">Supplier <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="fund">Fund <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="receiving">Receiving <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="enddate">End Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" class="text-end po-col-amount" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" class="text-end po-col-actions">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -726,7 +725,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
-                                <tr><td colspan="10" class="text-center text-muted py-4">No purchase orders encoded yet.</td></tr>
+                                <?php render_table_empty_state('No purchase orders yet. Encode one to start receiving deliveries.', 10, 'Encode a Purchase Order', base_url('modules/purchase_orders/create.php')); ?>
                             <?php endif; ?>
                         </tbody>
                     </table>

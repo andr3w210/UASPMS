@@ -729,30 +729,15 @@ $hasNotifications = $notificationBadgeCount > 0;
     </div>
 </header>
 
-<div class="page-header d-print-none">
-    <div class="container-fluid">
-        <div class="row g-2 align-items-center">
-            <div class="col">
-                <div class="page-pretitle"><?php echo h($roleName); ?></div>
-                <h2 class="page-title"><?php echo h($pageTitle ?? 'Dashboard'); ?></h2>
-            </div>
-        </div>
-        <?php
-        $activeMenuItem = spams_find_active_menu_item($path ?? ($_SERVER['PHP_SELF'] ?? ''), $menuGroups, $currentRole ?? null);
-        if ($activeMenuItem):
-            $breadcrumbSection = h($activeMenuItem['groupLabel']);
-            $breadcrumbPage = h($activeMenuItem['itemLabel']);
-        ?>
-        <nav class="mt-2" aria-label="breadcrumb">
-            <ol class="breadcrumb breadcrumb-arrows mb-0">
-                <li class="breadcrumb-item"><a href="<?php echo base_url('dashboard/index.php'); ?>">Dashboard</a></li>
-                <li class="breadcrumb-item"><span><?php echo $breadcrumbSection; ?></span></li>
-                <li class="breadcrumb-item active" aria-current="page"><?php echo $breadcrumbPage; ?></li>
-            </ol>
-        </nav>
-        <?php endif; ?>
-    </div>
-</div>
+<?php
+$activeMenuItem = spams_find_active_menu_item($path ?? ($_SERVER['PHP_SELF'] ?? ''), $menuGroups, $currentRole ?? null);
+$pageBreadcrumbs = [['label' => 'Dashboard', 'href' => base_url('dashboard/index.php')]];
+if ($activeMenuItem) {
+    $pageBreadcrumbs[] = ['label' => $activeMenuItem['groupLabel']];
+    $pageBreadcrumbs[] = ['label' => $activeMenuItem['itemLabel']];
+}
+render_page_header((string) ($pageTitle ?? 'Dashboard'), $pageBreadcrumbs, $page_header_action ?? null);
+?>
 
 <main id="main" class="page-body mt-3">
     <div class="container-fluid page-shell">
