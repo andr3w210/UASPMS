@@ -669,17 +669,33 @@ function operational_status_badge_class(string $domain, string $status): string
         $status = 'pending';
     }
 
-    $classes = [
-        'purchase_order' => ['encoded' => 'text-bg-secondary', 'partial' => 'text-bg-warning', 'completed' => 'text-bg-success', 'cancelled' => 'text-bg-danger'],
-        'receiving' => ['draft' => 'text-bg-secondary', 'partial' => 'text-bg-warning', 'completed' => 'text-bg-success', 'cancelled' => 'text-bg-danger', 'rejected' => 'text-bg-danger'],
-        'posted_transaction' => ['posted' => 'text-bg-success', 'cancelled' => 'text-bg-danger'],
-        'stock_adjustment' => ['pending' => 'text-bg-warning', 'approved' => 'text-bg-success', 'cancelled' => 'text-bg-danger'],
-        'count_session' => ['open' => 'text-bg-success', 'closed' => 'text-bg-secondary'],
-        'inventory_count' => ['pending' => 'text-bg-secondary', 'found' => 'text-bg-success', 'missing' => 'text-bg-danger', 'for_repair' => 'text-bg-warning', 'for_disposal' => 'text-bg-danger', 'wrong_office' => 'text-bg-info', 'wrong_accountable' => 'text-bg-info'],
-        'supply_count' => ['pending' => 'text-bg-secondary', 'match' => 'text-bg-success', 'shortage' => 'text-bg-warning', 'overage' => 'text-bg-danger', 'not_counted' => 'text-bg-dark'],
+    $statusColors = [
+        'approved' => 'text-bg-success',
+        'completed' => 'text-bg-success',
+        'found' => 'text-bg-success',
+        'match' => 'text-bg-success',
+        'open' => 'text-bg-success',
+        'posted' => 'text-bg-success',
+        'active' => 'text-bg-success',
+        'partial' => 'text-bg-warning',
+        'pending' => 'text-bg-warning',
+        'for_repair' => 'text-bg-warning',
+        'shortage' => 'text-bg-warning',
+        'overage' => 'text-bg-danger',
+        'cancelled' => 'text-bg-danger',
+        'for_disposal' => 'text-bg-danger',
+        'missing' => 'text-bg-danger',
+        'rejected' => 'text-bg-danger',
+        'wrong_accountable' => 'text-bg-info',
+        'wrong_office' => 'text-bg-info',
+        'draft' => 'text-bg-secondary',
+        'encoded' => 'text-bg-secondary',
+        'closed' => 'text-bg-secondary',
+        'inactive' => 'text-bg-secondary',
+        'not_counted' => 'text-bg-dark',
     ];
 
-    return $classes[$domain][$status] ?? 'text-bg-secondary';
+    return $statusColors[$status] ?? 'text-bg-secondary';
 }
 
 function operational_status_badge(string $domain, string $status, string $extraClass = ''): string

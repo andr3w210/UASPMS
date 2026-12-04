@@ -1520,19 +1520,23 @@ if (($_GET['export'] ?? '') === 'csv') {
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
+$distributionHeaderAction = $distributionPage === 'list'
+    ? [
+        'label' => 'New Distribution',
+        'href' => base_url('modules/distributions/create.php?document_type=' . urlencode((string) $distributionType) . '&semi_type=' . urlencode((string) $distributionSemiType)),
+    ]
+    : null;
+render_page_header($page_title, [
+    ['label' => 'Home', 'href' => base_url('index.php')],
+    ...($distributionPage === 'list' ? [] : [['label' => 'Distributions', 'href' => base_url('modules/distributions/index.php')]]),
+    ['label' => $page_title],
+], $distributionHeaderAction);
 ?>
 <section class="row g-4 page-section">
     <?php if ($distributionPage === 'create'): ?>
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
-                                <div class="workspace-header mb-3">
-                                    <div class="workspace-header-copy">
-                                        <p class="page-kicker mb-1">Property Operations</p>
-                                        <h5 class="page-title mb-1">Distribution Workspace</h5>
-                                        <p class="text-muted mb-0">Choose the correct accountability document, assign units, and post distributions from one responsive workspace.</p>
-                                    </div>
-                                </div>
                                 <div class="alert alert-info mb-3">
                                     <div class="fw-semibold">Workflow cue</div>
                                     <div class="small">Start from completed receiving records, choose the right accountability document, assign the accountable office and employee, then print PAR/ICS and QR tags after posting.</div>
@@ -1771,9 +1775,6 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <p class="text-muted mb-0">Review posted accountability documents and correct the header details when the assigned office, employee, or notes were entered incorrectly.</p>
                     </div>
                     <div class="workspace-actions">
-                        <?php if ($distributionPage === 'list'): ?>
-                            <a href="<?php echo base_url('modules/distributions/create.php?document_type=' . urlencode((string) $distributionType) . '&semi_type=' . urlencode((string) $distributionSemiType)); ?>" class="btn btn-primary">New Distribution</a>
-                        <?php endif; ?>
                         <a href="<?php echo h(base_url('modules/distributions/index.php?' . http_build_query(array_merge($_GET, ['export' => 'csv'])))); ?>" class="btn btn-sm btn-outline-success">Export CSV</a>
                         <a href="<?php echo base_url('modules/distributions/par_office.php'); ?>" class="btn btn-sm btn-outline-primary" target="_blank">PAR by Office</a>
                         <a href="<?php echo base_url('modules/distributions/ics_office.php'); ?>" class="btn btn-sm btn-outline-success" target="_blank">ICS by Office</a>
@@ -2012,20 +2013,20 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     </div>
                 </div>
                 <div class="table-responsive mobile-table-frame">
-                    <table class="table align-middle">
+                    <table class="table table-sm align-middle distribution-register-table">
                         <thead>
                             <tr>
-                                <th style="width:36px;"><span class="visually-hidden">Select</span></th>
-                                <th data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="docno">Document No. <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="date">Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="type">Type <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="items">Items <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="office">Office <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="employee">Employee <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th class="text-end">Actions</th>
-                                <th class="text-end" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" style="width:36px;"><span class="visually-hidden">Select</span></th>
+                                <th scope="col" data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="docno">Document No. <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="date">Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="type">Type <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="items">Items <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="office">Office <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="employee">Employee <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" class="text-end">Actions</th>
+                                <th scope="col" class="text-end" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -2060,7 +2061,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </td>
                                         <td><?php echo h($distribution['office_name']); ?></td>
                                         <td><?php echo $distribution['employee_no'] ? h(employee_display_name($distribution)) . ' - ' . h($distribution['employee_no']) : '<span class="text-muted">Not specified</span>'; ?></td>
-                                        <td><?php echo operational_status_badge('posted_transaction', (string) ($distribution['status'] ?? 'posted')); ?></td>
+                                        <td><?php echo operational_status_badge('distribution', (string) ($distribution['status'] ?? 'posted')); ?></td>
                                         <td class="text-end">
                                             <div class="dropdown">
                                                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">Actions</button>
@@ -2077,11 +2078,11 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 </ul>
                                             </div>
                                         </td>
-                                        <td class="text-end"><?php echo h(number_format((float) $distribution['total_amount'], 2)); ?></td>
+                                        <td class="text-end fw-semibold"><?php echo h(number_format((float) $distribution['total_amount'], 2)); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
-                                <tr><td colspan="11" class="text-center text-muted py-4">No distributions posted yet.</td></tr>
+                                <?php render_table_empty_state('No distributions posted yet.', 11); ?>
                             <?php endif; ?>
                         </tbody>
                     </table>

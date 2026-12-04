@@ -212,6 +212,14 @@ $tests = [
             throw new RuntimeException('Invalid stock movement was accepted for reversal.');
         }
     },
+    'operational status badges use the shared status color map and visible labels' => static function (): void {
+        if (operational_status_badge_class('purchase_order', 'completed') !== 'text-bg-success'
+            || operational_status_badge_class('distribution', 'cancelled') !== 'text-bg-danger'
+            || operational_status_badge_class('users', 'inactive') !== 'text-bg-secondary'
+            || !str_contains(operational_status_badge('distribution', 'posted'), '>Posted</span>')) {
+            throw new RuntimeException('Status badges did not use shared colors or retain readable text labels.');
+        }
+    },
     'inventory report cutoff includes movements on date and excludes later movements' => static function (): void {
         $movements = inventory_report_movements_through_date([
             ['movement_date' => '2026-03-01'],

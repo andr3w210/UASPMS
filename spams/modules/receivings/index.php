@@ -2040,7 +2040,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 </form>
 
                 <div class="table-responsive mobile-table-frame">
-                    <table class="table align-middle receiving-records-table">
+                    <table class="table table-sm align-middle receiving-records-table">
                         <thead><tr><th scope="col" data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="ris">RIS No. <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="date">Received Date <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="po">PO Number <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="supplier">Supplier <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="dr">DR No. <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" class="text-end" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th><th scope="col" class="text-end">Actions</th></tr></thead>
                         <tbody>
                             <?php if ($receivings): foreach ($receivings as $receiving): ?>
