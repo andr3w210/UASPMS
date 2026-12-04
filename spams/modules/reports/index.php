@@ -148,6 +148,14 @@ $sections = [
                 'tags' => ['Equipment', 'Unserviceable'],
             ],
             [
+                'appendix' => 'WMR',
+                'title' => 'Waste Materials Report',
+                'description' => 'Waste and scrap entries recorded with disposal transactions; layout pending Accounting verification.',
+                'path' => 'modules/reports/wmr.php',
+                'icon' => 'bi bi-recycle',
+                'tags' => ['Waste', 'Scrap', 'Disposal'],
+            ],
+            [
                 'appendix' => 'Appendix 75',
                 'title' => 'RLSDDP',
                 'description' => 'Report of Lost, Stolen, Damaged, or Destroyed Property for equipment disposal and loss documentation.',

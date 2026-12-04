@@ -21,7 +21,7 @@ This keeps the financial/quantity trail append-only for this correction, and avo
 
 ## Migration proposal
 
-Add the next numbered migration (currently expected to be `126_receiving_correction_stock_reversals.sql`; confirm the sequence when implementation begins):
+Add the next numbered migration (currently expected to be `128_receiving_correction_stock_reversals.sql`; Phase 3 uses migration 127, so confirm the sequence again when implementation begins):
 
 - Add `stock_items.is_voided TINYINT(1) NOT NULL DEFAULT 0`, `voided_at DATETIME NULL`, and `voided_by BIGINT UNSIGNED NULL` with a nullable user foreign key.
 - Add `stock_movements.reversal_of_movement_id BIGINT UNSIGNED NULL`, a unique index, and a self-referencing foreign key with `ON DELETE RESTRICT`.

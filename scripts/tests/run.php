@@ -32,6 +32,13 @@ $tests = [
         $assertNear($result['accumulated_depreciation'], 95000);
         $assertNear($result['carrying_amount'], 5000);
     },
+    'disposal gain or loss uses carrying value at disposal date' => static function () use ($assertNear): void {
+        $result = calculate_disposal_gain_loss(100000, '2024-01-15', 5, '2025-12-31', 50000);
+
+        $assertNear($result['carrying_amount'], 63583.33);
+        $assertNear($result['proceeds'], 50000.00);
+        $assertNear($result['gain_loss'], -13583.33);
+    },
     'missing useful life computes no depreciation' => static function (): void {
         $result = calculate_accumulated_depreciation(100000, '2024-01-15', null, '2025-12-31');
 

@@ -34,6 +34,19 @@ $form = [
     'reason' => 'unserviceable',
     'approved_by' => '',
     'remarks' => '',
+    'inspection_committee' => '',
+    'inspection_date' => '',
+    'inspection_condition' => '',
+    'inspection_findings' => '',
+    'appraised_value' => '',
+    'appraiser_name' => '',
+    'appraisal_date' => '',
+    'official_receipt_no' => '',
+    'proceeds_amount' => '',
+    'wmr_quantity' => '',
+    'wmr_unit' => '',
+    'wmr_certified_by' => '',
+    'wmr_approved_by' => '',
 ];
 $reasonOptions = coa_disposal_reason_options();
 
@@ -49,6 +62,9 @@ if (!$db) {
     }
     if (!schema_has_column($db, 'disposals', 'legacy_asset_id')) {
         $errors[] = 'Database schema is outdated: disposals.legacy_asset_id is missing. Apply latest migrations before continuing.';
+    }
+    if (!schema_has_column($db, 'disposals', 'inspection_committee')) {
+        $errors[] = 'Database schema is outdated: apply migration 127 before recording disposal inspection, appraisal, proceeds, or WMR details.';
     }
 
     $employeeResult = $db->query("SELECT id, first_name, middle_name, last_name, suffix_name FROM employees WHERE is_active = 1 ORDER BY last_name ASC, first_name ASC");
@@ -66,6 +82,19 @@ if (!$db) {
             'reason' => ['type' => 'string', 'max' => 100],
             'approved_by' => ['type' => 'string', 'max' => 150],
             'remarks' => ['type' => 'string', 'max' => 1000],
+            'inspection_committee' => ['type' => 'string', 'max' => 200],
+            'inspection_date' => ['type' => 'date'],
+            'inspection_condition' => ['type' => 'string', 'max' => 200],
+            'inspection_findings' => ['type' => 'string', 'max' => 4000],
+            'appraised_value' => ['type' => 'float', 'min' => 0],
+            'appraiser_name' => ['type' => 'string', 'max' => 200],
+            'appraisal_date' => ['type' => 'date'],
+            'official_receipt_no' => ['type' => 'string', 'max' => 100],
+            'proceeds_amount' => ['type' => 'float', 'min' => 0],
+            'wmr_quantity' => ['type' => 'float', 'min' => 0],
+            'wmr_unit' => ['type' => 'string', 'max' => 50],
+            'wmr_certified_by' => ['type' => 'string', 'max' => 200],
+            'wmr_approved_by' => ['type' => 'string', 'max' => 200],
         ]);
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
@@ -87,6 +116,9 @@ if (!$db) {
         $form['reason'] = normalize_disposal_reason((string) ($_POST['reason'] ?? 'unserviceable'));
         $form['approved_by'] = trim((string) ($_POST['approved_by'] ?? ''));
         $form['remarks'] = trim((string) ($_POST['remarks'] ?? ''));
+        foreach (['inspection_committee', 'inspection_date', 'inspection_condition', 'inspection_findings', 'appraised_value', 'appraiser_name', 'appraisal_date', 'official_receipt_no', 'proceeds_amount', 'wmr_quantity', 'wmr_unit', 'wmr_certified_by', 'wmr_approved_by'] as $field) {
+            $form[$field] = trim((string) ($_POST[$field] ?? ''));
+        }
 
         if (!in_array($form['source_type'], ['system', 'legacy'], true)) {
             $form['source_type'] = 'system';
@@ -120,6 +152,35 @@ if (!$db) {
         } elseif (!array_key_exists($form['reason'], $reasonOptions)) {
             $errors[] = 'Select a valid disposal reason based on COA disposal rules.';
         }
+        if (in_array($form['reason'], disposal_unserviceable_reason_filters(), true)) {
+            if (!in_array(current_user_role(), ['Administrator', 'Property Officer'], true)) {
+                $errors[] = 'Only an Administrator or Property Officer may approve an unserviceable disposal.';
+            }
+            if ($approvedBy <= 0) {
+                $errors[] = 'Select the approving officer before posting an unserviceable disposal.';
+            }
+            foreach (['inspection_committee' => 'Inspection committee/inspector', 'inspection_date' => 'Inspection date', 'inspection_condition' => 'Condition', 'inspection_findings' => 'Inspection findings', 'appraised_value' => 'Appraised value', 'appraiser_name' => 'Appraiser', 'appraisal_date' => 'Appraisal date'] as $field => $label) {
+                if ($form[$field] === '') {
+                    $errors[] = $label . ' is required before posting an unserviceable disposal.';
+                }
+            }
+            if ($form['inspection_date'] !== '' && !is_valid_date_string($form['inspection_date'])) {
+                $errors[] = 'Inspection date format is invalid.';
+            }
+            if ($form['appraisal_date'] !== '' && !is_valid_date_string($form['appraisal_date'])) {
+                $errors[] = 'Appraisal date format is invalid.';
+            }
+        }
+        if (($form['proceeds_amount'] !== '' && (float) $form['proceeds_amount'] > 0) !== ($form['official_receipt_no'] !== '')) {
+            $errors[] = 'Enter both an official receipt number and proceeds amount for a sale, or leave both blank.';
+        }
+        if ($form['wmr_quantity'] !== '' && (float) $form['wmr_quantity'] > 0
+            && ($form['wmr_unit'] === '' || $form['wmr_certified_by'] === '' || $form['wmr_approved_by'] === '' || $form['official_receipt_no'] === '' || $form['proceeds_amount'] === '' || (float) $form['proceeds_amount'] <= 0)) {
+            $errors[] = 'WMR quantity requires a unit, official receipt number, positive amount, and certification/approval names.';
+        }
+        if ($form['wmr_quantity'] !== '' && (float) $form['wmr_quantity'] > 0 && count($returnIds) > 1) {
+            $errors[] = 'Record WMR details one asset per disposal so the quantity and receipt remain attributable.';
+        }
         if ($approvedBy > 0) {
             $approverExists = false;
             foreach ($employees as $employeeRow) {
@@ -137,12 +198,17 @@ if (!$db) {
         $systemAssets = [];
         if (!$errors) {
             if ($sourceType === 'legacy') {
-                $assetStmt = $db->prepare("SELECT la.id, la.item_type,
+                $assetStmt = $db->prepare("SELECT la.id, la.item_type, la.acquisition_date,
+                                  COALESCE(NULLIF(la.acquisition_cost, 0), la.unit_cost) AS unit_cost,
+                                  c.useful_life_years AS classification_useful_life_years,
+                                  ac.default_useful_life_years AS account_default_useful_life_years,
                                   (SELECT COALESCE(rt.disposition_status, 'pending_inspection')
                                    FROM returns rt
                                    WHERE rt.source_type = 'legacy' AND rt.legacy_asset_id = la.id AND rt.status = 'posted'
                                    ORDER BY rt.id DESC LIMIT 1) AS latest_return_disposition
                                FROM legacy_assets la
+                               LEFT JOIN classifications c ON c.id = la.classification_id
+                               LEFT JOIN account_codes ac ON ac.id = la.account_code_id
                                WHERE la.id = ? AND la.is_active = 1 LIMIT 1");
                 if ($assetStmt) {
                     $assetStmt->bind_param('i', $legacyAssetId);
@@ -180,7 +246,11 @@ if (!$db) {
                         did.is_distributed,
                         did.is_disposed,
                         COALESCE(poi.item_type, si.item_type) AS item_type,
-                        COALESCE(poi.item_description, si.item_description) AS item_description
+                        COALESCE(poi.item_description, si.item_description) AS item_description,
+                        ri.unit_cost,
+                        r.received_date AS acquisition_date,
+                        c.useful_life_years AS classification_useful_life_years,
+                        ac.default_useful_life_years AS account_default_useful_life_years
                     FROM returns rt
                     INNER JOIN distribution_item_details did ON did.id = rt.distribution_item_detail_id
                     INNER JOIN distribution_items di ON di.id = did.distribution_item_id
@@ -188,6 +258,9 @@ if (!$db) {
                     LEFT JOIN stock_items si ON si.id = ii.stock_item_id
                     LEFT JOIN receiving_items ri ON ri.id = COALESCE(di.receiving_item_id, si.receiving_item_id)
                     LEFT JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
+                    LEFT JOIN receivings r ON r.id = ri.receiving_id
+                    LEFT JOIN classifications c ON c.id = poi.classification_id
+                    LEFT JOIN account_codes ac ON ac.id = poi.account_code_id
                     WHERE rt.id = ?
                       AND rt.status = 'posted'
                     LIMIT 1
@@ -260,11 +333,26 @@ if (!$db) {
                         legacy_asset_id,
                         disposal_type,
                         reason,
+                        inspection_committee,
+                        inspection_date,
+                        inspection_condition,
+                        inspection_findings,
+                        appraised_value,
+                        appraiser_name,
+                        appraisal_date,
+                        official_receipt_no,
+                        proceeds_amount,
+                        carrying_amount_at_disposal,
+                        gain_loss_on_disposal,
+                        wmr_quantity,
+                        wmr_unit,
+                        wmr_certified_by,
+                        wmr_approved_by,
                         approved_by,
                         remarks,
                         status,
                         created_by
-                    ) VALUES (?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), ?, ?, NULLIF(?, 0), ?, 'posted', ?)
+                    ) VALUES (?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), ?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), NULLIF(?, ''), 'posted', ?)
                 ");
                 if (!$ins) {
                     throw new RuntimeException('Unable to prepare the disposal insert statement.');
@@ -299,8 +387,53 @@ if (!$db) {
                     $disposalType = ($targetAsset['item_type'] ?? '') === 'semi_expendable' ? 'semi_expendable' : 'equipment';
                     $detailIdToSave = $sourceType === 'system' ? (int) ($targetAsset['id'] ?? 0) : 0;
                     $legacyIdToSave = $sourceType === 'legacy' ? (int) $legacyAssetId : 0;
-
-                    $ins->bind_param('sssiissisi', $systemRef, $sourceType, $form['disposal_date'], $detailIdToSave, $legacyIdToSave, $disposalType, $form['reason'], $approvedBy, $form['remarks'], $userId);
+                    $usefulLife = ($targetAsset['item_type'] ?? '') === 'equipment'
+                        ? resolve_effective_useful_life_years($targetAsset['classification_useful_life_years'] ?? null, $targetAsset['account_default_useful_life_years'] ?? null)
+                        : null;
+                    $appraisedValue = $form['appraised_value'] !== '' ? (float) $form['appraised_value'] : null;
+                    $proceedsAmount = $form['official_receipt_no'] !== '' && (float) $form['proceeds_amount'] > 0
+                        ? (float) $form['proceeds_amount']
+                        : null;
+                    $wmrQuantity = $form['wmr_quantity'] !== '' ? (float) $form['wmr_quantity'] : null;
+                    $gainLoss = $proceedsAmount !== null
+                        ? calculate_disposal_gain_loss(
+                            (float) ($targetAsset['unit_cost'] ?? 0),
+                            (string) ($targetAsset['acquisition_date'] ?? ''),
+                            $usefulLife,
+                            $form['disposal_date'],
+                            $proceedsAmount
+                        )
+                        : null;
+                    $carryingAmountAtDisposal = $gainLoss['carrying_amount'] ?? null;
+                    $gainLossAmount = $gainLoss['gain_loss'] ?? null;
+                    $ins->bind_param(
+                        'sssiissssssdsssddddsssisi',
+                        $systemRef,
+                        $sourceType,
+                        $form['disposal_date'],
+                        $detailIdToSave,
+                        $legacyIdToSave,
+                        $disposalType,
+                        $form['reason'],
+                        $form['inspection_committee'],
+                        $form['inspection_date'],
+                        $form['inspection_condition'],
+                        $form['inspection_findings'],
+                        $appraisedValue,
+                        $form['appraiser_name'],
+                        $form['appraisal_date'],
+                        $form['official_receipt_no'],
+                        $proceedsAmount,
+                        $carryingAmountAtDisposal,
+                        $gainLossAmount,
+                        $wmrQuantity,
+                        $form['wmr_unit'],
+                        $form['wmr_certified_by'],
+                        $form['wmr_approved_by'],
+                        $approvedBy,
+                        $form['remarks'],
+                        $userId
+                    );
                     $ins->execute();
 
                     if ($sourceType === 'legacy' && $legacyUpd) {
@@ -329,6 +462,21 @@ if (!$db) {
                             'legacy_asset_id' => $legacyIdToSave,
                             'disposal_type' => $disposalType,
                             'reason' => $form['reason'],
+                            'inspection_committee' => $form['inspection_committee'],
+                            'inspection_date' => $form['inspection_date'],
+                            'appraised_value' => $appraisedValue,
+                            'appraiser_name' => $form['appraiser_name'],
+                            'appraisal_date' => $form['appraisal_date'],
+                            'inspection_condition' => $form['inspection_condition'],
+                            'inspection_findings' => $form['inspection_findings'],
+                            'official_receipt_no' => $form['official_receipt_no'],
+                            'proceeds_amount' => $proceedsAmount,
+                            'carrying_amount_at_disposal' => $carryingAmountAtDisposal,
+                            'gain_loss_on_disposal' => $gainLossAmount,
+                            'wmr_quantity' => $wmrQuantity,
+                            'wmr_unit' => $form['wmr_unit'],
+                            'wmr_certified_by' => $form['wmr_certified_by'],
+                            'wmr_approved_by' => $form['wmr_approved_by'],
                             'approved_by' => $approvedBy,
                         ],
                         'description' => 'Posted asset disposal.',
@@ -466,6 +614,10 @@ if (!$db) {
             dp.disposal_type,
             dp.reason,
             dp.remarks,
+            dp.official_receipt_no,
+            dp.proceeds_amount,
+            dp.carrying_amount_at_disposal,
+            dp.gain_loss_on_disposal,
             COALESCE(did.property_number, la.property_number) AS property_number,
             COALESCE(did.serial_no, la.serial_no) AS serial_no,
             COALESCE(poi.item_type, la.item_type) AS item_type,
@@ -529,6 +681,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <h5 class="report-toolbar-title mb-0">Disposals</h5>
                             <p class="report-toolbar-copy">Select items already returned and received back by the Supply Office, then record which returned assets will proceed to final disposal.</p>
                         </div>
+                        <div class="report-toolbar-actions"><a href="<?php echo h(base_url('modules/reports/wmr.php')); ?>" class="btn btn-outline-primary">Waste Materials Report</a></div>
                     </div>
 
                     <?php if ($flash): ?>
@@ -666,6 +819,21 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <?php endforeach; ?>
                                 </select>
                             </div>
+                            <div class="col-12"><h6 class="mb-0">Inspection and Appraisal</h6><div class="small text-muted">Required for unserviceable disposals before posting.</div></div>
+                            <div class="col-md-3"><label class="form-label">Inspector / Committee</label><input type="text" name="inspection_committee" class="form-control" maxlength="200" value="<?php echo h($form['inspection_committee']); ?>"></div>
+                            <div class="col-md-2"><label class="form-label">Inspection Date</label><input type="date" name="inspection_date" class="form-control" value="<?php echo h($form['inspection_date']); ?>"></div>
+                            <div class="col-md-3"><label class="form-label">Condition</label><input type="text" name="inspection_condition" class="form-control" maxlength="200" value="<?php echo h($form['inspection_condition']); ?>"></div>
+                            <div class="col-md-4"><label class="form-label">Findings</label><input type="text" name="inspection_findings" class="form-control" maxlength="4000" value="<?php echo h($form['inspection_findings']); ?>"></div>
+                            <div class="col-md-3"><label class="form-label">Appraised Value</label><input type="number" name="appraised_value" class="form-control" min="0" step="0.01" value="<?php echo h($form['appraised_value']); ?>"></div>
+                            <div class="col-md-3"><label class="form-label">Appraiser</label><input type="text" name="appraiser_name" class="form-control" maxlength="200" value="<?php echo h($form['appraiser_name']); ?>"></div>
+                            <div class="col-md-2"><label class="form-label">Appraisal Date</label><input type="date" name="appraisal_date" class="form-control" value="<?php echo h($form['appraisal_date']); ?>"></div>
+                            <div class="col-12"><h6 class="mb-0">Sale Proceeds and WMR (Optional)</h6></div>
+                            <div class="col-md-3"><label class="form-label">Official Receipt No.</label><input type="text" name="official_receipt_no" class="form-control" maxlength="100" value="<?php echo h($form['official_receipt_no']); ?>"></div>
+                            <div class="col-md-2"><label class="form-label">Proceeds Amount</label><input type="number" name="proceeds_amount" class="form-control" min="0" step="0.01" value="<?php echo h($form['proceeds_amount']); ?>"></div>
+                            <div class="col-md-2"><label class="form-label">WMR Quantity</label><input type="number" name="wmr_quantity" class="form-control" min="0" step="0.001" value="<?php echo h($form['wmr_quantity']); ?>"></div>
+                            <div class="col-md-2"><label class="form-label">WMR Unit</label><input type="text" name="wmr_unit" class="form-control" maxlength="50" value="<?php echo h($form['wmr_unit']); ?>"></div>
+                            <div class="col-md-3"><label class="form-label">WMR Certified By</label><input type="text" name="wmr_certified_by" class="form-control" maxlength="200" value="<?php echo h($form['wmr_certified_by']); ?>"></div>
+                            <div class="col-md-3"><label class="form-label">WMR Approved By</label><input type="text" name="wmr_approved_by" class="form-control" maxlength="200" value="<?php echo h($form['wmr_approved_by']); ?>"></div>
                             <div class="col-md-10">
                                 <label class="form-label">Remarks</label>
                                 <input type="text" name="remarks" class="form-control" value="<?php echo h($form['remarks']); ?>" placeholder="Optional disposal notes or basis">
@@ -686,6 +854,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <th data-sort="doc">Document <i class="bi bi-arrow-down-up text-muted small"></i></th>
                                     <th data-sort="reason">Reason <i class="bi bi-arrow-down-up text-muted small"></i></th>
                                     <th data-sort="approved">Approved By <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                    <th>OR / Proceeds</th>
+                                    <th>Carrying Amount</th>
+                                    <th>Gain / (Loss)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -718,10 +889,13 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 'last_name' => $row['approved_last_name'] ?? '',
                                                 'suffix_name' => $row['approved_suffix_name'] ?? '',
                                             ])); ?></td>
+                                            <td><?php echo h((string) ($row['official_receipt_no'] ?? '')); ?><?php if ($row['proceeds_amount'] !== null): ?><div class="small"><?php echo h(number_format((float) $row['proceeds_amount'], 2)); ?></div><?php endif; ?></td>
+                                            <td><?php echo $row['carrying_amount_at_disposal'] !== null ? h(number_format((float) $row['carrying_amount_at_disposal'], 2)) : '—'; ?></td>
+                                            <td><?php echo $row['gain_loss_on_disposal'] !== null ? h(number_format((float) $row['gain_loss_on_disposal'], 2)) : '—'; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <tr><td colspan="6" class="text-center text-muted py-4">No disposal records yet.</td></tr>
+                                    <tr><td colspan="9" class="text-center text-muted py-4">No disposal records yet.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>

@@ -985,6 +985,20 @@ function calculate_accumulated_depreciation($acquisitionCost, $acquisitionDate, 
     ];
 }
 
+function calculate_disposal_gain_loss($acquisitionCost, $acquisitionDate, $usefulLifeYears, $disposalDate, $proceeds): array
+{
+    $depreciation = calculate_accumulated_depreciation($acquisitionCost, $acquisitionDate, $usefulLifeYears, $disposalDate);
+    $proceedsAmount = round(max(0.0, (float) ($proceeds ?? 0)), 2);
+    $carryingAmount = (float) $depreciation['carrying_amount'];
+
+    return [
+        'carrying_amount' => round($carryingAmount, 2),
+        'proceeds' => $proceedsAmount,
+        'gain_loss' => round($proceedsAmount - $carryingAmount, 2),
+        'accumulated_depreciation' => (float) $depreciation['accumulated_depreciation'],
+    ];
+}
+
 function csrf_token(): string
 {
     if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token']) || $_SESSION['csrf_token'] === '') {
