@@ -6,6 +6,7 @@ $db = db();
 $page_title = 'Property Thresholds';
 $flash = get_flash();
 $errors = [];
+$thresholdDefaults = property_threshold_defaults();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     request_schema_enforce([
@@ -239,11 +240,11 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Equipment Minimum (PHP)</label>
-                            <input type="number" step="0.01" name="equipment_min" class="form-control" value="<?php echo h($_POST['equipment_min'] ?? '50000.00'); ?>" required>
+                            <input type="number" step="0.01" name="equipment_min" class="form-control" value="<?php echo h($_POST['equipment_min'] ?? number_format($thresholdDefaults['equipment_min'], 2, '.', '')); ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Semi-expendable High-Value Minimum (PHP)</label>
-                            <input type="number" step="0.01" name="semi_hv_min" class="form-control" value="<?php echo h($_POST['semi_hv_min'] ?? '5000.01'); ?>" required>
+                            <input type="number" step="0.01" name="semi_hv_min" class="form-control" value="<?php echo h($_POST['semi_hv_min'] ?? number_format($thresholdDefaults['semi_hv_min'], 2, '.', '')); ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Legal Basis</label>

@@ -45,7 +45,7 @@ if (!in_array($mediaType, $allowedTypes, true)) {
 
 $base64Data = base64_encode(file_get_contents($file['tmp_name']));
 
-$prompt = 'You are reading a Philippine government Purchase Order (PO) document.\nExtract all data and return ONLY a valid JSON object with no markdown, no explanation.\n\nJSON structure:\n{\n  "po_number": "",\n  "po_date": "YYYY-MM-DD or empty",\n  "supplier_name": "",\n  "supplier_address": "",\n  "place_of_delivery": "",\n  "delivery_term_days": "",\n  "mode_of_procurement": "",\n  "fund": "",\n  "document_total_amount": "",\n  "items": [\n    {\n      "item_description": "",\n      "quantity": "",\n      "unit": "",\n      "unit_cost": "",\n      "line_total": "",\n      "item_type_guess": "supply or semi_expendable or equipment"\n    }\n  ]\n}\n\nRules:\n- equipment if unit_cost >= 15000 or sounds like a machine or device\n- semi_expendable if unit_cost 1000-14999 and item is durable\n- otherwise supply\n- Dates in YYYY-MM-DD format\n- document_total_amount should be the printed grand total from the PO, numeric only, or empty if unclear\n- Empty string if field not visible or unclear\n- Return ONLY the JSON object, nothing else';
+$prompt = 'You are reading a Philippine government Purchase Order (PO) document.\nExtract all data and return ONLY a valid JSON object with no markdown, no explanation.\n\nJSON structure:\n{\n  "po_number": "",\n  "po_date": "YYYY-MM-DD or empty",\n  "supplier_name": "",\n  "supplier_address": "",\n  "place_of_delivery": "",\n  "delivery_term_days": "",\n  "mode_of_procurement": "",\n  "fund": "",\n  "document_total_amount": "",\n  "items": [\n    {\n      "item_description": "",\n      "quantity": "",\n      "unit": "",\n      "unit_cost": "",\n      "line_total": ""\n    }\n  ]\n}\n\nRules:\n- Extract unit_cost as a numeric amount, without currency symbols or thousands separators, or empty if unclear\n- Dates in YYYY-MM-DD format\n- document_total_amount should be the printed grand total from the PO, numeric only, or empty if unclear\n- Empty string if field not visible or unclear\n- Return ONLY the JSON object, nothing else';
 
 
 // Don't support PDF inline for the Gemini path either; prefer image upload
@@ -143,11 +143,30 @@ if (!$rawText) {
 $jsonText = trim(preg_replace('/```json|```/i', '', $rawText));
 $extracted = json_decode($jsonText, true);
 
-if (!$extracted || !isset($extracted['items'])) {
+if (!$extracted || !isset($extracted['items']) || !is_array($extracted['items'])) {
     http_response_code(500);
     echo json_encode(['error' => 'Could not parse PO. Please try a clearer image.']);
     exit;
 }
+
+$db = db();
+foreach ($extracted['items'] as &$item) {
+    if (!is_array($item)) {
+        continue;
+    }
+
+    $rawUnitCost = trim((string) ($item['unit_cost'] ?? ''));
+    $unitCost = is_numeric($rawUnitCost) ? (float) $rawUnitCost : null;
+    if ($unitCost === null) {
+        $item['item_type_guess'] = 'supply';
+        continue;
+    }
+
+    $classification = classify_unit_cost($unitCost, $db instanceof mysqli ? $db : null);
+    $item['item_type_guess'] = $classification === 'equipment' ? 'equipment' : 'semi_expendable';
+    $item['unit_cost'] = number_format($unitCost, 2, '.', '');
+}
+unset($item);
 
 echo json_encode($extracted);
 

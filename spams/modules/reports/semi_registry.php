@@ -71,7 +71,7 @@ if (!$db) {
 
     if (!$errors) {
         $threshold = get_active_threshold($db);
-        $semiHvMin = (float) ($threshold['semi_hv_min'] ?? 5000);
+        $semiHvMin = (float) $threshold['semi_hv_min'];
         $returnsHasDetailLink = function_exists('schema_has_column')
             ? schema_has_column($db, 'returns', 'distribution_item_detail_id')
             : false;

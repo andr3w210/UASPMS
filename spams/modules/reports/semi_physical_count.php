@@ -57,7 +57,7 @@ if (!$db) {
     }
 
     $threshold = get_active_threshold($db);
-    $semiHvMin = (float) ($threshold['semi_hv_min'] ?? 5000.01);
+    $semiHvMin = (float) $threshold['semi_hv_min'];
     $poItemSupportsSemiType = false;
     $colRes = $db->query("SHOW COLUMNS FROM purchase_order_items LIKE 'semi_expendable_type'");
     if ($colRes && $colRes->num_rows > 0) {

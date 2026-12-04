@@ -1137,9 +1137,14 @@ function recalculate_purchase_order_status(mysqli $db, int $purchaseOrderId): st
     return 'encoded';
 }
 
+function property_threshold_defaults(): array
+{
+    return ['equipment_min' => 50000.00, 'semi_hv_min' => 5000.01];
+}
+
 function get_active_threshold(mysqli $db): array
 {
-    $defaults = ['equipment_min' => 50000.00, 'semi_hv_min' => 5000.01];
+    $defaults = property_threshold_defaults();
 
     $loadThreshold = static function () use ($db, $defaults): array {
         $stmt = $db->prepare(
@@ -1275,15 +1280,16 @@ function get_university_president_profile(mysqli $db): array
     return $profile;
 }
 
-function classify_item_by_cost(float $unitCost, array $threshold): string
+function classify_unit_cost(float $unitCost, ?mysqli $db = null): string
 {
+    $threshold = $db ? get_active_threshold($db) : property_threshold_defaults();
     if ($unitCost >= (float) $threshold['equipment_min']) {
         return 'equipment';
     }
     if ($unitCost >= (float) $threshold['semi_hv_min']) {
-        return 'semi_expendable_hv';
+        return 'semi_high_value';
     }
-    return 'semi_expendable_lv';
+    return 'semi_low_value';
 }
 
 function fund_number_from_source(?string $fundCode, ?string $fundSource = null): string
@@ -1608,10 +1614,7 @@ function legacy_asset_distribution_prefix(mysqli $db, string $itemType, float $u
         return 'PAR';
     }
 
-    $threshold = get_active_threshold($db);
-    $semiHighValueMin = (float) ($threshold['semi_hv_min'] ?? 5000.01);
-
-    return $unitCost >= $semiHighValueMin ? 'SPHV' : 'SPLV';
+    return classify_unit_cost($unitCost, $db) === 'semi_high_value' ? 'SPHV' : 'SPLV';
 }
 
 function next_distribution_style_document_no(mysqli $db, string $prefix, int $year, ?int $month = null): string

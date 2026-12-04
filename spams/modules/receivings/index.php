@@ -96,7 +96,8 @@ $purchaseOrders = [];
 $receivingItems = [];
 $brands = [];
 $models = [];
-$semiHighValueMin = 5000.0;
+$thresholdDefaults = property_threshold_defaults();
+$semiHighValueMin = (float) $thresholdDefaults['semi_hv_min'];
 $filterPoNumber = '';
 $filterStatus = '';
 $selectedPurchaseOrder = null;
@@ -129,7 +130,7 @@ if (!$db) {
         ? " AND po.po_entry_status != 'property_items_complete'"
         : '';
     $activeThreshold = get_active_threshold($db);
-    $semiHighValueMin = (float) ($activeThreshold['semi_hv_min'] ?? 5000);
+    $semiHighValueMin = (float) $activeThreshold['semi_hv_min'];
     $form['system_reference'] = preview_module_code($db, 'receivings');
     $form['ris_no'] = preview_ris_number($db, $form['received_date']);
 
@@ -567,7 +568,9 @@ if (!$db) {
             if ($itemType === 'semi_expendable') {
                 $semiType = (string) ($item['semi_expendable_type'] ?? '');
                 if (!in_array($semiType, ['high_value', 'low_value'], true)) {
-                    $semiType = ((float) ($item['unit_cost'] ?? 0) >= $semiHighValueMin) ? 'high_value' : 'low_value';
+                    $semiType = classify_unit_cost((float) ($item['unit_cost'] ?? 0), $db) === 'semi_high_value'
+                        ? 'high_value'
+                        : 'low_value';
                 }
                 $isHighValueSemi = $semiType === 'high_value';
             }
@@ -813,7 +816,7 @@ if (!$db) {
                             if ((string) ($item['item_type'] ?? '') === 'semi_expendable') {
                                 $semiType = in_array((string) ($item['semi_expendable_type'] ?? ''), ['high_value', 'low_value'], true)
                                     ? (string) $item['semi_expendable_type']
-                                    : (((float) ($item['unit_cost'] ?? 0) >= (float) $threshold['semi_hv_min']) ? 'high_value' : 'low_value');
+                                    : (classify_unit_cost((float) ($item['unit_cost'] ?? 0), $db) === 'semi_high_value' ? 'high_value' : 'low_value');
                             }
 
                             $stockQty = 1.0;
@@ -868,7 +871,9 @@ if (!$db) {
                             $unitOfMeasureId = (int) $item['unit_of_measure_id'];
                             $semiType = '';
                             if ((string) ($item['item_type'] ?? '') === 'semi_expendable') {
-                                $semiType = ((float) ($item['unit_cost'] ?? 0) >= (float) $threshold['semi_hv_min']) ? 'high_value' : 'low_value';
+                                $semiType = classify_unit_cost((float) ($item['unit_cost'] ?? 0), $db) === 'semi_high_value'
+                                    ? 'high_value'
+                                    : 'low_value';
                             }
                             $stockStmt->bind_param(
                                 'siiiissiiisdddi',
@@ -2719,7 +2724,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!form || !checkbox || !hint) {
             return;
         }
-        var semiHvMin = parseNum(form.getAttribute('data-semi-hv-min') || '5000');
+        var semiHvMin = parseNum(form.getAttribute('data-semi-hv-min'));
         var requiresConfirmation = Array.from(document.querySelectorAll('.receiving-line-row')).some(function (row) {
             var acceptedInput = row.querySelector('.receiving-accept-input');
             var acceptedQty = parseNum((acceptedInput && acceptedInput.value) ? acceptedInput.value : 0);

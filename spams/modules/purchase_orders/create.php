@@ -16,7 +16,7 @@ $accountCodes = [];
 $catalogItems = [];
 $classifications = [];
 $unitOfMeasures = [];
-$activeThreshold = ['equipment_min' => 50000.00, 'semi_hv_min' => 5000.01];
+$activeThreshold = property_threshold_defaults();
 $poItemSupportsSemiType = false;
 $catalogById = [];
 $defaultRows = [
@@ -311,7 +311,7 @@ if ($db) {
                             }
 
                             if ($itemType === 'semi_expendable') {
-                                $semiExpendableType = $unitCost >= (float) $activeThreshold['semi_hv_min']
+                                $semiExpendableType = classify_unit_cost($unitCost, $db) === 'semi_high_value'
                                     ? 'high_value'
                                     : 'low_value';
                             }
@@ -1022,7 +1022,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var catalogItems = <?php echo json_encode($catalogItems, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?> || [];
     var classifications = <?php echo json_encode($classifications, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?> || [];
     var units = <?php echo json_encode($unitOfMeasures, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?> || [];
-    var semiHvMin = <?php echo json_encode((float) ($activeThreshold['semi_hv_min'] ?? 5000.01)); ?>;
+    var semiHvMin = <?php echo json_encode((float) $activeThreshold['semi_hv_min']); ?>;
 
     var poLinesFromPhp = <?php echo json_encode(array_values($itemRows), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?> || [];
     var poLines = [];

@@ -43,6 +43,22 @@ $tests = [
             throw new RuntimeException('Useful-life resolution order changed.');
         }
     },
+    'unit cost classification respects threshold boundaries' => static function (): void {
+        $cases = [
+            [4999.99, 'semi_low_value'],
+            [5000.00, 'semi_low_value'],
+            [5000.01, 'semi_high_value'],
+            [49999.99, 'semi_high_value'],
+            [50000.00, 'equipment'],
+        ];
+
+        foreach ($cases as [$unitCost, $expected]) {
+            $actual = classify_unit_cost((float) $unitCost);
+            if ($actual !== $expected) {
+                throw new RuntimeException('Expected ' . $expected . ' at unit cost ' . $unitCost . ', got ' . $actual . '.');
+            }
+        }
+    },
     'semi-expendable property is not depreciable' => static function (): void {
         if (is_depreciable_property_type('semi_expendable')
             || !is_depreciable_property_type('equipment')) {
