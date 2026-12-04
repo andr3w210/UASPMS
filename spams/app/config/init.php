@@ -3,6 +3,7 @@
 require_once __DIR__ . '/constants.php';
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/trip_db.php';
+require_once __DIR__ . '/../helpers/security.php';
 
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
@@ -11,14 +12,22 @@ ini_set('log_errors', '1');
 ini_set('session.use_strict_mode', '1');
 
 $isCli = PHP_SAPI === 'cli';
-$isHttps = (
-    (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off')
-    || (isset($_SERVER['SERVER_PORT']) && (string) $_SERVER['SERVER_PORT'] === '443')
-);
+$isHttps = spams_request_is_https($_SERVER, TRUSTED_PROXY);
 $canonicalHost = strtolower((string) (parse_url(APP_URL, PHP_URL_HOST) ?: ''));
+$canonicalPort = parse_url(APP_URL, PHP_URL_PORT);
+$canonicalAuthority = $canonicalHost . ($canonicalPort ? ':' . (int) $canonicalPort : '');
 $requestHost = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 $requestHost = preg_replace('/:\\d+$/', '', $requestHost) ?? $requestHost;
 $isCanonicalHttpsHost = $canonicalHost !== '' && hash_equals($canonicalHost, $requestHost);
+
+if (!$isCli && FORCE_HTTPS && !$isHttps && $canonicalAuthority !== '' && !headers_sent()) {
+    $requestUri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+    if (!str_starts_with($requestUri, '/') || str_starts_with($requestUri, '//') || str_contains($requestUri, "\r") || str_contains($requestUri, "\n")) {
+        $requestUri = '/';
+    }
+    header('Location: https://' . $canonicalAuthority . $requestUri, true, 308);
+    exit;
+}
 
 if (!headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
@@ -81,13 +90,15 @@ if (function_exists('request_guard_superglobals')) {
     request_guard_superglobals();
 }
 
-// Unsafe first-party requests require the session CSRF token. The allowlist is
-// intentionally empty: login, keep-alive, and the SMS gateway endpoints all
-// use the same session token; no token-authenticated webhooks were found.
+// Explicit exceptions for externally authenticated callbacks belong here only.
+// Reviewed endpoint inventory: login, keep_alive, and the SMS gateway
+// bootstrap/claim/ack routes use session authentication and the same CSRF
+// token. No token-only webhook/callback endpoints were found, so the allowlist
+// is intentionally empty.
 $csrfExemptPaths = [];
 $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $requestPath = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
-if (in_array($requestMethod, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+if (csrf_request_method_requires_token($requestMethod)
     && !in_array($requestPath, $csrfExemptPaths, true)
     && !csrf_verify()) {
     http_response_code(403);

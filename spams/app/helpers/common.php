@@ -1025,6 +1025,11 @@ function csrf_verify(): bool
     return $previous !== '' && hash_equals($previous, $posted);
 }
 
+function csrf_request_method_requires_token(string $method): bool
+{
+    return in_array(strtoupper(trim($method)), ['POST', 'PUT', 'PATCH', 'DELETE'], true);
+}
+
 function reconcile_stock_item(mysqli $db, int $stockItemId): bool
 {
     $stmt = $db->prepare(

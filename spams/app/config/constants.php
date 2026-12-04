@@ -132,6 +132,8 @@ define('DB_USER', $dbUser);
 define('DB_PASS', $dbPass);
 define('DB_ADMIN_USER', (string) spams_env('DB_ADMIN_USER', ''));
 define('DB_ADMIN_PASS', (string) spams_env('DB_ADMIN_PASS', ''));
+define('AUDIT_MAINT_DB_USER', (string) spams_env('AUDIT_MAINT_DB_USER', ''));
+define('AUDIT_MAINT_DB_PASS', (string) spams_env('AUDIT_MAINT_DB_PASS', ''));
 
 $tripDbUser = spams_env('TRIP_DB_USER', DB_USER);
 $tripDbPass = spams_env('TRIP_DB_PASS', DB_PASS);
@@ -151,10 +153,12 @@ if (
     || !is_array($configuredAppUrlParts)
     || strtolower((string) ($configuredAppUrlParts['scheme'] ?? '')) !== 'https'
 ) {
-    $configuredAppUrl = 'https://spmu-andrew.tail985047.ts.net';
+    $configuredAppUrl = 'https://localhost';
 }
 define('APP_URL', rtrim($configuredAppUrl, '/'));
 define('BASE_URL', rtrim((string) spams_env('BASE_URL', '/UASPMS/spams'), '/'));
+define('FORCE_HTTPS', filter_var(spams_env('FORCE_HTTPS', '0'), FILTER_VALIDATE_BOOLEAN));
+define('TRUSTED_PROXY', filter_var(spams_env('TRUSTED_PROXY', '0'), FILTER_VALIDATE_BOOLEAN));
 define('LOGO_PATH', BASE_URL . '/assets/img/ua-logo.png');
 define('TIMEZONE', spams_env('TIMEZONE', 'Asia/Manila'));
 define('LOW_STOCK_THRESHOLD', (int) spams_env('LOW_STOCK_THRESHOLD', '5'));

@@ -34,6 +34,25 @@ function offices_fetch_merge_row(mysqli $db, int $officeId): ?array
 
 function offices_update_reference(mysqli $db, string $table, string $column, int $fromOfficeId, int $toOfficeId, int $userId): int
 {
+    $allowedReferenceColumns = [
+        'office_location_pins' => ['office_id'],
+        'issuances' => ['office_id'],
+        'distributions' => ['office_id'],
+        'legacy_assets' => ['office_id'],
+        'distribution_item_details' => ['current_office_id'],
+        'returns' => ['office_id'],
+        'disposals' => ['office_id'],
+        'inventory_count_sessions' => ['office_id'],
+        'inventory_count_items' => ['office_id'],
+        'asset_transfers' => ['from_office_id', 'to_office_id'],
+        'transfer_batches' => ['source_office_id', 'to_office_id'],
+        'rpcppe_batches' => ['office_id'],
+        'trip_tickets' => ['office_id'],
+    ];
+    if (!isset($allowedReferenceColumns[$table]) || !in_array($column, $allowedReferenceColumns[$table], true)) {
+        return 0;
+    }
+
     if (!schema_has_table($db, $table) || !schema_has_column($db, $table, $column)) {
         return 0;
     }
@@ -67,10 +86,13 @@ function offices_merge_responsibility_codes(mysqli $db, int $fromOfficeId, int $
 
     $mergedCount = 0;
     $sourceCodes = [];
-    $result = $db->query("SELECT id, code FROM responsibility_codes WHERE office_id = " . (int) $fromOfficeId);
-    if ($result) {
-        $sourceCodes = $result->fetch_all(MYSQLI_ASSOC);
-        $result->free();
+    $sourceStmt = $db->prepare('SELECT id, code FROM responsibility_codes WHERE office_id = ?');
+    if ($sourceStmt) {
+        $sourceStmt->bind_param('i', $fromOfficeId);
+        $sourceStmt->execute();
+        $sourceResult = $sourceStmt->get_result();
+        $sourceCodes = $sourceResult ? $sourceResult->fetch_all(MYSQLI_ASSOC) : [];
+        $sourceStmt->close();
     }
 
     foreach ($sourceCodes as $sourceCode) {
@@ -549,11 +571,8 @@ if (!$db) {
             }
         }
     } else {
-        $unitHeadWhere = "is_active = 1 AND office_id IS NOT NULL";
-        if (schema_has_column($db, 'employees', 'is_unit_head')) {
-            $unitHeadWhere .= " AND is_unit_head = 1";
-        }
-        $unitHeadResult = $db->query("SELECT office_id, first_name, middle_name, last_name, suffix_name FROM employees WHERE {$unitHeadWhere}");
+        $unitHeadHeadFilter = schema_has_column($db, 'employees', 'is_unit_head') ? ' AND is_unit_head = 1' : '';
+        $unitHeadResult = $db->query('SELECT office_id, first_name, middle_name, last_name, suffix_name FROM employees WHERE is_active = 1 AND office_id IS NOT NULL' . $unitHeadHeadFilter);
         if ($unitHeadResult) {
             foreach ($unitHeadResult->fetch_all(MYSQLI_ASSOC) as $unitHeadRow) {
                 $unitHeads[(int) $unitHeadRow['office_id']] = employee_display_name($unitHeadRow);

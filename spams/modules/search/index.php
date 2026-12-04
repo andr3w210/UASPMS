@@ -17,30 +17,8 @@ $savedSearches = [
     ['label' => 'Stock Items', 'query' => 'supply', 'icon' => 'bi-boxes'],
 ];
 
-$tableExists = static function (mysqli $connection, string $tableName): bool {
-    $escapedTable = $connection->real_escape_string($tableName);
-    $result = $connection->query("SHOW TABLES LIKE '{$escapedTable}'");
-    if ($result instanceof mysqli_result) {
-        $exists = $result->num_rows > 0;
-        $result->close();
-        return $exists;
-    }
-
-    return false;
-};
-
-$columnExists = static function (mysqli $connection, string $tableName, string $columnName): bool {
-    $escapedTable = $connection->real_escape_string($tableName);
-    $escapedColumn = $connection->real_escape_string($columnName);
-    $result = $connection->query("SHOW COLUMNS FROM `{$escapedTable}` LIKE '{$escapedColumn}'");
-    if ($result instanceof mysqli_result) {
-        $exists = $result->num_rows > 0;
-        $result->close();
-        return $exists;
-    }
-
-    return false;
-};
+$tableExists = static fn (mysqli $connection, string $tableName): bool => schema_has_table($connection, $tableName);
+$columnExists = static fn (mysqli $connection, string $tableName, string $columnName): bool => schema_has_column($connection, $tableName, $columnName);
 
 $fetchSearchRows = static function (mysqli $connection, string $sql, array $params = []): array {
     try {

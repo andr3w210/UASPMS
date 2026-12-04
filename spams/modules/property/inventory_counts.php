@@ -2289,7 +2289,7 @@ document.addEventListener('DOMContentLoaded', function () {
             undoData.set('item_id', String(undoItemId));
             var response = await fetch((scanForm.getAttribute('action') || window.location.pathname) + '?ajax=1', {
                 method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-Token': undoData.get('_csrf') || '' },
                 credentials: 'same-origin',
                 body: undoData
             });
@@ -2347,7 +2347,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             var response = await fetch((scanForm.getAttribute('action') || window.location.pathname) + '?ajax=1', {
                 method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-Token': scanData.get('_csrf') || '' },
                 credentials: 'same-origin',
                 body: scanData
             });

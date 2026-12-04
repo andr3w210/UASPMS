@@ -40,25 +40,11 @@ if (is_array($topbarNotificationCache) && (int) ($topbarNotificationCache['expir
     $topbarNotificationCacheHit = true;
 }
 if (!$topbarNotificationCacheHit && $notificationDb) {
-    $tableExists = static function (mysqli $connection, string $tableName): bool {
-        $escapedTable = $connection->real_escape_string($tableName);
-        $result = $connection->query("SHOW TABLES LIKE '{$escapedTable}'");
-        if ($result instanceof mysqli_result) {
-            $exists = $result->num_rows > 0;
-            $result->close();
-            return $exists;
-        }
-
-        return false;
-    };
+    $tableExists = static fn (mysqli $connection, string $tableName): bool => schema_has_table($connection, $tableName);
     $receivingDetailHasDisposedFlag = false;
     $receivingDetailDisposedCondition = '1 = 1';
     if ($tableExists($notificationDb, 'receiving_item_details')) {
-        $receivingDetailDisposedColumnResult = $notificationDb->query("SHOW COLUMNS FROM receiving_item_details LIKE 'is_disposed'");
-        if ($receivingDetailDisposedColumnResult instanceof mysqli_result) {
-            $receivingDetailHasDisposedFlag = $receivingDetailDisposedColumnResult->num_rows > 0;
-            $receivingDetailDisposedColumnResult->close();
-        }
+        $receivingDetailHasDisposedFlag = schema_has_column($notificationDb, 'receiving_item_details', 'is_disposed');
     }
     if ($receivingDetailHasDisposedFlag) {
         $receivingDetailDisposedCondition = 'COALESCE(rid.is_disposed, 0) = 0';
@@ -318,16 +304,7 @@ if (!$topbarNotificationCacheHit && $notificationDb) {
 }
 $tripNotificationDb = function_exists('trip_db') ? trip_db() : null;
 if (!$topbarNotificationCacheHit && $tripNotificationDb && in_array($transportNotificationRole, ['Administrator', 'Transport Officer'], true)) {
-    $tripTableExists = static function (mysqli $connection, string $tableName): bool {
-        $escapedTable = $connection->real_escape_string($tableName);
-        $result = $connection->query("SHOW TABLES LIKE '{$escapedTable}'");
-        if ($result instanceof mysqli_result) {
-            $exists = $result->num_rows > 0;
-            $result->close();
-            return $exists;
-        }
-        return false;
-    };
+    $tripTableExists = static fn (mysqli $connection, string $tableName): bool => schema_has_table($connection, $tableName);
 
     if ($tripTableExists($tripNotificationDb, 'trip_tickets')) {
         $nextDayTripStmt = $tripNotificationDb->prepare("

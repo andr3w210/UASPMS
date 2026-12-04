@@ -144,6 +144,7 @@ function db_tools_create_backup_file(array &$errors): ?array
         '--default-character-set=utf8mb4',
         '--routines',
         '--events',
+        '--triggers',
         '--single-transaction',
         '--result-file=' . escapeshellarg($targetPath),
     ];

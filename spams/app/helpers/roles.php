@@ -4,7 +4,7 @@ function schema_has_column(mysqli $db, string $table, string $column): bool
 {
     static $cache = [];
 
-    $cacheKey = $table . '.' . $column;
+    $cacheKey = spl_object_hash($db) . ':' . $table . '.' . $column;
     if (array_key_exists($cacheKey, $cache)) {
         return $cache[$cacheKey];
     }
@@ -48,13 +48,17 @@ function roles_name_column(mysqli $db): string
 
 function roles_name_expression(mysqli $db, string $alias = 'r'): string
 {
-    return $alias . '.' . roles_name_column($db);
+    $safeAlias = in_array($alias, ['r', 'roles'], true) ? $alias : 'r';
+    $nameColumn = roles_name_column($db);
+    $safeColumn = in_array($nameColumn, ['name', 'role_name'], true) ? $nameColumn : 'name';
+    return $safeAlias . '.' . $safeColumn;
 }
 
 function roles_active_clause(mysqli $db, string $alias = 'roles'): string
 {
+    $safeAlias = in_array($alias, ['r', 'roles'], true) ? $alias : 'roles';
     if (schema_has_column($db, 'roles', 'is_active')) {
-        return $alias . '.is_active = 1';
+        return $safeAlias . '.is_active = 1';
     }
 
     return '1 = 1';

@@ -2096,6 +2096,7 @@ document.addEventListener('DOMContentLoaded', function () {
             try {
                 var response = await fetch('<?php echo base_url('modules/purchase_orders/classification_quick_add.php'); ?>', {
                     method: 'POST',
+                    headers: { 'X-CSRF-Token': payload.get('_csrf') || '' },
                     body: payload
                 });
                 var result = await response.json();
@@ -2178,7 +2179,7 @@ document.addEventListener('DOMContentLoaded', function () {
             showAccountCodeQuickAddError('');
             el.saveAccountCodeQuickAdd.disabled = true;
             try {
-                var response = await fetch('<?php echo base_url('modules/purchase_orders/po_masterdata_quickadd.php'); ?>', { method: 'POST', body: payload });
+                var response = await fetch('<?php echo base_url('modules/purchase_orders/po_masterdata_quickadd.php'); ?>', { method: 'POST', headers: { 'X-CSRF-Token': payload.get('_csrf') || '' }, body: payload });
                 var result = await response.json();
                 if (!response.ok || !result.ok) throw new Error(result.error || 'Unable to save account code.');
                 upsertAccountCode(result.account_code);
@@ -2209,7 +2210,7 @@ document.addEventListener('DOMContentLoaded', function () {
             showUomQuickAddError('');
             el.saveUomQuickAdd.disabled = true;
             try {
-                var response = await fetch('<?php echo base_url('modules/purchase_orders/po_masterdata_quickadd.php'); ?>', { method: 'POST', body: payload });
+                var response = await fetch('<?php echo base_url('modules/purchase_orders/po_masterdata_quickadd.php'); ?>', { method: 'POST', headers: { 'X-CSRF-Token': payload.get('_csrf') || '' }, body: payload });
                 var result = await response.json();
                 if (!response.ok || !result.ok) throw new Error(result.error || 'Unable to save unit.');
                 upsertUom(result.uom);
@@ -2246,6 +2247,7 @@ document.addEventListener('DOMContentLoaded', function () {
             try {
                 var response = await fetch('<?php echo base_url('modules/purchase_orders/catalog_quick_add.php'); ?>', {
                     method: 'POST',
+                    headers: { 'X-CSRF-Token': payload.get('_csrf') || '' },
                     body: payload
                 });
                 var result = await response.json();
@@ -2469,7 +2471,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 try {
                     var formData = new FormData(); formData.append('po_image', file); formData.append('_csrf', '<?php echo h(csrf_token()); ?>');
-                    var response = await fetch('<?php echo BASE_URL; ?>/modules/purchase_orders/scan_proxy.php', { method: 'POST', body: formData });
+                    var response = await fetch('<?php echo BASE_URL; ?>/modules/purchase_orders/scan_proxy.php', { method: 'POST', headers: { 'X-CSRF-Token': formData.get('_csrf') || '' }, body: formData });
                     var result = await response.json();
                     if (!response.ok) {
                         if (response.status === 429) {

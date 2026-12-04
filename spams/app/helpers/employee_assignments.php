@@ -8,12 +8,21 @@ function schema_has_table(mysqli $db, string $table): bool
         return $cache[$key];
     }
 
-    $safeTable = $db->real_escape_string($table);
-    $result = $db->query("SHOW TABLES LIKE '{$safeTable}'");
-    $cache[$key] = $result instanceof mysqli_result && $result->num_rows > 0;
-    if ($result instanceof mysqli_result) {
-        $result->free();
+    if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $table)) {
+        $cache[$key] = false;
+        return false;
     }
+
+    $stmt = $db->prepare('SELECT 1 FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
+    if (!$stmt) {
+        $cache[$key] = false;
+        return false;
+    }
+    $stmt->bind_param('s', $table);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $cache[$key] = (bool) ($result && $result->fetch_assoc());
+    $stmt->close();
 
     return $cache[$key];
 }

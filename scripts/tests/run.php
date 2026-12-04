@@ -1,6 +1,7 @@
 <?php
 
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'common.php';
+require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'security.php';
 
 $passed = 0;
 $failed = 0;
@@ -63,6 +64,79 @@ $tests = [
         if (is_depreciable_property_type('semi_expendable')
             || !is_depreciable_property_type('equipment')) {
             throw new RuntimeException('Unexpected depreciable property type.');
+        }
+    },
+    'CSRF gate identifies every unsafe request method' => static function (): void {
+        foreach (['POST', 'PUT', 'PATCH', 'DELETE'] as $method) {
+            if (!csrf_request_method_requires_token($method)) {
+                throw new RuntimeException('Expected CSRF protection for ' . $method . '.');
+            }
+        }
+        foreach (['GET', 'HEAD', 'OPTIONS'] as $method) {
+            if (csrf_request_method_requires_token($method)) {
+                throw new RuntimeException('Unexpected CSRF requirement for ' . $method . '.');
+            }
+        }
+    },
+    'CSRF verifier accepts form/header tokens and rejects missing tokens' => static function (): void {
+        $originalSession = $_SESSION ?? null;
+        $originalPost = $_POST ?? null;
+        $originalCsrfHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        try {
+            $_SESSION = ['csrf_token' => 'test-csrf-token'];
+            $_POST = [];
+            unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+            if (csrf_verify()) {
+                throw new RuntimeException('A missing token was accepted.');
+            }
+            $_POST['_csrf'] = 'test-csrf-token';
+            if (!csrf_verify()) {
+                throw new RuntimeException('A valid form token was rejected.');
+            }
+            $_POST = [];
+            $_SERVER['HTTP_X_CSRF_TOKEN'] = 'test-csrf-token';
+            if (!csrf_verify()) {
+                throw new RuntimeException('A valid header token was rejected.');
+            }
+        } finally {
+            $_SESSION = $originalSession ?? [];
+            $_POST = $originalPost ?? [];
+            if ($originalCsrfHeader === null) {
+                unset($_SERVER['HTTP_X_CSRF_TOKEN']);
+            } else {
+                $_SERVER['HTTP_X_CSRF_TOKEN'] = $originalCsrfHeader;
+            }
+        }
+    },
+    'HTTPS detection trusts forwarded proto only when configured' => static function (): void {
+        if (spams_request_is_https(['HTTP_X_FORWARDED_PROTO' => 'https'], false)) {
+            throw new RuntimeException('Untrusted forwarded proto was accepted.');
+        }
+        if (!spams_request_is_https(['HTTP_X_FORWARDED_PROTO' => 'https'], true)) {
+            throw new RuntimeException('Trusted HTTPS proxy proto was ignored.');
+        }
+        if (!spams_request_is_https(['HTTPS' => 'on'], false)
+            || !spams_request_is_https(['SERVER_PORT' => '443'], false)) {
+            throw new RuntimeException('Direct HTTPS request detection failed.');
+        }
+    },
+    'audit trigger migration runner keeps compound trigger bodies intact' => static function (): void {
+        $migrationPath = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . '126_audit_logs_append_only.sql';
+        $sql = file_get_contents($migrationPath);
+        if ($sql === false) {
+            throw new RuntimeException('Unable to read audit trigger migration.');
+        }
+        $statements = preg_split('/;\s*(?=(?:DROP\s+TRIGGER|CREATE\s+TRIGGER|$))/i', trim($sql));
+        $statements = is_array($statements)
+            ? array_values(array_filter(array_map('trim', $statements), static fn (string $statement): bool => $statement !== ''))
+            : $statements;
+        if (!is_array($statements) || count($statements) !== 4) {
+            throw new RuntimeException('Expected two trigger drops and two trigger creates.');
+        }
+        foreach (array_slice($statements, 2) as $triggerSql) {
+            if (!str_contains($triggerSql, 'BEGIN') || !str_contains($triggerSql, 'SIGNAL SQLSTATE')) {
+                throw new RuntimeException('Trigger body was split before its SIGNAL statement.');
+            }
         }
     },
 ];

@@ -286,22 +286,19 @@ $form = [
 if (!$tripDb) {
     $errors[] = 'Unable to connect to trip ticket database. Please verify trip DB settings.';
 } else {
-    $tableCheck = $tripDb->query("SHOW TABLES LIKE 'trip_fuel_ris_entries'");
-    $hasTable = $tableCheck && $tableCheck->num_rows > 0;
+    $hasTable = schema_has_table($tripDb, 'trip_fuel_ris_entries');
     if (!$hasTable) {
         $errors[] = 'Fuel RIS table is missing. Run database/097_trip_fuel_ris_entries.sql first.';
     } else {
         $requiredColumns = ['gas_station_id', 'quantity', 'unit', 'purpose', 'driver_name', 'fuel_use', 'use_description', 'requested_by'];
         foreach ($requiredColumns as $requiredColumn) {
-            $columnCheck = $tripDb->query("SHOW COLUMNS FROM trip_fuel_ris_entries LIKE '" . $tripDb->real_escape_string($requiredColumn) . "'");
-            if (!$columnCheck || $columnCheck->num_rows === 0) {
+            if (!schema_has_column($tripDb, 'trip_fuel_ris_entries', $requiredColumn)) {
                 $errors[] = 'Fuel RIS schema is outdated. Run database/098_trip_fuel_ris_excel_fields_and_gas_stations.sql and database/124_trip_fuel_ris_use_and_requester.sql.';
                 break;
             }
         }
 
-        $stationTableCheck = $tripDb->query("SHOW TABLES LIKE 'trip_gas_stations'");
-        if (!$stationTableCheck || $stationTableCheck->num_rows === 0) {
+        if (!schema_has_table($tripDb, 'trip_gas_stations')) {
             $errors[] = 'Gasoline station table is missing. Run database/098_trip_fuel_ris_excel_fields_and_gas_stations.sql.';
         }
     }
@@ -325,8 +322,7 @@ if ($tripDb) {
         }
     }
 
-    $stationTableCheck = $tripDb->query("SHOW TABLES LIKE 'trip_gas_stations'");
-    if ($stationTableCheck && $stationTableCheck->num_rows > 0) {
+    if (schema_has_table($tripDb, 'trip_gas_stations')) {
         $stationResult = $tripDb->query("SELECT id, station_name FROM trip_gas_stations WHERE is_active = 1 ORDER BY station_name ASC");
         if ($stationResult) {
             $gasStations = $stationResult->fetch_all(MYSQLI_ASSOC);

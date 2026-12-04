@@ -26,7 +26,7 @@ foreach (array_slice($argv, 1) as $arg) {
     exit(1);
 }
 
-$db = tools_db();
+$db = $apply ? tools_audit_maintenance_db() : tools_db();
 $hasRoutePathColumn = false;
 $columnStmt = $db->prepare("
     SELECT 1

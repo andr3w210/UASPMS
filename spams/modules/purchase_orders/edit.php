@@ -5,18 +5,7 @@ require_role('Administrator', 'Supply Officer');
 
 function po_edit_schema_has_column(mysqli $db, string $table, string $column): bool
 {
-    static $cache = [];
-    $key = $table . '.' . $column;
-    if (array_key_exists($key, $cache)) {
-        return $cache[$key];
-    }
-
-    $escapedTable = str_replace('`', '``', $table);
-    $escapedColumn = $db->real_escape_string($column);
-    $result = $db->query("SHOW COLUMNS FROM `{$escapedTable}` LIKE '{$escapedColumn}'");
-    $cache[$key] = $result ? $result->num_rows > 0 : false;
-
-    return $cache[$key];
+    return schema_has_column($db, $table, $column);
 }
 
 function po_edit_bind_dynamic_params(mysqli_stmt $stmt, string $types, array $params): bool
@@ -1364,7 +1353,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             saveBtn.disabled = true;
             try {
-                var response = await fetch(config.endpoint, { method: 'POST', body: payload });
+                var response = await fetch(config.endpoint, { method: 'POST', headers: { 'X-CSRF-Token': payload.get('_csrf') || '' }, body: payload });
                 var result = await response.json();
                 if (!response.ok || !result.ok) {
                     throw new Error(result.error || 'Unable to save item.');

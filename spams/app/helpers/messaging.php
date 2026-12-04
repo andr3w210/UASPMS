@@ -2,19 +2,7 @@
 
 function message_table_exists(mysqli $db, string $tableName): bool
 {
-    if ($tableName === '') {
-        return false;
-    }
-
-    $escapedTable = $db->real_escape_string($tableName);
-    $result = $db->query("SHOW TABLES LIKE '{$escapedTable}'");
-    if ($result instanceof mysqli_result) {
-        $exists = $result->num_rows > 0;
-        $result->close();
-        return $exists;
-    }
-
-    return false;
+    return function_exists('schema_has_table') && schema_has_table($db, $tableName);
 }
 
 function message_mark_channel_read(mysqli $db, string $channelKey, int $userId): void

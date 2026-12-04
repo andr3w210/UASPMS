@@ -240,8 +240,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_
             }
 
             if ($stockIds) {
-                $stockIdsSql = implode(',', array_map('intval', $stockIds));
-                $db->query('DELETE FROM stock_movements WHERE stock_item_id IN (' . $stockIdsSql . ')');
+                $stockIds = array_values(array_filter(array_map('intval', $stockIds), static fn (int $id): bool => $id > 0));
+                if ($stockIds) {
+                    $placeholders = implode(', ', array_fill(0, count($stockIds), '?'));
+                    $deleteMovements = $db->prepare('DELETE FROM stock_movements WHERE stock_item_id IN (' . $placeholders . ')');
+                    if (!$deleteMovements) {
+                        throw new RuntimeException('Unable to prepare stock movement cleanup.');
+                    }
+                    $bindValues = [str_repeat('i', count($stockIds))];
+                    foreach (array_keys($stockIds) as $index) {
+                        $bindValues[] = &$stockIds[$index];
+                    }
+                    call_user_func_array([$deleteMovements, 'bind_param'], $bindValues);
+                    if (!$deleteMovements->execute()) {
+                        $deleteMovements->close();
+                        throw new RuntimeException('Unable to clean up stock movements.');
+                    }
+                    $deleteMovements->close();
+                }
             }
 
             $deleteStock = $db->prepare('DELETE FROM stock_items WHERE receiving_item_id = ?');

@@ -460,13 +460,6 @@ if (!$db) {
             }
             $db->begin_transaction();
             try {
-                $auditDetachStmt = $db->prepare("UPDATE audit_logs SET user_id = NULL WHERE user_id = ?");
-                if ($auditDetachStmt) {
-                    $auditDetachStmt->bind_param('i', $recordId);
-                    $auditDetachStmt->execute();
-                    $auditDetachStmt->close();
-                }
-
                 $stmt=$db->prepare("DELETE FROM users WHERE id = ? LIMIT 1");
                 if(!$stmt){
                     throw new RuntimeException('Unable to prepare user delete.');

@@ -18,6 +18,13 @@ Request activity routes are stored in `audit_logs.route_path` for filtering and 
 
 The prune utility uses exact route matching and prefers the indexed `route_path` column when it exists.
 
+Applying a prune requires the dedicated `uaspms_audit_maintenance` database
+account. Configure `AUDIT_MAINT_DB_USER` and `AUDIT_MAINT_DB_PASS` only in the
+trusted CLI environment. The append-only trigger permits this account to delete
+only `access` and `request` activity rows; audit changes and authentication
+events remain immutable. See [audit-log-grants.md](audit-log-grants.md) for the
+DBA grant setup. Dry runs continue to use the normal app database account.
+
 Dry run first:
 
 ```powershell

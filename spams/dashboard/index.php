@@ -39,29 +39,8 @@ $lowStockThreshold = defined('LOW_STOCK_THRESHOLD') ? max(0, (int) LOW_STOCK_THR
 
 if ($db) {
     $currentYear = (int) date('Y');
-    $tableExists = static function (mysqli $connection, string $tableName): bool {
-        $escapedTable = $connection->real_escape_string($tableName);
-        $result = $connection->query("SHOW TABLES LIKE '{$escapedTable}'");
-        if ($result instanceof mysqli_result) {
-            $exists = $result->num_rows > 0;
-            $result->close();
-            return $exists;
-        }
-
-        return false;
-    };
-    $columnExists = static function (mysqli $connection, string $tableName, string $columnName): bool {
-        $escapedTable = $connection->real_escape_string($tableName);
-        $escapedColumn = $connection->real_escape_string($columnName);
-        $result = $connection->query("SHOW COLUMNS FROM `{$escapedTable}` LIKE '{$escapedColumn}'");
-        if ($result instanceof mysqli_result) {
-            $exists = $result->num_rows > 0;
-            $result->close();
-            return $exists;
-        }
-
-        return false;
-    };
+    $tableExists = static fn (mysqli $connection, string $tableName): bool => schema_has_table($connection, $tableName);
+    $columnExists = static fn (mysqli $connection, string $tableName, string $columnName): bool => schema_has_column($connection, $tableName, $columnName);
     $fetchRows = static function (mysqli $connection, string $sql, string $types = '', array $params = []): array {
         try {
             $stmt = $connection->prepare($sql);
@@ -92,11 +71,7 @@ if ($db) {
     };
     $receivingDetailHasDisposedFlag = false;
     $receivingDetailDisposedCondition = '1 = 1';
-    $receivingDetailDisposedColumnResult = $db->query("SHOW COLUMNS FROM receiving_item_details LIKE 'is_disposed'");
-    if ($receivingDetailDisposedColumnResult instanceof mysqli_result) {
-        $receivingDetailHasDisposedFlag = $receivingDetailDisposedColumnResult->num_rows > 0;
-        $receivingDetailDisposedColumnResult->close();
-    }
+    $receivingDetailHasDisposedFlag = schema_has_column($db, 'receiving_item_details', 'is_disposed');
     if ($receivingDetailHasDisposedFlag) {
         $receivingDetailDisposedCondition = 'COALESCE(rid.is_disposed, 0) = 0';
     }

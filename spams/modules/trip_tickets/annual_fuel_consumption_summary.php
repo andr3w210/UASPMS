@@ -24,16 +24,14 @@ $yearEnd = sprintf('%04d-12-31', $selectedYear);
 if (!$tripDb) {
     $errors[] = 'Unable to connect to trip ticket database. Please verify trip DB settings.';
 } else {
-    $tableCheck = $tripDb->query("SHOW TABLES LIKE 'trip_fuel_ris_entries'");
-    $hasFuelTable = $tableCheck && $tableCheck->num_rows > 0;
+    $hasFuelTable = schema_has_table($tripDb, 'trip_fuel_ris_entries');
     if (!$hasFuelTable) {
         $errors[] = 'Fuel RIS table is missing. Run database/097_trip_fuel_ris_entries.sql first.';
     }
 
     $hasQuantity = false;
     if ($hasFuelTable) {
-        $quantityCheck = $tripDb->query("SHOW COLUMNS FROM trip_fuel_ris_entries LIKE 'quantity'");
-        $hasQuantity = $quantityCheck && $quantityCheck->num_rows > 0;
+        $hasQuantity = schema_has_column($tripDb, 'trip_fuel_ris_entries', 'quantity');
     }
 
     if ($hasFuelTable && !$errors) {
