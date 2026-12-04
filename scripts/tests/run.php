@@ -39,6 +39,24 @@ $tests = [
         $assertNear($result['proceeds'], 50000.00);
         $assertNear($result['gain_loss'], -13583.33);
     },
+    'disposal gain or loss is not computed without required PPE inputs' => static function (): void {
+        $noLife = disposal_gain_loss_not_computed_reason('equipment', null, '2024-01-15', true);
+        $noDate = disposal_gain_loss_not_computed_reason('equipment', 5, null, true);
+        $semi = disposal_gain_loss_not_computed_reason('semi_expendable', null, '2024-01-15', true);
+        if ($noLife === null || !str_contains($noLife, 'No useful life')
+            || $noDate === null || !str_contains($noDate, 'Acquisition date')
+            || $semi === null || !str_contains($semi, 'Semi-expendable')) {
+            throw new RuntimeException('Expected an explicit non-computation reason for unresolved PPE and semi-expendable items.');
+        }
+        if (disposal_gain_loss_not_computed_reason('equipment', 5, '2024-01-15', true) !== null) {
+            throw new RuntimeException('Expected computation to be eligible when required PPE inputs exist and proceeds are recorded.');
+        }
+    },
+    'nullable decimal preserves entered zero and nulls only absent values' => static function (): void {
+        if (nullable_decimal_value('0.00') !== 0.0 || nullable_decimal_value('') !== null || nullable_decimal_value(null) !== null) {
+            throw new RuntimeException('Expected zero to remain numeric and only absent values to become null.');
+        }
+    },
     'missing useful life computes no depreciation' => static function (): void {
         $result = calculate_accumulated_depreciation(100000, '2024-01-15', null, '2025-12-31');
 

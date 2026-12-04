@@ -999,6 +999,35 @@ function calculate_disposal_gain_loss($acquisitionCost, $acquisitionDate, $usefu
     ];
 }
 
+function disposal_gain_loss_not_computed_reason(string $itemType, $usefulLifeYears, $acquisitionDate, bool $hasProceeds): ?string
+{
+    $reasons = [];
+    if ($itemType !== 'equipment') {
+        $reasons[] = 'Semi-expendable property is not depreciated; carrying amount and gain/loss are not computed.';
+    } else {
+        if ((int) ($usefulLifeYears ?? 0) <= 0) {
+            $reasons[] = 'No useful life could be resolved from the classification or account code.';
+        }
+        if (!is_string($acquisitionDate) || !is_valid_date_string($acquisitionDate)) {
+            $reasons[] = 'Acquisition date is missing or invalid.';
+        }
+    }
+    if (!$hasProceeds) {
+        $reasons[] = 'No sale proceeds were recorded.';
+    }
+
+    return $reasons ? implode(' ', $reasons) : null;
+}
+
+function nullable_decimal_value($value): ?float
+{
+    if ($value === null || trim((string) $value) === '') {
+        return null;
+    }
+
+    return (float) $value;
+}
+
 function csrf_token(): string
 {
     if (!isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token']) || $_SESSION['csrf_token'] === '') {

@@ -174,6 +174,9 @@ if (!$db) {
         if (($form['proceeds_amount'] !== '' && (float) $form['proceeds_amount'] > 0) !== ($form['official_receipt_no'] !== '')) {
             $errors[] = 'Enter both an official receipt number and proceeds amount for a sale, or leave both blank.';
         }
+        if (count($returnIds) > 1 && ($form['official_receipt_no'] !== '' || $form['proceeds_amount'] !== '')) {
+            $errors[] = 'Record sale proceeds and an official receipt for one asset per disposal.';
+        }
         if ($form['wmr_quantity'] !== '' && (float) $form['wmr_quantity'] > 0
             && ($form['wmr_unit'] === '' || $form['wmr_certified_by'] === '' || $form['wmr_approved_by'] === '' || $form['official_receipt_no'] === '' || $form['proceeds_amount'] === '' || (float) $form['proceeds_amount'] <= 0)) {
             $errors[] = 'WMR quantity requires a unit, official receipt number, positive amount, and certification/approval names.';
@@ -344,6 +347,7 @@ if (!$db) {
                         proceeds_amount,
                         carrying_amount_at_disposal,
                         gain_loss_on_disposal,
+                        gain_loss_not_computed_reason,
                         wmr_quantity,
                         wmr_unit,
                         wmr_certified_by,
@@ -352,7 +356,7 @@ if (!$db) {
                         remarks,
                         status,
                         created_by
-                    ) VALUES (?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), ?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), NULLIF(?, ''), 'posted', ?)
+                    ) VALUES (?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), ?, ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), ?, NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), ?, ?, NULLIF(?, 0), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, ''), NULLIF(?, 0), NULLIF(?, ''), 'posted', ?)
                 ");
                 if (!$ins) {
                     throw new RuntimeException('Unable to prepare the disposal insert statement.');
@@ -390,12 +394,18 @@ if (!$db) {
                     $usefulLife = ($targetAsset['item_type'] ?? '') === 'equipment'
                         ? resolve_effective_useful_life_years($targetAsset['classification_useful_life_years'] ?? null, $targetAsset['account_default_useful_life_years'] ?? null)
                         : null;
-                    $appraisedValue = $form['appraised_value'] !== '' ? (float) $form['appraised_value'] : null;
+                    $appraisedValue = nullable_decimal_value($form['appraised_value']);
                     $proceedsAmount = $form['official_receipt_no'] !== '' && (float) $form['proceeds_amount'] > 0
-                        ? (float) $form['proceeds_amount']
+                        ? nullable_decimal_value($form['proceeds_amount'])
                         : null;
-                    $wmrQuantity = $form['wmr_quantity'] !== '' ? (float) $form['wmr_quantity'] : null;
-                    $gainLoss = $proceedsAmount !== null
+                    $wmrQuantity = nullable_decimal_value($form['wmr_quantity']);
+                    $gainLossNotComputedReason = disposal_gain_loss_not_computed_reason(
+                        (string) ($targetAsset['item_type'] ?? ''),
+                        $usefulLife,
+                        $targetAsset['acquisition_date'] ?? null,
+                        $proceedsAmount !== null
+                    );
+                    $gainLoss = $gainLossNotComputedReason === null
                         ? calculate_disposal_gain_loss(
                             (float) ($targetAsset['unit_cost'] ?? 0),
                             (string) ($targetAsset['acquisition_date'] ?? ''),
@@ -407,7 +417,7 @@ if (!$db) {
                     $carryingAmountAtDisposal = $gainLoss['carrying_amount'] ?? null;
                     $gainLossAmount = $gainLoss['gain_loss'] ?? null;
                     $ins->bind_param(
-                        'sssiissssssdsssddddsssisi',
+                        'sssiissssssdsssdddsdsssisi',
                         $systemRef,
                         $sourceType,
                         $form['disposal_date'],
@@ -426,6 +436,7 @@ if (!$db) {
                         $proceedsAmount,
                         $carryingAmountAtDisposal,
                         $gainLossAmount,
+                        $gainLossNotComputedReason,
                         $wmrQuantity,
                         $form['wmr_unit'],
                         $form['wmr_certified_by'],
@@ -473,6 +484,7 @@ if (!$db) {
                             'proceeds_amount' => $proceedsAmount,
                             'carrying_amount_at_disposal' => $carryingAmountAtDisposal,
                             'gain_loss_on_disposal' => $gainLossAmount,
+                            'gain_loss_not_computed_reason' => $gainLossNotComputedReason,
                             'wmr_quantity' => $wmrQuantity,
                             'wmr_unit' => $form['wmr_unit'],
                             'wmr_certified_by' => $form['wmr_certified_by'],
@@ -618,6 +630,7 @@ if (!$db) {
             dp.proceeds_amount,
             dp.carrying_amount_at_disposal,
             dp.gain_loss_on_disposal,
+            dp.gain_loss_not_computed_reason,
             COALESCE(did.property_number, la.property_number) AS property_number,
             COALESCE(did.serial_no, la.serial_no) AS serial_no,
             COALESCE(poi.item_type, la.item_type) AS item_type,
@@ -890,8 +903,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 'suffix_name' => $row['approved_suffix_name'] ?? '',
                                             ])); ?></td>
                                             <td><?php echo h((string) ($row['official_receipt_no'] ?? '')); ?><?php if ($row['proceeds_amount'] !== null): ?><div class="small"><?php echo h(number_format((float) $row['proceeds_amount'], 2)); ?></div><?php endif; ?></td>
-                                            <td><?php echo $row['carrying_amount_at_disposal'] !== null ? h(number_format((float) $row['carrying_amount_at_disposal'], 2)) : '—'; ?></td>
-                                            <td><?php echo $row['gain_loss_on_disposal'] !== null ? h(number_format((float) $row['gain_loss_on_disposal'], 2)) : '—'; ?></td>
+                                            <td><?php if ($row['carrying_amount_at_disposal'] !== null): ?><?php echo h(number_format((float) $row['carrying_amount_at_disposal'], 2)); ?><?php elseif (!empty($row['gain_loss_not_computed_reason'])): ?>Not computed<div class="small text-muted"><?php echo h($row['gain_loss_not_computed_reason']); ?></div><?php else: ?>—<?php endif; ?></td>
+                                            <td><?php if ($row['gain_loss_on_disposal'] !== null): ?><?php echo h(number_format((float) $row['gain_loss_on_disposal'], 2)); ?><?php elseif (!empty($row['gain_loss_not_computed_reason'])): ?>Not computed<div class="small text-muted"><?php echo h($row['gain_loss_not_computed_reason']); ?></div><?php else: ?>—<?php endif; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
