@@ -244,9 +244,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function pingSessionKeepAlive() {
         if (window.fetch) {
+            var csrfMeta = document.querySelector('meta[name="spams-csrf-token"]');
             fetch(window.SPAMS_KEEP_ALIVE_URL || 'auth/keep_alive.php', {
                 method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrfMeta ? csrfMeta.content : ''
+                },
                 credentials: 'same-origin'
             }).then(function (response) {
                 if (response.ok) {

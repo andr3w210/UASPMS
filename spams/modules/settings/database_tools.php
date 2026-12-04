@@ -118,15 +118,29 @@ function db_tools_create_backup_file(array &$errors): ?array
         return null;
     }
 
-    $filename = sprintf('%s_backup_%s.sql', DB_NAME, date('Y-m-d_H-i-s'));
+    $filename = sprintf('%s_backup_%s_%s.sql', DB_NAME, date('Y-m-d_H-i-s'), bin2hex(random_bytes(8)));
     $targetPath = db_tools_generated_dir() . DIRECTORY_SEPARATOR . $filename;
+    $optionFile = @tempnam(sys_get_temp_dir(), 'uaspms-mysqldump-');
+    if (!is_string($optionFile) || $optionFile === '') {
+        $errors[] = 'Unable to prepare secure database backup options.';
+        return null;
+    }
+
+    $passwordOption = str_replace(['\\', '"'], ['\\\\', '\\"'], DB_PASS);
+    $optionContents = "[client]\nuser=\"" . str_replace(['\\', '"'], ['\\\\', '\\"'], DB_USER) . "\"\npassword=\"" . $passwordOption . "\"\n";
+    if (@file_put_contents($optionFile, $optionContents, LOCK_EX) === false) {
+        @unlink($optionFile);
+        $errors[] = 'Unable to prepare secure database backup options.';
+        return null;
+    }
+    @chmod($optionFile, 0600);
 
     $commandParts = [
         escapeshellarg($mysqldump),
+        '--defaults-extra-file=' . escapeshellarg($optionFile),
         '--protocol=tcp',
         '--host=' . escapeshellarg(DB_HOST),
         '--port=3306',
-        '--user=' . escapeshellarg(DB_USER),
         '--default-character-set=utf8mb4',
         '--routines',
         '--events',
@@ -134,17 +148,15 @@ function db_tools_create_backup_file(array &$errors): ?array
         '--result-file=' . escapeshellarg($targetPath),
     ];
 
-    if (DB_PASS !== '') {
-        $commandParts[] = '--password=' . escapeshellarg(DB_PASS);
-    } else {
-        $commandParts[] = '--password=';
-    }
-
     $commandParts[] = escapeshellarg(DB_NAME);
 
     $output = [];
     $exitCode = 0;
-    exec(implode(' ', $commandParts) . ' 2>&1', $output, $exitCode);
+    try {
+        exec(implode(' ', $commandParts) . ' 2>&1', $output, $exitCode);
+    } finally {
+        @unlink($optionFile);
+    }
 
     if ($exitCode !== 0 || !is_file($targetPath)) {
         if (is_file($targetPath) && filesize($targetPath) === 0) {

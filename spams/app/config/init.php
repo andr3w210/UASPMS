@@ -81,6 +81,26 @@ if (function_exists('request_guard_superglobals')) {
     request_guard_superglobals();
 }
 
+// Unsafe first-party requests require the session CSRF token. The allowlist is
+// intentionally empty: login, keep-alive, and the SMS gateway endpoints all
+// use the same session token; no token-authenticated webhooks were found.
+$csrfExemptPaths = [];
+$requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+$requestPath = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+if (in_array($requestMethod, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && !in_array($requestPath, $csrfExemptPaths, true)
+    && !csrf_verify()) {
+    http_response_code(403);
+    if (request_expects_json()) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => 'Invalid CSRF token.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } else {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Invalid CSRF token.';
+    }
+    exit;
+}
+
 function spams_log_server_error(string $message): void
 {
     error_log('[SPAMS] ' . $message);

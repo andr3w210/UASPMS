@@ -579,7 +579,8 @@ if ($chatDb && $chatCurrentUserId > 0) {
                 body: formData,
                 credentials: 'same-origin',
                 headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrfToken
                 }
             })
                 .then(function(response) { return response.json(); })
@@ -628,7 +629,8 @@ if ($chatDb && $chatCurrentUserId > 0) {
                 body: formData,
                 credentials: 'same-origin',
                 headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrfToken
                 }
             })
                 .then(function(response) { return response.json(); })
