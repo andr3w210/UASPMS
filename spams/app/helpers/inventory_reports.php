@@ -60,3 +60,19 @@ function inventory_report_movements_through_date(array $movements, string $asOf)
         return $date !== '' && $date <= $asOf;
     }));
 }
+
+/** Return the selected count session's only valid RPCI cutoff date. */
+function inventory_report_session_cutoff(array $session): string
+{
+    return (string) ($session['count_date'] ?? '');
+}
+
+/** Setting keys and labels editable by the inventory report signatory form. */
+function inventory_report_signatory_settings(): array
+{
+    return [
+        'inventory_accountable_officer_name' => 'Accountable Officer',
+        'inventory_committee_name' => 'Inventory Committee',
+        'coa_representative_name' => 'COA Representative',
+    ];
+}

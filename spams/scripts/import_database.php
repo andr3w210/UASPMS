@@ -12,6 +12,10 @@ if (trim($user) === '' || trim($pass) === '') {
     fwrite(STDERR, "Database creation requires separate DB_ADMIN_USER and DB_ADMIN_PASS settings.\n");
     exit(1);
 }
+if (!preg_match('/^[A-Za-z0-9_]+$/', $dbName)) {
+    fwrite(STDERR, "Configured database name contains unsupported identifier characters.\n");
+    exit(1);
+}
 
 // resolve workspace root and database directory
 $workspaceRoot = dirname(APP_ROOT);
@@ -31,7 +35,7 @@ if ($conn->connect_errno) {
 }
 
 // create database if not exists
-$createSql = sprintf("CREATE DATABASE IF NOT EXISTS `%s` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci", $conn->real_escape_string($dbName));
+$createSql = sprintf("CREATE DATABASE IF NOT EXISTS `%s` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci", str_replace('`', '``', $dbName));
 if (!$conn->query($createSql)) {
     echo "Failed to create database {$dbName}: " . $conn->error . PHP_EOL;
     exit(1);

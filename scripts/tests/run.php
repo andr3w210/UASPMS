@@ -3,6 +3,7 @@
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'common.php';
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'security.php';
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'inventory_reports.php';
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'dynamic_sql_fingerprint.php';
 
 $passed = 0;
 $failed = 0;
@@ -167,6 +168,28 @@ $tests = [
         ], '2026-03-02');
         if (count($movements) !== 2 || $movements[1]['movement_date'] !== '2026-03-02') {
             throw new RuntimeException('Report cutoff did not include the as-of date and exclude later movements.');
+        }
+    },
+    'RPCI cutoff always follows the selected count session' => static function (): void {
+        if (inventory_report_session_cutoff(['id' => 10, 'count_date' => '2025-12-31']) !== '2025-12-31'
+            || inventory_report_session_cutoff(['id' => 11, 'count_date' => '2026-12-31']) !== '2026-12-31') {
+            throw new RuntimeException('RPCI cutoff did not change with the selected session.');
+        }
+    },
+    'RPCI signatory settings expose only the three report roles' => static function (): void {
+        $keys = array_keys(inventory_report_signatory_settings());
+        sort($keys);
+        $expected = ['coa_representative_name', 'inventory_accountable_officer_name', 'inventory_committee_name'];
+        if ($keys !== $expected) {
+            throw new RuntimeException('Unexpected inventory report signatory setting keys.');
+        }
+    },
+    'dynamic SQL allowlist fingerprint survives line movement and distinguishes duplicate sites' => static function (): void {
+        $first = dynamic_sql_callsite_id('spams/modules/reports/rpci.php', 'prepare', "\n SELECT * FROM stock_items WHERE id = ? \n", 1);
+        $sameAfterLineMove = dynamic_sql_callsite_id('spams/modules/reports/rpci.php', 'prepare', 'SELECT * FROM stock_items WHERE id = ?', 1);
+        $secondDuplicate = dynamic_sql_callsite_id('spams/modules/reports/rpci.php', 'prepare', 'SELECT * FROM stock_items WHERE id = ?', 2);
+        if ($first !== $sameAfterLineMove || $first === $secondDuplicate || preg_match('/:[a-f0-9]{64}$/', $first) !== 1) {
+            throw new RuntimeException('Dynamic SQL callsite fingerprint is not semantic and line independent.');
         }
     },
 ];

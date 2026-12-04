@@ -4,6 +4,8 @@
 
 `spams/modules/receivings/correct_receiving.php` handles the `zero_line` action in a transaction. After checking that the line has no posted distribution or issued quantity, it deletes `stock_movements` for the linked stock items, deletes the `stock_items` snapshots, and sets the receiving quantities and line total to zero. The stock movement foreign key uses `ON DELETE CASCADE`, so retaining a stock item while deleting it would also remove its movement history.
 
+`spams/modules/receivings/index.php` has a separate `cancel_receiving` path. It checks that the receiving has no distributions, issuance rows/issued quantities, or non-receipt movements. It then sets linked stock-item quantities to zero, deletes movements where `reference_type='receiving'` and `reference_id` is the receiving ID, marks the receiving cancelled, recalculates its purchase-order status, writes a receiving audit-log entry, and commits. This path also erases stock-ledger receipt history. The correction proposal should cover both line correction and whole-receiving cancellation, with distinct reversal/audit details and dependency checks. Existing behavior is documented here only and has not been changed.
+
 ## Proposed behavior
 
 Replace physical ledger deletion with a correcting transaction that leaves the original receipt and an explicit reversal visible:

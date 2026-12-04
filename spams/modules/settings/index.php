@@ -24,6 +24,16 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <div class="col-md-4">
                             <div class="border rounded-3 p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="fs-3 text-primary"><i class="bi bi-pen"></i></div>
+                                    <div><div class="text-uppercase small text-muted fw-semibold">Inventory Reports</div><h5 class="mb-0">Report Signatories</h5></div>
+                                </div>
+                                <p class="text-muted small mb-4">Set the accountable officer, inventory committee, and COA representative names shown on RPCI printouts.</p>
+                                <a href="<?php echo h(base_url('modules/settings/inventory_report_signatories.php')); ?>" class="btn btn-primary w-100">Open Report Signatories</a>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="border rounded-3 p-4 h-100">
+                                <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-sliders"></i></div>
                                     <div>
                                         <div class="text-uppercase small text-muted fw-semibold">Property</div>

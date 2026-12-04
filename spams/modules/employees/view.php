@@ -174,7 +174,16 @@ $documents = employees_fetch_accountability($db, $employeeId);
 $offices = $db->query("SELECT id, office_name FROM offices WHERE is_active = 1 ORDER BY office_name ASC")->fetch_all(MYSQLI_ASSOC);
 $codes = $db->query("SELECT id, office_id, code FROM responsibility_codes WHERE is_active = 1 ORDER BY code ASC")->fetch_all(MYSQLI_ASSOC);
 $titles = array_column($db->query("SELECT DISTINCT role_title FROM employee_assignments WHERE role_title <> '' ORDER BY role_title ASC")->fetch_all(MYSQLI_ASSOC), 'role_title');
-$mergeTargets = $isAdministrator ? $db->query("SELECT id, employee_no, first_name, middle_name, last_name, suffix_name FROM employees WHERE is_active = 1 AND id <> " . (int) $employeeId . " ORDER BY last_name, first_name")->fetch_all(MYSQLI_ASSOC) : [];
+$mergeTargets = [];
+if ($isAdministrator) {
+    $mergeStmt = $db->prepare('SELECT id, employee_no, first_name, middle_name, last_name, suffix_name FROM employees WHERE is_active = 1 AND id <> ? ORDER BY last_name, first_name');
+    if ($mergeStmt) {
+        $mergeStmt->bind_param('i', $employeeId);
+        $mergeStmt->execute();
+        $mergeTargets = $mergeStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $mergeStmt->close();
+    }
+}
 $linkedUser = '';
 $us = $db->prepare("SELECT username FROM users WHERE employee_id = ? LIMIT 1");
 $us->bind_param('i', $employeeId);
