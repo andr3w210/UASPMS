@@ -560,6 +560,10 @@ $page_header_action = [
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
+render_page_header($page_title, [
+    ['label' => 'Home', 'href' => base_url('index.php')],
+    ['label' => $page_title],
+], $page_header_action);
 ?>
 <section class="row g-4 page-section">
     <div class="col-12">

@@ -55,6 +55,7 @@ $bodyClass = trim(implode(' ', array_filter($bodyClasses)));
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <meta name="theme-color" content="#1c355e">
     <meta name="spams-session-timeout-minutes" content="<?php echo h((string) ((int) (($_SESSION['user_id'] ?? 0) > 0 ? (function_exists('db') && function_exists('get_system_setting') ? (int) get_system_setting(db(), 'session_timeout_minutes', '30') : 30) : 30))); ?>">
+    <meta name="spams-csrf-token" content="<?php echo h(csrf_token()); ?>">
     <title><?php echo h($pageTitle); ?> | SPAMS</title>
     <link rel="icon" type="image/png" href="<?php echo base_url('assets/img/ua-logo.png'); ?>">
     <link href="<?php echo base_url('assets/vendor/tabler/css/tabler.min.css'); ?>" rel="stylesheet">
