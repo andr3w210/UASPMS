@@ -238,6 +238,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     </div>
                     <?php if ($selectedLot): ?>
                         <div class="d-flex gap-2 flex-wrap">
+                            <a href="<?php echo h(base_url('modules/reports/supplies_ledger_card.php?' . http_build_query(['stock_item_id' => (int) $selectedLot['id']]))); ?>" class="btn btn-outline-primary btn-sm">Supplies Ledger Card</a>
                             <a href="<?php echo base_url('modules/property/stock_card.php?' . http_build_query([
                                 'stock_item_id' => (int) $selectedLot['id'],
                                 'purchase_order_id' => $purchaseOrderId ?: null,

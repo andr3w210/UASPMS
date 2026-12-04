@@ -32,6 +32,22 @@ $sections = [
         'description' => 'Supply issuance and movement reports used for stock-based inventory monitoring.',
         'items' => [
             [
+                'appendix' => 'Inventory',
+                'title' => 'RPCI',
+                'description' => 'Report on the Physical Count of Inventories using supply count sessions and stock movement balances.',
+                'path' => 'modules/reports/rpci.php',
+                'icon' => 'bi bi-clipboard-data',
+                'tags' => ['Supplies', 'Physical Count'],
+            ],
+            [
+                'appendix' => 'Inventory',
+                'title' => 'Supplies Ledger Card',
+                'description' => 'Chronological receipts, issues, and running quantity and value balance for a supply receipt lot.',
+                'path' => 'modules/reports/supplies_ledger_card.php',
+                'icon' => 'bi bi-journal-text',
+                'tags' => ['Supplies', 'Ledger'],
+            ],
+            [
                 'appendix' => 'Supply',
                 'title' => 'RSMI',
                 'description' => 'Report of Supplies and Materials Issued covering posted RIS transactions and issuance balances.',

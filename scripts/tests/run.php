@@ -2,6 +2,7 @@
 
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'common.php';
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'security.php';
+require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'inventory_reports.php';
 
 $passed = 0;
 $failed = 0;
@@ -137,6 +138,35 @@ $tests = [
             if (!str_contains($triggerSql, 'BEGIN') || !str_contains($triggerSql, 'SIGNAL SQLSTATE')) {
                 throw new RuntimeException('Trigger body was split before its SIGNAL statement.');
             }
+        }
+    },
+    'RPCI computes shortages and overages in quantities and value' => static function () use ($assertNear): void {
+        $shortage = inventory_report_variance(10, 7.5, 12.00);
+        $overage = inventory_report_variance(10, 12, 12.00);
+        $assertNear($shortage['shortage_quantity'], 2.5);
+        $assertNear($shortage['shortage_value'], 30.00);
+        $assertNear($overage['overage_quantity'], 2.00);
+        $assertNear($overage['overage_value'], 24.00);
+    },
+    'supplies ledger running balances use chronological movements and stored issue cost' => static function () use ($assertNear): void {
+        $ledger = inventory_report_running_ledger([
+            ['id' => 2, 'movement_date' => '2026-02-01', 'quantity_in' => 0, 'quantity_out' => 2, 'unit_cost' => 10, 'issue_unit_cost' => 10],
+            ['id' => 1, 'movement_date' => '2026-01-01', 'quantity_in' => 5, 'quantity_out' => 0, 'unit_cost' => 10],
+        ], 10);
+        if (count($ledger) !== 2 || $ledger[0]['balance_quantity'] !== 5.0 || $ledger[1]['balance_quantity'] !== 3.0) {
+            throw new RuntimeException('Supply ledger movements did not produce the expected chronological balance.');
+        }
+        $assertNear($ledger[1]['issue_total'], 20.00);
+        $assertNear($ledger[1]['balance_total'], 30.00);
+    },
+    'inventory report cutoff includes movements on date and excludes later movements' => static function (): void {
+        $movements = inventory_report_movements_through_date([
+            ['movement_date' => '2026-03-01'],
+            ['movement_date' => '2026-03-02'],
+            ['movement_date' => '2026-03-03'],
+        ], '2026-03-02');
+        if (count($movements) !== 2 || $movements[1]['movement_date'] !== '2026-03-02') {
+            throw new RuntimeException('Report cutoff did not include the as-of date and exclude later movements.');
         }
     },
 ];
