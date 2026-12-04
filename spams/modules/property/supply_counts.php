@@ -143,6 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     LEFT JOIN account_codes ac ON ac.id = si.account_code_id
                     LEFT JOIN unit_of_measures uom ON uom.id = si.unit_of_measure_id
                     WHERE si.item_type = 'supply'
+                      AND si.is_voided = 0
                       AND sc.is_active = 1
                       AND si.quantity_on_hand >= 0
                     ORDER BY sc.item_name ASC, sc.stock_no ASC, si.system_reference ASC

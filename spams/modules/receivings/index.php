@@ -135,6 +135,11 @@ if (!$db) {
     $form['ris_no'] = preview_ris_number($db, $form['received_date']);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cancel_receiving') {
+        request_schema_enforce([
+            'action' => ['type' => 'enum', 'enum' => ['cancel_receiving']],
+            'receiving_id' => ['type' => 'int', 'min' => 1],
+            'cancel_reason' => ['type' => 'string', 'max' => 1000],
+        ]);
         if (!receiving_can_cancel()) {
             $errors[] = 'Only administrators can cancel receiving records.';
         }
@@ -209,21 +214,43 @@ if (!$db) {
                 $userId = current_user_id();
                 $note = 'Receiving cancelled: ' . $cancelReason;
 
-                $stockStmt = $db->prepare("UPDATE stock_items SET quantity_received = 0, quantity_issued = 0, quantity_on_hand = 0 WHERE receiving_id = ?");
-                if (!$stockStmt) {
-                    throw new RuntimeException('Unable to update stock records.');
+                $stockStmt = $db->prepare('SELECT id, quantity_on_hand FROM stock_items WHERE receiving_id = ? AND is_voided = 0 ORDER BY id FOR UPDATE');
+                $movementStmt = $db->prepare("SELECT id, stock_item_id, movement_type, quantity_in, quantity_out, balance_after FROM stock_movements WHERE reference_type = 'receiving' AND reference_id = ? ORDER BY id FOR UPDATE");
+                $insertReversal = $db->prepare("INSERT INTO stock_movements (stock_item_id, movement_type, movement_date, reference_type, reference_id, quantity_in, quantity_out, balance_after, remarks, created_by, reversal_of_movement_id) VALUES (?, 'adjustment', ?, 'receiving_correction', ?, 0, ?, ?, ?, ?, ?)");
+                $voidStock = $db->prepare('UPDATE stock_items SET is_voided = 1, voided_at = NOW(), voided_by = ?, quantity_on_hand = 0, updated_by = ?, updated_at = NOW() WHERE id = ? AND is_voided = 0');
+                if (!$stockStmt || !$movementStmt || !$insertReversal || !$voidStock) {
+                    throw new RuntimeException('Unable to prepare receiving cancellation reversals.');
                 }
                 $stockStmt->bind_param('i', $cancelReceivingId);
                 $stockStmt->execute();
+                $stockRows = $stockStmt->get_result()->fetch_all(MYSQLI_ASSOC);
                 $stockStmt->close();
-
-                $movementStmt = $db->prepare("DELETE FROM stock_movements WHERE reference_type = 'receiving' AND reference_id = ?");
-                if (!$movementStmt) {
-                    throw new RuntimeException('Unable to remove stock movement records.');
-                }
                 $movementStmt->bind_param('i', $cancelReceivingId);
                 $movementStmt->execute();
+                $originalMovements = $movementStmt->get_result()->fetch_all(MYSQLI_ASSOC);
                 $movementStmt->close();
+                $userId = current_user_id();
+                $reversed = [];
+                foreach ($originalMovements as $original) {
+                    if (($original['movement_type'] ?? '') !== 'receipt') {
+                        throw new RuntimeException('A non-receipt movement exists; reverse it before cancellation.');
+                    }
+                    $reversal = receiving_reversal_movement_values($original, date('Y-m-d'), $cancelReceivingId, $userId, $note);
+                    $insertReversal->bind_param('isiddsii', $reversal['stock_item_id'], $reversal['movement_date'], $reversal['reference_id'], $reversal['quantity_out'], $reversal['balance_after'], $reversal['remarks'], $reversal['created_by'], $reversal['reversal_of_movement_id']);
+                    if (!$insertReversal->execute()) {
+                        throw new RuntimeException('Unable to append receipt reversal.');
+                    }
+                    $reversed[] = ['stock_item_id' => (int) $original['stock_item_id'], 'original_movement_id' => (int) $original['id'], 'reversal_movement_id' => (int) $insertReversal->insert_id, 'quantity_reversed' => $reversal['quantity_out'], 'balance_before' => $original['balance_after'], 'balance_after' => $reversal['balance_after']];
+                }
+                $insertReversal->close();
+                foreach ($stockRows as $stockRow) {
+                    $stockId = (int) $stockRow['id'];
+                    $voidStock->bind_param('iii', $userId, $userId, $stockId);
+                    if (!$voidStock->execute() || $voidStock->affected_rows !== 1) {
+                        throw new RuntimeException('Unable to void linked stock item.');
+                    }
+                }
+                $voidStock->close();
 
                 $recvStmt = $db->prepare("
                     UPDATE receivings
@@ -250,20 +277,22 @@ if (!$db) {
                     }
                 }
 
-                write_audit_log($db, [
+                if (!write_audit_log($db, [
                     'action' => 'update',
                     'table_name' => 'receivings',
                     'record_id' => $cancelReceivingId,
                     'module_name' => 'receivings',
                     'record_type' => 'receiving',
                     'action_name' => 'cancel_receiving',
-                    'old_values' => ['status' => $receivingHeader['status'] ?? null],
-                    'new_values' => ['status' => 'cancelled', 'reason' => $cancelReason],
-                    'description' => 'Cancelled receiving record. ' . $note,
-                ]);
+                    'old_values' => ['status' => $receivingHeader['status'] ?? null, 'stock_items' => $stockRows],
+                    'new_values' => ['status' => 'cancelled', 'system_reference' => $receivingHeader['system_reference'] ?? null, 'reason' => $cancelReason, 'reversal_movements' => $reversed, 'actor_id' => $userId],
+                    'description' => 'Cancelled receiving record with append-only stock movement reversals. ' . $note,
+                ])) {
+                    throw new RuntimeException('Unable to write receiving cancellation audit log.');
+                }
 
                 $db->commit();
-                set_flash('success', 'Receiving cancelled and stock availability rolled back.');
+                set_flash('success', 'Receiving cancelled; stock snapshots retained as voided and receipt reversals recorded.');
                 redirect('modules/receivings/index.php');
             } catch (Throwable $e) {
                 $db->rollback();

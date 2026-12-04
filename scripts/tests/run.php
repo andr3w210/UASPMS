@@ -185,6 +185,33 @@ $tests = [
         $assertNear($ledger[1]['issue_total'], 20.00);
         $assertNear($ledger[1]['balance_total'], 30.00);
     },
+    'receiving receipt reversal preserves original and restores pre-receipt balance' => static function () use ($assertNear): void {
+        $original = ['id' => 81, 'stock_item_id' => 14, 'movement_type' => 'receipt', 'quantity_in' => 12, 'quantity_out' => 0, 'balance_after' => 19];
+        $reversal = receiving_reversal_movement_values($original, '2026-12-05', 22, 7, 'Receiving correction');
+        if ($original['quantity_in'] !== 12 || $reversal['reversal_of_movement_id'] !== 81
+            || $reversal['movement_type'] !== 'adjustment' || $reversal['reference_type'] !== 'receiving_correction'
+            || $reversal['quantity_in'] !== 0.0 || $reversal['quantity_out'] !== 12.0) {
+            throw new RuntimeException('Reversal payload changed the original or omitted its linkage.');
+        }
+        $assertNear($reversal['balance_after'], 7.0);
+        $ledger = inventory_report_running_ledger([
+            ['id' => 81, 'movement_date' => '2026-01-01', 'quantity_in' => 12, 'quantity_out' => 0, 'unit_cost' => 5],
+            ['id' => 82, 'movement_date' => '2026-12-05', 'quantity_in' => 0, 'quantity_out' => 12, 'unit_cost' => 5],
+        ], 5);
+        if ($ledger[1]['balance_quantity'] !== 0.0) {
+            throw new RuntimeException('Receipt and reversal did not net to zero in the ledger.');
+        }
+    },
+    'receiving reversal rejects non-receipts and empty receipts' => static function (): void {
+        foreach ([['id' => 1, 'movement_type' => 'issue', 'quantity_in' => 1], ['id' => 2, 'movement_type' => 'receipt', 'quantity_in' => 0]] as $row) {
+            try {
+                receiving_reversal_movement_values($row, '2026-12-05', 22, 7, 'test');
+            } catch (InvalidArgumentException) {
+                continue;
+            }
+            throw new RuntimeException('Invalid stock movement was accepted for reversal.');
+        }
+    },
     'inventory report cutoff includes movements on date and excludes later movements' => static function (): void {
         $movements = inventory_report_movements_through_date([
             ['movement_date' => '2026-03-01'],

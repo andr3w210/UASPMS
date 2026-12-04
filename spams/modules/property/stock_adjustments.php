@@ -56,6 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 WHERE sci.session_id = ?
                   AND sci.id IN ($placeholders)
                   AND sci.count_status IN ('shortage', 'overage', 'not_counted')
+                  AND si.is_voided = 0
             ";
 
             $stmt = $db->prepare($sql);
@@ -204,7 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stockStmt = $db->prepare("
                     UPDATE stock_items
                     SET quantity_on_hand = ?, updated_by = ?, updated_at = NOW()
-                    WHERE id = ?
+                    WHERE id = ? AND is_voided = 0
                 ");
                 $movementStmt = $db->prepare("
                     INSERT INTO stock_movements
@@ -225,7 +226,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stockItemId = (int) $line['stock_item_id'];
 
                     $stockStmt->bind_param('dii', $balanceAfter, $userId, $stockItemId);
-                    if (!$stockStmt->execute()) {
+                    if (!$stockStmt->execute() || $stockStmt->affected_rows !== 1) {
                         throw new RuntimeException('Unable to update stock on hand.');
                     }
 

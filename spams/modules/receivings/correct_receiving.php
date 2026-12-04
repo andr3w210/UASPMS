@@ -164,6 +164,11 @@ $refreshReceivingStatus = static function (mysqli $dbConn, int $receivingRefId) 
 };
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_line') {
+    request_schema_enforce([
+        'action' => ['type' => 'enum', 'enum' => ['zero_line']],
+        'receiving_id' => ['type' => 'int', 'min' => 1],
+        'receiving_item_id' => ['type' => 'int', 'min' => 1],
+    ]);
     if (!csrf_verify()) {
         $errors[] = 'Invalid CSRF token.';
     }
@@ -177,7 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_
         $db->begin_transaction();
         try {
             $itemStmt = $db->prepare(
-                'SELECT id, receiving_id FROM receiving_items WHERE id = ? AND receiving_id = ? LIMIT 1 FOR UPDATE'
+                'SELECT id, receiving_id, quantity_delivered, quantity_accepted, quantity_rejected, line_total FROM receiving_items WHERE id = ? AND receiving_id = ? LIMIT 1 FOR UPDATE'
             );
             if (!$itemStmt) {
                 throw new RuntimeException('Unable to lock receiving item.');
@@ -188,6 +193,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_
             $itemStmt->close();
             if (!$lockedItem) {
                 throw new RuntimeException('Receiving item not found.');
+            }
+            $voidedCheck = $db->prepare('SELECT COUNT(*) AS cnt FROM stock_items WHERE receiving_item_id = ? AND is_voided = 1');
+            if (!$voidedCheck) {
+                throw new RuntimeException('Unable to check prior receiving corrections.');
+            }
+            $voidedCheck->bind_param('i', $itemId);
+            $voidedCheck->execute();
+            $alreadyVoided = (int) ($voidedCheck->get_result()->fetch_assoc()['cnt'] ?? 0) > 0;
+            $voidedCheck->close();
+            if ($alreadyVoided || ((float) $lockedItem['quantity_delivered'] <= 0 && (float) $lockedItem['quantity_accepted'] <= 0 && (float) $lockedItem['quantity_rejected'] <= 0 && (float) $lockedItem['line_total'] <= 0)) {
+                throw new RuntimeException('This receiving line has already been corrected to zero.');
             }
 
             $distributionStmt = $db->prepare(
@@ -207,65 +223,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_
             $distributionCount = (int) (($distributionStmt->get_result()->fetch_assoc()['cnt'] ?? 0));
             $distributionStmt->close();
 
-            $issuedStmt = $db->prepare('SELECT COALESCE(SUM(quantity_issued), 0) AS qty FROM stock_items WHERE receiving_item_id = ?');
+            $issuedStmt = $db->prepare('SELECT id, quantity_issued FROM stock_items WHERE receiving_item_id = ? ORDER BY id FOR UPDATE');
             if (!$issuedStmt) {
                 throw new RuntimeException('Unable to check issuance dependencies.');
             }
             $issuedStmt->bind_param('i', $itemId);
             $issuedStmt->execute();
-            $issuedQty = (float) (($issuedStmt->get_result()->fetch_assoc()['qty'] ?? 0));
+            $issuedQty = 0.0;
+            $issuedRows = $issuedStmt->get_result();
+            while ($issuedRow = $issuedRows->fetch_assoc()) {
+                $issuedQty += (float) ($issuedRow['quantity_issued'] ?? 0);
+            }
             $issuedStmt->close();
 
             if ($distributionCount > 0 || $issuedQty > 0.0001) {
                 throw new RuntimeException('Cannot auto-correct this line because it is already used in distribution or issuance.');
             }
 
-            $deleteDetails = $db->prepare('DELETE FROM receiving_item_details WHERE receiving_item_id = ?');
-            if ($deleteDetails) {
-                $deleteDetails->bind_param('i', $itemId);
-                $deleteDetails->execute();
-                $deleteDetails->close();
+            $stockStmt = $db->prepare('SELECT id, quantity_on_hand FROM stock_items WHERE receiving_item_id = ? AND is_voided = 0 ORDER BY id FOR UPDATE');
+            if (!$stockStmt) {
+                throw new RuntimeException('Unable to lock linked stock items.');
             }
-
-            $stockIds = [];
-            $stockResultStmt = $db->prepare('SELECT id FROM stock_items WHERE receiving_item_id = ?');
-            if ($stockResultStmt) {
-                $stockResultStmt->bind_param('i', $itemId);
-                $stockResultStmt->execute();
-                $stockResult = $stockResultStmt->get_result();
-                while ($row = $stockResult ? $stockResult->fetch_assoc() : null) {
-                    $stockIds[] = (int) $row['id'];
+            $stockStmt->bind_param('i', $itemId);
+            $stockStmt->execute();
+            $stocks = $stockStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stockStmt->close();
+            $stockIdsForMovementCheck = array_map(static fn (array $stock): int => (int) $stock['id'], $stocks);
+            if ($stockIdsForMovementCheck) {
+                $idMarks = implode(',', array_fill(0, count($stockIdsForMovementCheck), '?'));
+                $movementCheck = $db->prepare('SELECT movement_type, reference_type FROM stock_movements WHERE stock_item_id IN (' . $idMarks . ') FOR UPDATE');
+                if (!$movementCheck) {
+                    throw new RuntimeException('Unable to verify stock movement dependencies.');
                 }
-                $stockResultStmt->close();
+                $movementParams = [str_repeat('i', count($stockIdsForMovementCheck))];
+                foreach ($stockIdsForMovementCheck as $idx => $stockIdForCheck) {
+                    $movementParams[] = &$stockIdsForMovementCheck[$idx];
+                }
+                call_user_func_array([$movementCheck, 'bind_param'], $movementParams);
+                $movementCheck->execute();
+                $allMovements = $movementCheck->get_result();
+                while ($movement = $allMovements->fetch_assoc()) {
+                    if (($movement['movement_type'] ?? '') !== 'receipt' || ($movement['reference_type'] ?? '') !== 'receiving') {
+                        throw new RuntimeException('A downstream stock movement exists; reverse it before correcting this line.');
+                    }
+                }
+                $movementCheck->close();
             }
-
-            if ($stockIds) {
-                $stockIds = array_values(array_filter(array_map('intval', $stockIds), static fn (int $id): bool => $id > 0));
-                if ($stockIds) {
-                    $placeholders = implode(', ', array_fill(0, count($stockIds), '?'));
-                    $deleteMovements = $db->prepare('DELETE FROM stock_movements WHERE stock_item_id IN (' . $placeholders . ')');
-                    if (!$deleteMovements) {
-                        throw new RuntimeException('Unable to prepare stock movement cleanup.');
+            $movementStmt = $db->prepare("SELECT id, stock_item_id, movement_type, quantity_in, quantity_out, balance_after FROM stock_movements WHERE stock_item_id = ? AND reference_type = 'receiving' AND reference_id = ? FOR UPDATE");
+            $insertReversal = $db->prepare("INSERT INTO stock_movements (stock_item_id, movement_type, movement_date, reference_type, reference_id, quantity_in, quantity_out, balance_after, remarks, created_by, reversal_of_movement_id) VALUES (?, 'adjustment', ?, 'receiving_correction', ?, 0, ?, ?, ?, ?, ?)");
+            $voidStock = $db->prepare('UPDATE stock_items SET is_voided = 1, voided_at = NOW(), voided_by = ?, quantity_on_hand = 0, updated_by = ?, updated_at = NOW() WHERE id = ? AND is_voided = 0');
+            if (!$movementStmt || !$insertReversal || !$voidStock) {
+                throw new RuntimeException('Unable to prepare receiving correction reversals.');
+            }
+            $userId = current_user_id();
+            $reversed = [];
+            foreach ($stocks as $stock) {
+                $stockId = (int) $stock['id'];
+                $movementStmt->bind_param('ii', $stockId, $receivingId);
+                $movementStmt->execute();
+                $originals = $movementStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+                foreach ($originals as $original) {
+                    if (($original['movement_type'] ?? '') !== 'receipt') {
+                        throw new RuntimeException('A non-receipt movement exists for this line; reverse it before correction.');
                     }
-                    $bindValues = [str_repeat('i', count($stockIds))];
-                    foreach (array_keys($stockIds) as $index) {
-                        $bindValues[] = &$stockIds[$index];
+                    $reason = 'Receiving line corrected to zero';
+                    $reversal = receiving_reversal_movement_values($original, date('Y-m-d'), $receivingId, $userId, $reason);
+                    $insertReversal->bind_param('isiddsii', $reversal['stock_item_id'], $reversal['movement_date'], $reversal['reference_id'], $reversal['quantity_out'], $reversal['balance_after'], $reversal['remarks'], $reversal['created_by'], $reversal['reversal_of_movement_id']);
+                    if (!$insertReversal->execute()) {
+                        throw new RuntimeException('Unable to append receipt reversal.');
                     }
-                    call_user_func_array([$deleteMovements, 'bind_param'], $bindValues);
-                    if (!$deleteMovements->execute()) {
-                        $deleteMovements->close();
-                        throw new RuntimeException('Unable to clean up stock movements.');
-                    }
-                    $deleteMovements->close();
+                    $reversed[] = ['stock_item_id' => $stockId, 'original_movement_id' => (int) $original['id'], 'reversal_movement_id' => (int) $insertReversal->insert_id, 'quantity_reversed' => $reversal['quantity_out'], 'balance_before' => $original['balance_after'], 'balance_after' => $reversal['balance_after']];
+                }
+                $voidStock->bind_param('iii', $userId, $userId, $stockId);
+                if (!$voidStock->execute() || $voidStock->affected_rows !== 1) {
+                    throw new RuntimeException('Unable to mark linked stock item voided.');
                 }
             }
-
-            $deleteStock = $db->prepare('DELETE FROM stock_items WHERE receiving_item_id = ?');
-            if ($deleteStock) {
-                $deleteStock->bind_param('i', $itemId);
-                $deleteStock->execute();
-                $deleteStock->close();
-            }
+            $movementStmt->close();
+            $insertReversal->close();
+            $voidStock->close();
 
             $zeroStmt = $db->prepare(
                 'UPDATE receiving_items SET quantity_delivered = 0, quantity_accepted = 0, quantity_rejected = 0, line_total = 0 WHERE id = ?'
@@ -279,8 +315,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_
 
             $refreshReceivingStatus($db, $receivingId);
 
+            if (!write_audit_log($db, ['action' => 'update', 'table_name' => 'receiving_items', 'record_id' => $itemId, 'module_name' => 'receivings', 'record_type' => 'receiving_item', 'action_name' => 'correct_receiving_line', 'old_values' => ['quantity_delivered' => $lockedItem['quantity_delivered'], 'quantity_accepted' => $lockedItem['quantity_accepted'], 'quantity_rejected' => $lockedItem['quantity_rejected'], 'line_total' => $lockedItem['line_total']], 'new_values' => ['receiving_id' => $receivingId, 'quantity_delivered' => 0, 'quantity_accepted' => 0, 'quantity_rejected' => 0, 'line_total' => 0, 'reason' => 'Corrected line to zero', 'reversal_movements' => $reversed, 'actor_id' => $userId], 'description' => 'Corrected receiving line to zero with append-only stock movement reversals.'])) {
+                throw new RuntimeException('Unable to write correction audit log.');
+            }
             $db->commit();
-            set_flash('success', 'Receiving line corrected: delivered/accepted/rejected set to 0 and linked stock snapshot removed.');
+            set_flash('success', 'Receiving line corrected to zero; stock snapshot retained and receipt reversal recorded.');
             redirect('modules/receivings/correct_receiving.php?id=' . $receivingId);
         } catch (Throwable $exception) {
             $db->rollback();
@@ -373,7 +412,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <?php endif; ?>
 
     <div class="alert alert-warning">
-        Use this only for wrong posted lines that should be zero. This action deletes the line's generated stock snapshot and sets delivered/accepted/rejected to 0.
+        Use this only for wrong posted lines that should be zero. The action retains the generated stock snapshot as voided, appends a linked receipt reversal, and sets delivered/accepted/rejected to 0.
         Auto-correction is blocked when the line is already used in issuance or distribution.
     </div>
 
@@ -411,7 +450,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <td class="text-end"><?php echo h((string) ((int) $item['distribution_count'])); ?></td>
                                 <td class="text-end">
                                     <?php if ($canCorrect): ?>
-                                        <form method="post" class="d-inline" onsubmit="return confirm('Set this line to zero and remove linked stock snapshot?');">
+                                        <form method="post" class="d-inline" onsubmit="return confirm('Set this line to zero and append a reversal while retaining the stock history?');">
                                             <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                                             <input type="hidden" name="action" value="zero_line">
                                             <input type="hidden" name="receiving_id" value="<?php echo (int) $receivingId; ?>">

@@ -1106,6 +1106,32 @@ function reconcile_stock_item(mysqli $db, int $stockItemId): bool
     return (bool) $ok;
 }
 
+function receiving_reversal_movement_values(array $original, string $correctionDate, int $referenceId, int $actorId, string $reason): array
+{
+    $originalId = (int) ($original['id'] ?? 0);
+    $quantityIn = round((float) ($original['quantity_in'] ?? 0), 2);
+    if ($originalId <= 0 || ($original['movement_type'] ?? '') !== 'receipt' || $quantityIn <= 0) {
+        throw new InvalidArgumentException('Only a positive receipt movement can be reversed.');
+    }
+
+    $balanceBeforeReceipt = round((float) ($original['balance_after'] ?? 0)
+        - $quantityIn + (float) ($original['quantity_out'] ?? 0), 2);
+
+    return [
+        'stock_item_id' => (int) ($original['stock_item_id'] ?? 0),
+        'movement_type' => 'adjustment',
+        'movement_date' => $correctionDate,
+        'reference_type' => 'receiving_correction',
+        'reference_id' => $referenceId,
+        'quantity_in' => 0.00,
+        'quantity_out' => $quantityIn,
+        'balance_after' => $balanceBeforeReceipt,
+        'remarks' => $reason,
+        'created_by' => $actorId,
+        'reversal_of_movement_id' => $originalId,
+    ];
+}
+
 function recalculate_purchase_order_status(mysqli $db, int $purchaseOrderId): string
 {
     if ($purchaseOrderId <= 0) {

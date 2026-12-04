@@ -60,6 +60,7 @@ if (!$db) {
         INNER JOIN purchase_orders po ON po.id = poi.purchase_order_id
         LEFT JOIN receivings r ON r.id = si.receiving_id
         WHERE si.item_type = 'supply'
+          AND si.is_voided = 0
           AND si.quantity_on_hand > 0
                     AND (si.receiving_id IS NULL OR r.status = 'completed')
         ORDER BY po.po_date DESC, po.id DESC
@@ -79,7 +80,7 @@ if (!$db) {
         LEFT JOIN receivings r ON r.id = si.receiving_id
         LEFT JOIN purchase_order_items poi ON poi.id = si.purchase_order_item_id
         LEFT JOIN purchase_orders po ON po.id = poi.purchase_order_id
-                WHERE si.item_type = 'supply' AND si.quantity_on_hand > 0
+                WHERE si.item_type = 'supply' AND si.is_voided = 0 AND si.quantity_on_hand > 0
                     AND (si.receiving_id IS NULL OR r.status = 'completed')
     ";
     $stockTypes = '';
@@ -224,7 +225,7 @@ if (!$db) {
                 $userId = current_user_id();
                 $headerStmt = $db->prepare("INSERT INTO issuances (system_reference, issuance_date, office_id, employee_id, purpose, remarks, status, total_amount, created_by) VALUES (?, ?, ?, NULLIF(?, 0), ?, ?, 'posted', ?, ?)");
                 $itemStmt = $db->prepare("INSERT INTO issuance_items (issuance_id, stock_item_id, quantity_issued, unit_cost, line_total, remarks) VALUES (?, ?, ?, ?, ?, ?)");
-                $stockUpdateStmt = $db->prepare("UPDATE stock_items SET quantity_issued = quantity_issued + ?, quantity_on_hand = quantity_on_hand - ?, updated_by = ?, updated_at = NOW() WHERE id = ?");
+                $stockUpdateStmt = $db->prepare("UPDATE stock_items SET quantity_issued = quantity_issued + ?, quantity_on_hand = quantity_on_hand - ?, updated_by = ?, updated_at = NOW() WHERE id = ? AND is_voided = 0 AND quantity_on_hand >= ?");
                 $movementStmt = $db->prepare("INSERT INTO stock_movements (stock_item_id, movement_type, movement_date, reference_type, reference_id, quantity_in, quantity_out, balance_after, remarks, created_by) VALUES (?, 'issue', ?, 'issuance', ?, 0.00, ?, ?, ?, ?)");
                 if (!$headerStmt || !$itemStmt || !$stockUpdateStmt || !$movementStmt) {
                     throw new RuntimeException('Unable to prepare issuance statements.');
@@ -243,8 +244,8 @@ if (!$db) {
                         throw new RuntimeException('Unable to save issuance line items.');
                     }
 
-                    $stockUpdateStmt->bind_param('ddii', $item['issue_quantity'], $item['issue_quantity'], $userId, $item['stock_item_id']);
-                    if (!$stockUpdateStmt->execute()) {
+                    $stockUpdateStmt->bind_param('ddiid', $item['issue_quantity'], $item['issue_quantity'], $userId, $item['stock_item_id'], $item['issue_quantity']);
+                    if (!$stockUpdateStmt->execute() || $stockUpdateStmt->affected_rows !== 1) {
                         throw new RuntimeException('Unable to update stock balances for issuance.');
                     }
 

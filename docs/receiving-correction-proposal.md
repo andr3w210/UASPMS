@@ -1,6 +1,14 @@
 # Receiving correction proposal: preserve the stock ledger
 
-## Current behavior
+## Implemented append-only correction path (Phase 4)
+
+Both receiving correction paths now retain original receipt movements and append a linked adjustment reversal (`reference_type='receiving_correction'`, `reversal_of_movement_id`). The stock snapshot remains as a voided historical row with its original received quantity/cost and zero current on-hand. The correction/cancellation audit event is written in the same transaction; audit or reversal failure rolls the operation back. Repeated corrections are stopped by the line's voided status, repeated cancellations by the cancelled status, and the unique reversal link is a database backstop.
+
+The selected stock availability, new supply count sessions, pending stock adjustment creation, and issuance updates exclude voided stock. Historical report pickers and ledgers keep voided rows and movement history visible. The Supplies Ledger Card resolves a correction's display reference through its linked original receipt. Printed COA layouts were not changed.
+
+Migration: `database/128_receiving_correction_stock_reversals.sql`. It adds void metadata and reversal linkage, enforces unique reversal references, and changes the stock movement-to-item FK to RESTRICT. It does not backfill or rewrite operational data. The migration discovers the existing stock-item FK name from `information_schema` before replacing its delete rule.
+
+## Prior behavior (historical)
 
 `spams/modules/receivings/correct_receiving.php` handles the `zero_line` action in a transaction. After checking that the line has no posted distribution or issued quantity, it deletes `stock_movements` for the linked stock items, deletes the `stock_items` snapshots, and sets the receiving quantities and line total to zero. The stock movement foreign key uses `ON DELETE CASCADE`, so retaining a stock item while deleting it would also remove its movement history.
 
@@ -31,14 +39,11 @@ Add the next numbered migration (currently expected to be `128_receiving_correct
 
 Before writing the migration, verify actual deployed constraint names and existing duplicate/reversal conditions against a schema-only copy. The migration must be safe to re-run following the project's migration conventions.
 
-## Implementation and test plan (approval required)
+## Verification plan and status
 
-1. Implement the transaction and audit event in `correct_receiving.php`; retain existing role checks, CSRF, prepared statements, and dependency guards.
-2. Update every stock availability query to filter `is_voided=0`, then review historical ledger/property-card views so voided rows and reversal pairs remain visible where audit history is expected.
-3. On a disposable database, correct a receiving line with a receipt movement and verify the receipt remains, exactly one reversal is appended, the stock item remains voided with zero on-hand, the receiving line is zeroed, and one audit event records before/after state.
-4. Retry the same request and verify no duplicate reversal or audit event is created.
-5. Verify the operation rejects a line with a posted distribution, issuance, return, or a concurrent downstream movement and leaves all data unchanged.
-6. Force a reversal insert failure and an audit insert failure separately; verify each rolls back the complete correction.
-7. Check that available stock/report totals exclude voided rows, while ledger history shows the original and reversal. Run PHP lint and focused tests, then review the migration on a disposable copy before applying it operationally.
+1. Implemented the transaction and audit event in both receiving paths, preserving role checks, CSRF, strict request schemas, prepared statements, and dependency checks.
+2. Implemented void filtering in issuance pickers/server updates, new supply count sessions, and stock adjustment preparation/approval. Historical ledger reports continue to show voided lots; the Supplies Ledger Card resolves the correction to its original receipt.
+3. Pure logic tests cover the reversal payload, original immutability, invalid movements, and the zero-net ledger result.
+4. Database-backed rollback/concurrency scenarios and applying migration 128 still require a disposable schema-only database. They were not run as part of this code change; do not apply this migration directly to operational data without first reviewing/testing on that disposable copy.
 
 No application code or migration has been changed for this proposal.
