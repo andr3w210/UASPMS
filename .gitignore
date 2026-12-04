@@ -3,6 +3,26 @@
 .env.local
 .env.*.local
 
+# Real import data and runtime files. Keep import code and anonymized examples.
+/database/imports/*
+!/database/imports/import_stock_catalog.php
+!/database/imports/rpcppe_upload_samples/
+/database/imports/rpcppe_upload_samples/*
+!/database/imports/rpcppe_upload_samples/README.txt
+!/database/imports/rpcppe_upload_samples/*.csv
+**/uploads/**
+!**/uploads/**/
+!**/uploads/**/.htaccess
+!**/uploads/**/.gitkeep
+**/exports/**
+!**/exports/**/
+!**/exports/**/.htaccess
+!**/exports/**/.gitkeep
+**/logs/**
+!**/logs/**/
+!**/logs/**/.htaccess
+!**/logs/**/.gitkeep
+
 # Runtime uploads and artifacts
 uploads/**/*.log
 uploads/**/*.txt
