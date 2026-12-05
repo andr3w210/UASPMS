@@ -40,6 +40,8 @@ $referencePreview = '';
 $preselectedDetailId = (int) ($_GET['detail_id'] ?? 0);
 
 if (!$db) {
+    $errors[] = 'Unable to connect to the database.';
+} else {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $form['maintenance_date'] = old($_POST, 'maintenance_date', date('Y-m-d'));
         $form['distribution_item_detail_id'] = old($_POST, 'distribution_item_detail_id');
@@ -49,6 +51,23 @@ if (!$db) {
         $form['cost'] = old($_POST, 'cost');
         $form['remarks'] = old($_POST, 'remarks');
         $action = trim((string) ($_POST['action'] ?? 'save'));
+        $idRule = ['type' => 'int', 'min' => 1, 'required' => true];
+        request_schema_enforce([
+            'save' => [
+                'maintenance_date' => ['type' => 'date', 'required' => true],
+                'distribution_item_detail_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'inventory_count_item_id' => ['type' => 'int', 'min' => 0],
+                'work_description' => ['type' => 'string', 'max' => 4000, 'required' => true],
+                'performed_by' => ['type' => 'string', 'max' => 200],
+                'cost' => ['type' => 'float', 'min' => 0],
+                'remarks' => ['type' => 'string', 'max' => 4000],
+            ],
+            'cancel' => ['id' => $idRule],
+            'complete' => [
+                'id' => $idRule,
+                'inventory_status_target' => ['type' => 'enum', 'enum' => array_merge([''], array_keys($inventoryStatusResolutionOptions))],
+            ],
+        ], 'action', false, 'save');
         if (!is_allowed_value($action, ['save', 'cancel', 'complete'])) {
             $action = 'save';
         }
