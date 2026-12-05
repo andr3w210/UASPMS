@@ -42,6 +42,11 @@ function nav_item_visible(array $item, string $role): bool
         return false;
     }
 
+    if (str_starts_with((string) ($item['path'] ?? ''), 'modules/trip_tickets/')
+        && (!defined('TRIP_DB_ENABLED') || !TRIP_DB_ENABLED)) {
+        return false;
+    }
+
     return true;
 }
 

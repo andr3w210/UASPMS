@@ -3,6 +3,10 @@ require_once __DIR__ . '/constants.php';
 
 function trip_db(): ?mysqli
 {
+    if (!TRIP_DB_ENABLED) {
+        return null;
+    }
+
     static $mysqli = null;
     static $attempted = false;
 

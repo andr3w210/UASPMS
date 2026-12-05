@@ -13,12 +13,18 @@ values take precedence over values in the file.
 | `DB_NAME` | Primary database | Yes, on the Administrator-only Database Tools page |
 | `DB_USER` | Primary MySQL account | No |
 | `DB_PASS` | Primary MySQL password | No |
+| `TRIP_DB_ENABLED` | Enables the optional Transport Operations / trip-ticket add-on; defaults to `0` | No |
 | `DB_ADMIN_USER` | Separate maintenance account for database creation and destructive CLI restore; not used by the web app | No |
 | `DB_ADMIN_PASS` | Password for the separate maintenance account | No |
-| `TRIP_DB_HOST` | Trip database server; defaults to `DB_HOST` | No |
-| `TRIP_DB_NAME` | Trip database name | No |
-| `TRIP_DB_USER` | Trip database account; defaults to `DB_USER` | No |
-| `TRIP_DB_PASS` | Trip database password; defaults to `DB_PASS` | No |
+| `TRIP_DB_HOST` | Optional trip database server; defaults to `DB_HOST` | No |
+| `TRIP_DB_NAME` | Optional trip database name | No |
+| `TRIP_DB_USER` | Optional trip database account; defaults to `DB_USER` when the add-on is enabled | No |
+| `TRIP_DB_PASS` | Optional trip database password; defaults to `DB_PASS` when the add-on is enabled | No |
+
+The transport database is not required for the core supply/property application.
+With `TRIP_DB_ENABLED=0` (the default), UASPMS does not connect to the trip
+database and hides Transport Operations navigation. Set it to `1` only when
+the add-on and its separate database are installed and configured.
 | `APP_NAME` | Application/report name | Yes, as page and report text |
 | `APP_URL` | Public application URL | Yes, where application links are rendered |
 | `BASE_URL` | Public application path prefix | Yes, in rendered links and the keep-alive URL |

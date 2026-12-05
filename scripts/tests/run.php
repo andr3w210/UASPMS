@@ -4,6 +4,7 @@ require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEP
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'security.php';
 require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'helpers' . DIRECTORY_SEPARATOR . 'inventory_reports.php';
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'dynamic_sql_fingerprint.php';
+require_once dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'spams' . DIRECTORY_SEPARATOR . 'includes' . DIRECTORY_SEPARATOR . 'navigation.php';
 
 $passed = 0;
 $failed = 0;
@@ -232,6 +233,12 @@ $tests = [
             || progress_width_class(55) !== 'ua-progress-width-55'
             || progress_width_class(150) !== 'ua-progress-width-100') {
             throw new RuntimeException('Progress width class did not clamp the percentage range.');
+        }
+    },
+    'trip ticket navigation is hidden when optional addon is disabled' => static function (): void {
+        if (nav_item_visible(['path' => 'modules/trip_tickets/index.php', 'roles' => ['Administrator']], 'Administrator')
+            || !nav_item_visible(['path' => 'modules/purchase_orders/index.php', 'roles' => ['Administrator']], 'Administrator')) {
+            throw new RuntimeException('Optional transport navigation was not isolated from the core application.');
         }
     },
     'inventory report cutoff includes movements on date and excludes later movements' => static function (): void {

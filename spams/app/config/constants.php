@@ -135,9 +135,12 @@ define('DB_ADMIN_PASS', (string) spams_env('DB_ADMIN_PASS', ''));
 define('AUDIT_MAINT_DB_USER', (string) spams_env('AUDIT_MAINT_DB_USER', ''));
 define('AUDIT_MAINT_DB_PASS', (string) spams_env('AUDIT_MAINT_DB_PASS', ''));
 
+define('TRIP_DB_ENABLED', filter_var(spams_env('TRIP_DB_ENABLED', '0'), FILTER_VALIDATE_BOOLEAN));
 $tripDbUser = spams_env('TRIP_DB_USER', DB_USER);
 $tripDbPass = spams_env('TRIP_DB_PASS', DB_PASS);
-spams_assert_safe_db_credentials('trip', $tripDbUser, $tripDbPass);
+if (TRIP_DB_ENABLED) {
+    spams_assert_safe_db_credentials('trip', $tripDbUser, $tripDbPass);
+}
 
 define('TRIP_DB_HOST', spams_env('TRIP_DB_HOST', DB_HOST));
 define('TRIP_DB_NAME', spams_env('TRIP_DB_NAME', 'uaspms_tripdb'));
