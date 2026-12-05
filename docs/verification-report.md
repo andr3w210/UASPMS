@@ -21,6 +21,7 @@
 | Maintenance workflow dispatch | **Fixed in code** | Corrected a database guard that had placed the maintenance handlers and list-loading logic on the no-database branch; strict save/cancel/complete request schemas were added. Database-backed browser verification remains pending. |
 | Inventory count POST/AJAX contracts | **Hardened in code** | Session/item IDs, statuses, dates, scan values, location fields, and bulk item lists now use action-specific schemas; AJAX scan and undo endpoints validate JSON request bodies. Existing CSRF and role checks remain. |
 | Supply count POST contracts | **Hardened in code** | Session creation, counted-quantity updates, barcode scans, and session closing now validate action-specific fields and bounds while retaining existing CSRF/session-state checks. |
+| RIS issuance POST contract | **Hardened in code** | The issuance header and keyed line-item fields now use a strict request schema with date, office/employee, quantity, remarks, and 500-line bounds. Existing on-hand and transaction checks remain. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
 

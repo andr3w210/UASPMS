@@ -127,6 +127,22 @@ if (!$db) {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'po_id' => ['type' => 'int', 'min' => 0],
+            'issuance_date' => ['type' => 'date', 'required' => true],
+            'office_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'employee_id' => ['type' => 'int', 'min' => 0],
+            'purpose' => ['type' => 'string', 'max' => 1000],
+            'remarks' => ['type' => 'string', 'max' => 4000],
+            'items' => [
+                'type' => 'rows',
+                'max_items' => 500,
+                'items' => [
+                    'issue_quantity' => ['type' => 'float', 'min' => 0],
+                    'remarks' => ['type' => 'string', 'max' => 1000],
+                ],
+            ],
+        ]);
         if (!csrf_verify()) {
             add_validation_error($errors, 'Invalid CSRF token.');
         }
