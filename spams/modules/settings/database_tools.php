@@ -232,6 +232,11 @@ function db_tools_restore_from_file(string $sqlPath, array &$errors): bool
 
 function db_tools_sql_contains_unsafe_restore_statement(string $sql): bool
 {
+    // MySQL and MariaDB execute versioned comments as SQL, so do not strip them before validation.
+    if (preg_match('/\/\*(?:!|M!)/i', $sql) === 1) {
+        return true;
+    }
+
     $withoutBlockComments = preg_replace('/\/\*.*?\*\//s', '', $sql);
     if (!is_string($withoutBlockComments)) {
         return true;
