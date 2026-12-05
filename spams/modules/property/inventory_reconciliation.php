@@ -53,6 +53,21 @@ function build_reconciliation_url(array $overrides = []): string
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = trim((string) ($_POST['action'] ?? ''));
+    $idRule = ['type' => 'int', 'min' => 1, 'required' => true];
+    request_schema_enforce([
+        'mark_for_reconciliation' => [
+            'item_id' => $idRule,
+            'session_id' => $idRule,
+            'resolution_notes' => ['type' => 'string', 'max' => 4000],
+        ],
+        'resolve_item' => [
+            'item_id' => $idRule,
+            'session_id' => $idRule,
+            'resolution_status' => ['type' => 'enum', 'enum' => ['unresolved', 'resolved'], 'required' => true],
+            'resolution_action' => ['type' => 'enum', 'enum' => array_merge([''], array_keys($resolutionActions))],
+            'resolution_notes' => ['type' => 'string', 'max' => 4000],
+        ],
+    ], 'action');
 
     if (!csrf_verify()) {
         $errors[] = 'Invalid CSRF token.';

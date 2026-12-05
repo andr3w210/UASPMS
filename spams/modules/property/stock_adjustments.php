@@ -26,6 +26,20 @@ $referencePreview = preview_module_code($db, 'stock_adjustments');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = trim((string) ($_POST['action'] ?? ''));
+    $adjustmentIdRule = ['type' => 'int', 'min' => 1, 'required' => true];
+    request_schema_enforce([
+        'post_adjustment' => [
+            'session_id' => $adjustmentIdRule,
+            'adjustment_date' => ['type' => 'date', 'required' => true],
+            'remarks' => ['type' => 'string', 'max' => 4000],
+            'items' => ['type' => 'list', 'items' => ['type' => 'bool'], 'max_items' => 500],
+        ],
+        'approve_adjustment' => ['adjustment_id' => $adjustmentIdRule],
+        'cancel_adjustment' => [
+            'adjustment_id' => $adjustmentIdRule,
+            'cancel_reason' => ['type' => 'string', 'max' => 500, 'required' => true],
+        ],
+    ], 'action');
     if (!csrf_verify()) {
         $errors[] = 'Invalid CSRF token.';
     }

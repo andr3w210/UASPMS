@@ -17,6 +17,7 @@
 | Numbered migrations 126–128 | **Code-reviewed; DB verification pending** | Trigger runner parsing, repeatable column/index/FK guards, and schema-only intent were inspected. No migration was applied, and trigger/FK/version/re-run behavior remains unverified on a disposable MariaDB schema. |
 | XLSX expansion | **Mitigated in code; resource verification pending** | Shared validation rejects archives with more than 512 entries, any entry above 20 MB expanded, or total expanded content above 50 MB before XML parsing. It is applied to CSV/XLSX import and RPCPPE batch readers. No adversarial ZIP fixture or production-sized workbook was run; the limits may need calibration if legitimate spreadsheets exceed them. |
 | RPCPPE batch POST contract | **Hardened in code** | All batch actions now use strict action-specific request schemas, including IDs, date/year, tracking enum, and workbook path. Workbook paths use a normalized directory-boundary check instead of a raw string prefix. PHP lint and both static security scanners pass. |
+| Stock adjustment and inventory reconciliation POST contracts | **Hardened in code** | Action-specific schemas now enforce IDs, dates, allowed resolution statuses/actions, text bounds, and a 500-item cap for batch stock adjustment submissions. Existing CSRF and role checks remain in place. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
 
