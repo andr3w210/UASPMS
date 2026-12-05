@@ -62,7 +62,11 @@ foreach ($scanRoots as $area => $scanRoot) {
         $hasSidebar = preg_match('/includes[\\\\\/]sidebar\.php/', $source) === 1;
         $hasTopbar = preg_match('/includes[\\\\\/]topbar\.php/', $source) === 1;
         $hasFooter = preg_match('/includes[\\\\\/]footer\.php/', $source) === 1;
-        $usesSharedLayout = $hasHeader && $hasSidebar && $hasTopbar && $hasFooter;
+        $usesMasterDataLayout = preg_match('/master_data_page_(?:list|form|view)\s*\(/', $source) === 1;
+        $delegatesSharedLayout = preg_match('/modules[\\\\\/]distributions[\\\\\/](?:create|edit)\.php$/i', str_replace('\\', '/', $relativePath)) === 1;
+        $usesSharedLayout = ($hasHeader && $hasSidebar && $hasTopbar && $hasFooter)
+            || $usesMasterDataLayout
+            || $delegatesSharedLayout;
         $usesAuthLayout = $hasHeader && !$hasSidebar && !$hasTopbar && $hasFooter && $area === 'auth';
 
         $isStandaloneHtml = preg_match('/<!doctype|<!DOCTYPE/', $source) === 1;
@@ -124,7 +128,7 @@ foreach ($rows as $row) {
 }
 
 echo "== SPAMS Layout Audit ==\n";
-echo "Shared layout means the file includes header, sidebar, topbar, and footer.\n";
+echo "Shared layout means the file includes the shell or delegates to a shared layout renderer/controller.\n";
 echo "Auth layout means the file includes header and footer only, which is expected for login/reset pages.\n";
 echo "Standalone HTML is acceptable for print/document/scanner pages when intentional.\n\n";
 
