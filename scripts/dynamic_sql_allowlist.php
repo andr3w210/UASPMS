@@ -268,4 +268,8 @@ return [
     'tools/reconciliation/normalize_batch14_fund_number.php:query:e443f768d21a266166306e140b02d91fca2dc168b667f9c9e078c83c72e927e3' => 'Fixed read-only dry-run aggregate for the code-authored batch 14 normalization.',
     'tools/reconciliation/normalize_batch14_fund_number.php:prepare:0e814156ea6c067c598c5df31812031c7f5d66c625326b7ae522210bfdc14efc' => 'Fixed normalization UPDATE binds its batch ID.',
     'tools/reconciliation/normalize_rpcppe_batch14_tags.php:query:59f67ce967ca388a6b06c7362f419f8baf9d301e242171b23dd2a269e009be3b' => 'Each UPDATE is selected from a fixed code-authored list of reconciliation tag operations; no external value is interpolated.',
+    'tools/reconciliation/repair_null_legacy_snapshot_batch14.php:prepare:2a3755955e28435b65a4a74bf46bc09e4b196586d168ce3c883da155d0e1d71b' => 'Fixed repair UPDATE binds the selected batch ID.',
+    'tools/reconciliation/repair_null_legacy_snapshot_batch14.php:prepare:f9189f463229583057ad52988290d6a8dd17975d6f3fb65208d2a286c12a55a7' => 'Fixed property-match repair UPDATE binds the selected batch ID.',
+    'tools/reconciliation/repair_null_legacy_snapshot_batch14.php:prepare:3fd01f054150785c3556d82a6b3100df5682b41fe1d5e8ced9402e78e44af8e9' => 'Fixed fallback UPDATE binds the selected batch ID.',
+    'tools/reconciliation/repair_null_legacy_snapshot_batch14.php:prepare:753307fbe9672bf2f75ce03b03911e4df50273028126c445cc61fc51a97e8d2f' => 'Fixed read-only repair report SELECT binds the selected batch ID.',
 ];

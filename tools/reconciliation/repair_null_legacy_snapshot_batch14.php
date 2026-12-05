@@ -11,9 +11,13 @@ if (!$apply) {
 
 $batchId = 14;
 
-$countBefore = $m->query("SELECT COUNT(*) c FROM rpcppe_batch_items
-                          WHERE batch_id=$batchId
-                            AND (account_code IS NULL OR account_name IS NULL OR fund_code IS NULL OR fund_source IS NULL OR fund_number IS NULL)")->fetch_assoc();
+$countBeforeStmt = $m->prepare("SELECT COUNT(*) c FROM rpcppe_batch_items
+                          WHERE batch_id=?
+                            AND (account_code IS NULL OR account_name IS NULL OR fund_code IS NULL OR fund_source IS NULL OR fund_number IS NULL)");
+$countBeforeStmt->bind_param('i', $batchId);
+$countBeforeStmt->execute();
+$countBefore = $countBeforeStmt->get_result()->fetch_assoc();
+$countBeforeStmt->close();
 echo 'null_before=' . (int)$countBefore['c'] . PHP_EOL;
 
 $m->begin_transaction();
@@ -34,12 +38,15 @@ try {
                      ELSE bi.fund_number
                  END,
                  bi.updated_at = NOW()
-             WHERE bi.batch_id = $batchId
+             WHERE bi.batch_id = ?
                AND bi.source_type = 'legacy'
                AND bi.legacy_asset_id IS NOT NULL
                AND (bi.account_code IS NULL OR bi.account_name IS NULL OR bi.fund_code IS NULL OR bi.fund_source IS NULL OR bi.fund_number IS NULL)";
-    $m->query($sql1);
+    $stmt = $m->prepare($sql1);
+    $stmt->bind_param('i', $batchId);
+    $stmt->execute();
     $fixedById = $m->affected_rows;
+    $stmt->close();
 
     // 2) Restore unlinked rows by matching property number to active legacy assets.
         $sql2 = "UPDATE rpcppe_batch_items bi
@@ -61,13 +68,16 @@ try {
                      ELSE bi.fund_number
                  END,
                  bi.updated_at = NOW()
-             WHERE bi.batch_id = $batchId
+             WHERE bi.batch_id = ?
                AND bi.source_type = 'legacy'
                AND bi.legacy_asset_id IS NULL
                AND bi.property_number IS NOT NULL AND bi.property_number <> ''
                AND (bi.account_code IS NULL OR bi.account_name IS NULL OR bi.fund_code IS NULL OR bi.fund_source IS NULL OR bi.fund_number IS NULL)";
-    $m->query($sql2);
+    $stmt = $m->prepare($sql2);
+    $stmt->bind_param('i', $batchId);
+    $stmt->execute();
     $fixedByProperty = $m->affected_rows;
+    $stmt->close();
 
     // 3) Last-safe fallback for remaining rows: preserve row but avoid nulls that cause undefined.
     $sql3 = "UPDATE rpcppe_batch_items
@@ -77,15 +87,22 @@ try {
                  fund_source = COALESCE(fund_source, ''),
                  fund_number = COALESCE(fund_number, ''),
                  updated_at = NOW()
-             WHERE batch_id = $batchId
+             WHERE batch_id = ?
                AND source_type = 'legacy'
                AND (account_code IS NULL OR account_name IS NULL OR fund_code IS NULL OR fund_source IS NULL OR fund_number IS NULL)";
-    $m->query($sql3);
+    $stmt = $m->prepare($sql3);
+    $stmt->bind_param('i', $batchId);
+    $stmt->execute();
     $fallbackFilled = $m->affected_rows;
+    $stmt->close();
 
-    $countAfter = $m->query("SELECT COUNT(*) c FROM rpcppe_batch_items
-                             WHERE batch_id=$batchId
-                               AND (account_code IS NULL OR account_name IS NULL OR fund_code IS NULL OR fund_source IS NULL OR fund_number IS NULL)")->fetch_assoc();
+    $countAfterStmt = $m->prepare("SELECT COUNT(*) c FROM rpcppe_batch_items
+                             WHERE batch_id=?
+                               AND (account_code IS NULL OR account_name IS NULL OR fund_code IS NULL OR fund_source IS NULL OR fund_number IS NULL)");
+    $countAfterStmt->bind_param('i', $batchId);
+    $countAfterStmt->execute();
+    $countAfter = $countAfterStmt->get_result()->fetch_assoc();
+    $countAfterStmt->close();
 
     if ($apply) {
         $m->commit();
@@ -107,11 +124,14 @@ $reportSql = "SELECT id, property_number, account_code, account_name, fund_code,
                      ROUND(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1),2) total,
                      LEFT(REPLACE(REPLACE(item_description,'\\r',' '),'\\n',' '),120) item_description
               FROM rpcppe_batch_items
-              WHERE batch_id=$batchId
+              WHERE batch_id=?
                 AND source_type='legacy'
                 AND (account_code='' OR account_name='' OR fund_code='' OR fund_source='' OR fund_number='')
               ORDER BY id";
-$res = $m->query($reportSql);
+$reportStmt = $m->prepare($reportSql);
+$reportStmt->bind_param('i', $batchId);
+$reportStmt->execute();
+$res = $reportStmt->get_result();
 $exportDir = __DIR__ . DIRECTORY_SEPARATOR . 'exports';
 if (!is_dir($exportDir) && !mkdir($exportDir, 0775, true) && !is_dir($exportDir)) {
     throw new RuntimeException('Unable to create export directory: ' . $exportDir);
@@ -128,6 +148,7 @@ while($row = $res->fetch_assoc()) {
     fputcsv($f, [$row['id'],$row['property_number'],$row['account_code'],$row['account_name'],$row['fund_code'],$row['fund_source'],$row['fund_number'],$row['total'],$row['item_description']]);
 }
 fclose($f);
+$reportStmt->close();
 echo 'blank_semantic_rows=' . $left . PHP_EOL;
 echo 'exported_blank_report=' . $csv . PHP_EOL;
 
