@@ -1,0 +1,41 @@
+﻿{
+    "skills":  {
+                   "investigate-first":  {
+                                             "commit":  "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+                                             "computedHash":  "129b1eba6d106c1d095baefd30578c6303b93119fcd21bd5583ebd34592f3acc",
+                                             "skillPath":  "skills/investigate-first/SKILL.md",
+                                             "sourceType":  "github"
+                                         },
+                   "lean-build":  {
+                                      "commit":  "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+                                      "computedHash":  "aee8fbb86c5e1e5066089293423f71dd6a87ab37486c360cd4488ef2fe96c7a7",
+                                      "skillPath":  "skills/lean-build/SKILL.md",
+                                      "sourceType":  "github"
+                                  },
+                   "migration":  {
+                                     "commit":  "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+                                     "computedHash":  "e7c6efc84ff8f85d0242e7f29f51c09fd333c294cc3123ef8ee4b2aca2a93192",
+                                     "skillPath":  "skills/migration/SKILL.md",
+                                     "sourceType":  "github"
+                                 },
+                   "safe-refactor":  {
+                                         "commit":  "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+                                         "computedHash":  "709db1dfde3fe3baa362ecdb3f1f3c0be27587358242737dfa4ca82a23744269",
+                                         "skillPath":  "skills/safe-refactor/SKILL.md",
+                                         "sourceType":  "github"
+                                     },
+                   "surgical-patch":  {
+                                          "commit":  "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+                                          "computedHash":  "5fa48d8d44e476bd633b0dc856b8342a715b5d5416b01778df5d6245b360c9df",
+                                          "skillPath":  "skills/surgical-patch/SKILL.md",
+                                          "sourceType":  "github"
+                                      },
+                   "verify-and-stop":  {
+                                           "commit":  "c1b12c1771c2314a7f2ea0ec7d503f50e323f6c4",
+                                           "computedHash":  "130048a85c3d028f9e8bb9fa923143b11b55511c9c43ab3f155b6c8022e48f56",
+                                           "skillPath":  "skills/verify-and-stop/SKILL.md",
+                                           "sourceType":  "github"
+                                       }
+               },
+    "version":  2
+}
