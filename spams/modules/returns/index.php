@@ -195,6 +195,11 @@ if (!$db) {
     $supplyOfficeId = return_resolve_spmu_office_id($db);
 
     if ($requestMethod === 'POST' && ($_POST['action'] ?? '') === 'update_return_disposition') {
+        request_schema_enforce([
+            'action' => ['type' => 'enum', 'enum' => ['update_return_disposition'], 'required' => true],
+            'return_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'disposition_status' => ['type' => 'enum', 'enum' => ['pending_inspection', 'ready_for_reissue', 'for_disposal'], 'required' => true],
+        ]);
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
         }
@@ -300,6 +305,10 @@ if (!$db) {
     }
 
     if ($requestMethod === 'POST' && ($_POST['action'] ?? '') === 'cancel_return') {
+        request_schema_enforce([
+            'action' => ['type' => 'enum', 'enum' => ['cancel_return'], 'required' => true],
+            'return_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+        ]);
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
         }
@@ -478,6 +487,16 @@ if (!$db) {
             }
         }
     } elseif ($requestMethod === 'POST') {
+        request_schema_enforce([
+            'source_type' => ['type' => 'enum', 'enum' => ['system', 'legacy'], 'required' => true],
+            'distribution_item_detail_id' => ['type' => 'int', 'min' => 0],
+            'distribution_item_detail_ids' => ['type' => 'list', 'items' => ['type' => 'int', 'min' => 1], 'max_items' => 500],
+            'legacy_asset_id' => ['type' => 'int', 'min' => 0],
+            'legacy_asset_ids' => ['type' => 'list', 'items' => ['type' => 'int', 'min' => 1], 'max_items' => 500],
+            'return_date' => ['type' => 'date', 'required' => true],
+            'reason' => ['type' => 'string', 'max' => 255],
+            'remarks' => ['type' => 'string', 'max' => 2000],
+        ]);
         $form['source_type'] = trim((string) ($_POST['source_type'] ?? 'system'));
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';

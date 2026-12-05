@@ -23,6 +23,7 @@
 | Supply count POST contracts | **Hardened in code** | Session creation, counted-quantity updates, barcode scans, and session closing now validate action-specific fields and bounds while retaining existing CSRF/session-state checks. |
 | RIS issuance POST contract | **Hardened in code** | The issuance header and keyed line-item fields now use a strict request schema with date, office/employee, quantity, remarks, and 500-line bounds. Existing on-hand and transaction checks remain. |
 | Transfer POST contracts | **Hardened in code** | Direct, bulk, searched-asset transfer, and administrator batch-cancellation routes now use action-specific schemas for destination/source accountability, dates, transfer types, and capped asset-key lists. |
+| Return POST contracts | **Hardened in code** | Return creation, supply-pool disposition changes, and cancellation now validate IDs, allowed source/disposition values, dates, bounded text, and capped asset lists. Existing permission, CSRF, duplicate-return, and asset-state checks remain. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
 
