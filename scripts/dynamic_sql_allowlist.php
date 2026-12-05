@@ -265,4 +265,7 @@ return [
     'tools/reconciliation/fix_comm_equipment_391800.php:prepare:30b54994302f26c72b1f7dd802622a0ef81fd004eb805adda2e605e990c14ba3' => 'The ID placeholder count is derived from a fixed code-authored ID list; tag and every ID are bound.',
     'tools/reconciliation/fix_comm_equipment_391800.php:prepare:48f12710971b3eb56e3a2b5032e554497d9d7c3318f2a307a738aef34c3f9f30' => 'The ID placeholder count is derived from a fixed code-authored ID list and every ID is bound.',
     'tools/reconciliation/apply_exact_techsci_fund01.php:query:ed89a5d1110c301d74b0749e636ce1f3422a1a3aea9cb568269fec2b4c449df4' => 'Fixed update targets the code-authored quantity correction for one known row.',
+    'tools/reconciliation/normalize_batch14_fund_number.php:query:e443f768d21a266166306e140b02d91fca2dc168b667f9c9e078c83c72e927e3' => 'Fixed read-only dry-run aggregate for the code-authored batch 14 normalization.',
+    'tools/reconciliation/normalize_batch14_fund_number.php:prepare:0e814156ea6c067c598c5df31812031c7f5d66c625326b7ae522210bfdc14efc' => 'Fixed normalization UPDATE binds its batch ID.',
+    'tools/reconciliation/normalize_rpcppe_batch14_tags.php:query:59f67ce967ca388a6b06c7362f419f8baf9d301e242171b23dd2a269e009be3b' => 'Each UPDATE is selected from a fixed code-authored list of reconciliation tag operations; no external value is interpolated.',
 ];

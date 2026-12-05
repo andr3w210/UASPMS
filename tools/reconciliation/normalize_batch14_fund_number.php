@@ -24,10 +24,13 @@ $batchId = 14;
 $sql = "UPDATE rpcppe_batch_items
         SET fund_number = CAST(CAST(fund_source AS UNSIGNED) AS CHAR),
             updated_at = NOW()
-        WHERE batch_id = $batchId
+        WHERE batch_id = ?
           AND fund_source REGEXP '^[0-9]+$'
           AND (fund_number IS NULL OR fund_number = '' OR fund_number REGEXP '^0+[0-9]+$')";
-$m->query($sql);
+$stmt = $m->prepare($sql);
+$stmt->bind_param('i', $batchId);
+$stmt->execute();
 echo 'normalized_rows=' . $m->affected_rows . PHP_EOL;
+$stmt->close();
 
 $m->close();
