@@ -91,7 +91,7 @@ try {
         $deletedRows = 0;
     }
 
-    $inList = "'" . implode("','", array_map([$db, 'real_escape_string'], $eligibleFunds)) . "'";
+    $fundPlaceholders = implode(',', array_fill(0, count($eligibleFunds), '?'));
 
     $copySql = "
         INSERT INTO rpcppe_batch_items (
@@ -105,7 +105,7 @@ try {
             is_disposed, disposed_at, created_at, updated_at
         )
         SELECT
-            {$targetBatchId}, source_type, distribution_item_detail_id, legacy_asset_id,
+            ?, source_type, distribution_item_detail_id, legacy_asset_id,
             property_number, item_name, item_name_id, item_description, description_detail,
             classification_name, classification_family, uom_name, abbreviation,
             unit_cost, acquisition_date, qty_property_card, qty_physical_count,
@@ -114,16 +114,25 @@ try {
             remarks, is_included, reconciliation_status, submitted_to_accounting_at, reconciled_at,
             is_disposed, disposed_at, NOW(), NOW()
         FROM rpcppe_batch_items
-        WHERE batch_id = {$sourceBatchId}
+        WHERE batch_id = ?
           AND reconciliation_status = 'reconciled'
-          AND fund_source IN ({$inList})
+          AND fund_source IN ({$fundPlaceholders})
     ";
 
-    if (!$db->query($copySql)) {
-        throw new RuntimeException("Copy failed: {$db->error}");
+    $copyStmt = $db->prepare($copySql);
+    if (!$copyStmt) {
+        throw new RuntimeException('Copy preparation failed: ' . $db->error);
     }
+    $copyParams = ['ii' . str_repeat('s', count($eligibleFunds)), &$targetBatchId, &$sourceBatchId];
+    foreach ($eligibleFunds as &$eligibleFund) {
+        $copyParams[] = &$eligibleFund;
+    }
+    unset($eligibleFund);
+    call_user_func_array([$copyStmt, 'bind_param'], $copyParams);
+    $copyStmt->execute();
 
     $insertedRows = $db->affected_rows;
+    $copyStmt->close();
 
     $verifyStmt = $db->prepare("
         SELECT
