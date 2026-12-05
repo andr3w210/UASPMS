@@ -4,13 +4,14 @@
 
 ## Continuation audit — 2026-12-06
 
-**Revision reviewed:** `8f2e206` plus the working-tree upload-limit change.
+**Revision reviewed:** `0a43d62`.
 
 | Area | Result | Evidence |
 |---|---|---|
 | Dynamic SQL | **Pass** | `C:\xampp\php\php.exe scripts\check_dynamic_sql.php` reports no unreviewed dynamic SQL arguments. This supersedes the 160-finding result below. |
 | CSRF coverage | **Pass** | `C:\xampp\php\php.exe scripts\check_csrf_coverage.php` reports no missing tokens in its scanned form/fetch/XHR requests. |
 | State-changing GET routes | **Reviewed; none found** | Static inventory of module/dashboard `$_GET` action-like matches yielded read-only edit selectors, exports, and template downloads. |
+| Requesting Officer dashboard scope | **Finding not present in reviewed revision** | The all-role dashboard query block is guarded by `if ($db && !$isRequestingOfficer)`; the Requesting Officer branch uses office-scoped prepared queries. The older note below about running all-office queries before resetting results is stale for this revision. |
 | Multipart imports | **Hardened in code** | Shared validation now verifies PHP upload provenance and actual file size; CSV/XLSX imports for legacy assets, Fuel RIS, and PAR/ICS reconciliation are capped at 10 MB. Legacy Asset and Fuel RIS create forms show the cap. Five changed PHP files pass `php -l`; `git diff --check` passes. |
 | Numbered migrations 126–128 | **Code-reviewed; DB verification pending** | Trigger runner parsing, repeatable column/index/FK guards, and schema-only intent were inspected. No migration was applied, and trigger/FK/version/re-run behavior remains unverified on a disposable MariaDB schema. |
 | XLSX expansion | **Residual risk** | The compressed upload size is capped, but the XLSX readers do not cap expanded XML entry sizes. This needs a separate archive-expansion bound before claiming full XLSX resource-exhaustion protection. |
