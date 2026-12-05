@@ -53,31 +53,46 @@ $ids[19199] = true;
 
 $idList = array_keys($ids);
 sort($idList);
-$csv = implode(',', $idList);
+$idPlaceholders = implode(',', array_fill(0, count($idList), '?'));
 
 $mysqli->begin_transaction();
 try {
     // Optional cleanup of this unique tag from batch 14 rows before retagging.
-    $mysqli->query("UPDATE rpcppe_batch_items
-                    SET remarks = TRIM(REPLACE(REPLACE(remarks, ' | $tag', ''), '$tag', ''))
-                    WHERE batch_id = $batchId AND remarks LIKE '%$tag%'");
+    $clearStmt = $mysqli->prepare("UPDATE rpcppe_batch_items
+                    SET remarks = TRIM(REPLACE(REPLACE(remarks, CONCAT(' | ', ?), ''), ?, ''))
+                    WHERE batch_id = ? AND remarks LIKE CONCAT('%', ?, '%')");
+    $clearStmt->bind_param('ssis', $tag, $tag, $batchId, $tag);
+    $clearStmt->execute();
+    $clearStmt->close();
 
-    $mysqli->query("UPDATE rpcppe_batch_items
+    $tagStmt = $mysqli->prepare("UPDATE rpcppe_batch_items
                     SET remarks = CASE
-                        WHEN remarks IS NULL OR remarks = '' THEN '$tag'
-                        WHEN remarks LIKE '%$tag%' THEN remarks
-                        ELSE CONCAT(remarks, ' | $tag')
+                        WHEN remarks IS NULL OR remarks = '' THEN ?
+                        WHEN remarks LIKE CONCAT('%', ?, '%') THEN remarks
+                        ELSE CONCAT(remarks, ' | ', ?)
                     END,
                     is_included = 1,
                     updated_at = NOW()
-                    WHERE batch_id = $batchId
-                      AND id IN ($csv)");
+                    WHERE batch_id = ?
+                      AND id IN ($idPlaceholders)");
+    $tagParams = ['sssi' . str_repeat('i', count($idList)), &$tag, &$tag, &$tag, &$batchId];
+    foreach ($idList as &$taggedId) {
+        $tagParams[] = &$taggedId;
+    }
+    unset($taggedId);
+    call_user_func_array([$tagStmt, 'bind_param'], $tagParams);
+    $tagStmt->execute();
+    $tagStmt->close();
 
-    $tagged = $mysqli->query("SELECT COUNT(*) cnt,
+    $taggedStmt = $mysqli->prepare("SELECT COUNT(*) cnt,
                                      COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) total
                               FROM rpcppe_batch_items
-                              WHERE batch_id = $batchId
-                                AND remarks LIKE '%$tag%'")->fetch_assoc();
+                              WHERE batch_id = ?
+                                AND remarks LIKE CONCAT('%', ?, '%')");
+    $taggedStmt->bind_param('is', $batchId, $tag);
+    $taggedStmt->execute();
+    $tagged = $taggedStmt->get_result()->fetch_assoc();
+    $taggedStmt->close();
 
     $mysqli->commit();
 
