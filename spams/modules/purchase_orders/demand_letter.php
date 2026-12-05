@@ -127,7 +127,7 @@ if (str_starts_with($displayPoNumber, 'NO-PO-')) {
             <img src="<?php echo h(base_url('assets/img/ua-logo.png')); ?>" alt="University of Antique logo">
             <div class="agency">UNIVERSITY OF ANTIQUE</div>
             <small>Transforming Lives, Building Communities</small><br>
-            <div style="clear:both"></div>
+            <div class="ua-style-clear-both-37a4848"></div>
         </header>
 
         <div class="text-center fw-bold">Supply and Property Management Unit</div>
@@ -152,7 +152,7 @@ if (str_starts_with($displayPoNumber, 'NO-PO-')) {
         </div>
         <div class="mt-4">Noted:</div>
         <div class="signature"><div class="signature-name">____________________________</div><div>Chief Administrative Officer – Admin Services</div></div>
-        <div class="mt-4">Received by: ____________________________________<br><span style="margin-left:65px">Signature Over Printed Name</span><br><br><span style="margin-left:48px">Date: _________________________________</span></div>
+        <div class="mt-4">Received by: ____________________________________<br><span class="ua-style-margin-left-65px-750b343">Signature Over Printed Name</span><br><br><span class="ua-style-margin-left-48px-691a44f">Date: _________________________________</span></div>
     </main>
 </body>
 </html>

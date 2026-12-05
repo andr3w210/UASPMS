@@ -465,7 +465,7 @@ $rangeEnd = $total > 0 ? min($total, $rangeStart + count($rows) - 1) : 0;
                                     <table class="table align-middle">
                                         <thead>
                                             <tr>
-                                                <th style="width: 48px;"><input type="checkbox" id="rpcppeSelectAll"></th>
+                                                <th class="ua-style-width-48px-d5503de"><input type="checkbox" id="rpcppeSelectAll"></th>
                                                 <th>Asset</th>
                                                 <th>Details</th>
                                                 <th>Assignment</th>

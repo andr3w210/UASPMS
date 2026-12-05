@@ -209,8 +209,8 @@ body.ua-skin {
     color: var(--ua-navy);
 }
 
-.badge.text-bg-warning {
-    color: var(--ua-navy-deep) !important;
+.ua-skin .badge.text-bg-warning {
+    color: var(--ua-navy-deep);
 }
 
 /* Select2 aligned with Tabler form controls */

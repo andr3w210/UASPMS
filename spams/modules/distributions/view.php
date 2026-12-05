@@ -545,11 +545,11 @@ if (!$distribution) {
         <table class="table table-bordered">
             <thead>
                 <tr>
-                    <th style="width:5%;">Line</th>
+                    <th class="ua-style-width-5-479f6b5">Line</th>
                     <th>Description</th>
-                    <th style="width:10%;">Qty</th>
-                    <th style="width:10%;">Unit Cost</th>
-                    <th style="width:10%;">Amount</th>
+                    <th class="ua-style-width-10-3b30d03">Qty</th>
+                    <th class="ua-style-width-10-3b30d03">Unit Cost</th>
+                    <th class="ua-style-width-10-3b30d03">Amount</th>
                 </tr>
             </thead>
             <tbody>

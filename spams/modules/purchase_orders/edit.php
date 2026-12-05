@@ -837,12 +837,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <div class="row g-3 mb-4" id="poSplitPanel">
                         <div class="col-lg-4">
                             <div class="card h-100">
-                                <div class="card-body p-3 d-flex flex-column" style="gap:10px;">
+                                <div class="card-body p-3 d-flex flex-column ua-style-gap-10px-d13487e">
                                     <div class="d-flex gap-2 flex-wrap">
-                                        <div class="input-group input-group-sm" style="max-width:160px;">
+                                        <div class="input-group input-group-sm ua-style-max-width-160px-f836a58">
                                             <input type="text" class="form-control form-control-sm" id="lineSearchInput" placeholder="Search lines...">
                                         </div>
-                                        <div class="input-group input-group-sm" style="max-width:140px;">
+                                        <div class="input-group input-group-sm ua-style-max-width-140px-68c83ff">
                                             <input type="number" class="form-control form-control-sm" id="jumpLineInput" min="1" placeholder="Line #">
                                             <button class="btn btn-outline-secondary" type="button" id="jumpLineBtn">Go</button>
                                         </div>
@@ -854,9 +854,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         <button class="btn btn-sm btn-outline-secondary po-filter-btn" data-filter="empty" type="button">Incomplete</button>
                                     </div>
 
-                                    <div id="poLineListScroll" style="flex:1; overflow-y:auto; max-height:380px; display:flex; flex-direction:column; gap:2px;"></div>
+                                    <div id="poLineListScroll" class="ua-style-flex-1-overflow-y-auto-max-height-380px-di-3b30f20"></div>
 
-                                    <div style="border-top:0.5px solid var(--bs-border-color); padding-top:8px; font-size:12px;">
+                                    <div class="ua-style-border-top-0-5pxsolidvar-bs-border-color-p-cce72bd">
                                         <div class="d-flex justify-content-between mb-1">
                                             <span class="text-muted">Completed</span>
                                             <span id="lineCompletedCount" class="text-success fw-semibold">0 / 0</span>
@@ -886,10 +886,10 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <span class="small text-muted" id="editorLineCounter">1 of 1</span>
                                         </div>
 
-                                        <div class="alert alert-light border py-2 px-3 mb-3" id="editorWorkflowHelp" style="font-size:12px;"></div>
+                                        <div class="alert alert-light border py-2 px-3 mb-3 ua-style-font-size-12px-e71ae94" id="editorWorkflowHelp"></div>
 
                                         <div class="mb-3" id="editorCatalogSection">
-                                            <label class="form-label" style="font-size:12px;">
+                                            <label class="form-label ua-style-font-size-12px-e71ae94">
                                                 Select from Stock Catalog
                                                 <span class="text-muted fw-normal" id="editorCatalogMeta">required for supplies</span>
                                             </label>
@@ -902,17 +902,17 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size:11px;">Account Code <span class="text-danger">*</span></label>
-                                            <select class="form-select form-select-sm" id="editorAccountCode" name="_editor_account_code" style="font-size:13px;"></select>
+                                            <label class="form-label ua-style-font-size-11px-e48b058">Account Code <span class="text-danger">*</span></label>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorAccountCode" name="_editor_account_code"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorAccountCodeText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-1" id="editorAccountCodeAddBtn">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="openAccountCodeQuickAdd" style="font-size:11px;">Add Account Code</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary ua-style-font-size-11px-e48b058" id="openAccountCodeQuickAdd">Add Account Code</button>
                                             </div>
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size:11px;">Item Classification <span class="text-muted" style="font-size:10px;">(optional)</span></label>
-                                            <select class="form-select form-select-sm" id="editorClassification" name="_editor_classification" style="font-size:13px;"></select>
+                                            <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-muted ua-style-font-size-10px-0c8a27e">(optional)</span></label>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification" name="_editor_classification"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorClassificationText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-2">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="openClassificationQuickAdd">Add Classification</button>
@@ -920,38 +920,38 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size:11px;" id="editorDescriptionLabel">Description <span class="text-danger">*</span></label>
-                                            <textarea class="form-control form-control-sm" id="editorDescription" rows="5" placeholder="Item description from hard copy PO" style="font-size:13px; border-left:3px solid var(--bs-primary-border-subtle); border-radius:0 4px 4px 0;"></textarea>
+                                            <label class="form-label ua-style-font-size-11px-e48b058" id="editorDescriptionLabel">Description <span class="text-danger">*</span></label>
+                                            <textarea class="form-control form-control-sm ua-style-font-size-13px-border-left-3pxsolidvar-bs--6be8582" id="editorDescription" rows="5" placeholder="Item description from hard copy PO"></textarea>
                                             <div class="small text-muted mt-1" id="editorDescriptionHint">Paste the PO description exactly as written on the hard copy when needed.</div>
                                         </div>
 
                                         <div class="row g-2 mb-2">
                                             <div class="col-3">
-                                                <label class="form-label" style="font-size:11px;">Quantity <span class="text-danger">*</span></label>
-                                                <input type="number" class="form-control form-control-sm text-center" id="editorQty" min="0.01" step="0.01" value="1" style="font-size:13px;">
+                                                <label class="form-label ua-style-font-size-11px-e48b058">Quantity <span class="text-danger">*</span></label>
+                                                <input type="number" class="form-control form-control-sm text-center ua-style-font-size-13px-9e6595f" id="editorQty" min="0.01" step="0.01" value="1">
                                             </div>
                                             <div class="col-5">
-                                                <label class="form-label" style="font-size:11px;">Unit</label>
-                                                <select class="form-select form-select-sm" id="editorUom" style="font-size:13px;"></select>
+                                                <label class="form-label ua-style-font-size-11px-e48b058">Unit</label>
+                                                <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorUom"></select>
                                                 <input type="text" class="form-control form-control-sm bg-light" id="editorUomText" style="font-size:13px; display:none;" readonly>
                                                 <div class="mt-1" id="editorUomAddBtn">
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="openUomQuickAdd" style="font-size:11px;">Add Unit</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary ua-style-font-size-11px-e48b058" id="openUomQuickAdd">Add Unit</button>
                                                 </div>
                                             </div>
                                             <div class="col-4">
-                                                <label class="form-label" style="font-size:11px;">Unit Cost</label>
-                                                <input type="number" class="form-control form-control-sm text-end" id="editorUnitCost" min="0" step="0.01" value="0.00" style="font-size:13px;">
+                                                <label class="form-label ua-style-font-size-11px-e48b058">Unit Cost</label>
+                                                <input type="number" class="form-control form-control-sm text-end ua-style-font-size-13px-9e6595f" id="editorUnitCost" min="0" step="0.01" value="0.00">
                                             </div>
                                         </div>
 
                                         <div class="d-flex justify-content-end align-items-baseline gap-2 mb-3">
                                             <span class="text-muted small">Amount:</span>
-                                            <span id="editorAmount" class="fw-semibold" style="font-size:16px;">0.00</span>
+                                            <span id="editorAmount" class="fw-semibold ua-style-font-size-16px-6c28d08">0.00</span>
                                         </div>
 
-                                        <div style="border-top:0.5px solid var(--bs-border-color); padding-top:10px;">
-                                            <div class="progress mb-2" style="height:4px;">
-                                                <div class="progress-bar" id="editorProgress" style="width:0%; transition:width .3s;"></div>
+                                        <div class="ua-style-border-top-0-5pxsolidvar-bs-border-color-p-e8b7107">
+                                            <div class="progress mb-2 ua-style-height-4px-2454dd3">
+                                                <div class="progress-bar ua-style-width-0-transition-width-3s-936be17" id="editorProgress"></div>
                                             </div>
                                             <div class="d-flex gap-2 align-items-center">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="editorPrev">← Prev</button>
@@ -968,7 +968,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                     <div id="poHiddenInputs"></div>
 
-                    <div style="position:sticky; bottom:0; z-index:10; background:var(--bs-body-bg); border-top:0.5px solid var(--bs-border-color); padding:10px 0; margin-top:4px;">
+                    <div class="ua-style-position-sticky-bottom-0-z-index-10-backgr-6d5c2bf">
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <span class="text-muted small" id="footerLineCount">0 line(s)</span>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -976,7 +976,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <span class="small text-muted">Computed total: <span id="poGrandTotal">0.00</span></span>
                                 <span class="small text-muted">Delta: <span id="poTotalDelta">—</span></span>
                                 <input type="hidden" id="is_partial_entry" name="is_partial_entry" value="<?php echo !empty($form['is_partial_entry']) ? '1' : '0'; ?>">
-                                <select class="form-select form-select-sm" id="po_entry_status" name="po_entry_status" data-no-select2 style="width:auto;">
+                                <select class="form-select form-select-sm ua-style-width-auto-2f8e8ab" id="po_entry_status" name="po_entry_status" data-no-select2>
                                     <option value="full" <?php echo ($form['po_entry_status'] ?? 'full') === 'full' ? 'selected' : ''; ?>>Full PO</option>
                                     <option value="partial" <?php echo ($form['po_entry_status'] ?? '') === 'partial' ? 'selected' : ''; ?>>Partial Entry</option>
                                     <option value="property_items_complete" <?php echo ($form['po_entry_status'] ?? '') === 'property_items_complete' ? 'selected' : ''; ?>>Property Items Complete</option>
@@ -1374,7 +1374,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function seedClassificationQuickAdd() { var line = (activeIndex >= 0 && activeIndex < poLines.length) ? poLines[activeIndex] : null; var itemType = line ? (line.item_type || 'supply') : 'supply'; if (el.quickClassificationType) { el.quickClassificationType.value = typeLabel(itemType); el.quickClassificationType.setAttribute('data-item-type', itemType); } if (el.quickClassificationName) el.quickClassificationName.value = ''; if (el.quickClassificationDescription) el.quickClassificationDescription.value = ''; if (el.quickClassificationUsefulLife) el.quickClassificationUsefulLife.value = itemType === 'supply' ? '' : '3'; rebuildClassificationQuickAddAccountCodes(itemType, line ? line.account_code_id : ''); showClassificationQuickAddError(''); }
     function escapeHtml(s) { return String(s || '').replace(/[&<>\"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];}); }
 
-    function renderLineList() { var container = el.lineListScroll; if (!container) return; container.innerHTML = ''; var done = 0; var total = poLines.length; var sum = 0; for (var i = 0; i < poLines.length; i++) { var ln = poLines[i]; syncLineMode(ln); ln.semi_expendable_type = lineNeedsSemiType(ln) ? getSemiType(ln.unit_cost || 0) : ''; ln.is_complete = lineIsComplete(ln); if (ln.is_complete) done++; sum += parseFloat(ln.line_total || 0); if (currentFilter === 'done' && !ln.is_complete) continue; if (currentFilter === 'empty' && ln.is_complete) continue; if (currentFilter === 'supply' && ln.item_type !== 'supply') continue; if (currentFilter === 'semi_expendable' && ln.item_type !== 'semi_expendable') continue; if (currentFilter === 'equipment' && ln.item_type !== 'equipment') continue; var searchBlob = [ln.item_description || '', ln.item_type || '', classificationNameById(ln.classification_id || ''), uomLabelById(ln.unit_of_measure_id || ''), accountCodeLabelById(ln.account_code_id || '')].join(' ').toLowerCase(); if (searchTerm && searchBlob.indexOf(searchTerm) === -1) continue; var dotColor = (i === activeIndex) ? '#0d6efd' : (ln.is_complete ? '#198754' : '#adb5bd'); var badgeClass = (ln.item_type === 'equipment') ? 'text-bg-warning-subtle' : (ln.item_type === 'semi_expendable' ? 'text-bg-primary-subtle' : 'text-bg-success-subtle'); var shortType = typeShortLabel(ln.item_type); var desc = (ln.item_description || 'New item'); var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '�'; var row = document.createElement('div'); row.className = 'po-line-list-item'; row.setAttribute('data-index', i); row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; border:0.5px solid transparent;'; row.innerHTML = '<span style="width:20px; text-align:center; color:var(--bs-body-color); opacity:0.5; font-size:11px;">' + (i+1) + '</span>' + (isPartialMode && ln.is_existing ? '<span title="Existing \u2013 locked" style="font-size:10px; opacity:0.5; flex-shrink:0;">&#128274;</span>' : '') + '<span class="po-line-status-dot" style="width:8px; height:8px; border-radius:50%; flex-shrink:0; background:' + dotColor + ';"></span>' + '<span class="badge ' + badgeClass + '" style="font-size:9px; padding:1px 5px; flex-shrink:0;">' + shortType + '</span>' + '<span style="flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; margin-left:6px; color:var(--bs-body-color);">' + escapeHtml(desc) + '</span>' + '<span style="font-size:11px; color:var(--bs-body-color); opacity:0.65; flex-shrink:0; margin-left:8px;">' + amt + '</span>'; (function(index){ row.addEventListener('click', function(){ loadLineEditor(index); }); })(i); if (i === activeIndex) { row.style.background = 'var(--bs-primary-bg-subtle)'; row.style.borderColor = 'var(--bs-primary-border-subtle)'; } container.appendChild(row); } el.lineCompletedCount && (el.lineCompletedCount.textContent = done + ' / ' + total); el.lineTotalSoFar && (el.lineTotalSoFar.textContent = formatNumber(sum)); el.footerLineCount && (el.footerLineCount.textContent = total + ' line(s)'); el.poGrandTotal && (el.poGrandTotal.textContent = formatNumber(sum)); }
+    function renderLineList() { var container = el.lineListScroll; if (!container) return; container.innerHTML = ''; var done = 0; var total = poLines.length; var sum = 0; for (var i = 0; i < poLines.length; i++) { var ln = poLines[i]; syncLineMode(ln); ln.semi_expendable_type = lineNeedsSemiType(ln) ? getSemiType(ln.unit_cost || 0) : ''; ln.is_complete = lineIsComplete(ln); if (ln.is_complete) done++; sum += parseFloat(ln.line_total || 0); if (currentFilter === 'done' && !ln.is_complete) continue; if (currentFilter === 'empty' && ln.is_complete) continue; if (currentFilter === 'supply' && ln.item_type !== 'supply') continue; if (currentFilter === 'semi_expendable' && ln.item_type !== 'semi_expendable') continue; if (currentFilter === 'equipment' && ln.item_type !== 'equipment') continue; var searchBlob = [ln.item_description || '', ln.item_type || '', classificationNameById(ln.classification_id || ''), uomLabelById(ln.unit_of_measure_id || ''), accountCodeLabelById(ln.account_code_id || '')].join(' ').toLowerCase(); if (searchTerm && searchBlob.indexOf(searchTerm) === -1) continue; var dotColor = (i === activeIndex) ? '#0d6efd' : (ln.is_complete ? '#198754' : '#adb5bd'); var badgeClass = (ln.item_type === 'equipment') ? 'text-bg-warning-subtle' : (ln.item_type === 'semi_expendable' ? 'text-bg-primary-subtle' : 'text-bg-success-subtle'); var shortType = typeShortLabel(ln.item_type); var desc = (ln.item_description || 'New item'); var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '�'; var row = document.createElement('div'); row.className = 'po-line-list-item'; row.setAttribute('data-index', i); row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; border:0.5px solid transparent;'; row.innerHTML = '<span class="ua-style-width-20px-text-align-center-color-var-bs--2edecac">' + (i+1) + '</span>' + (isPartialMode && ln.is_existing ? '<span title="Existing \u2013 locked" class="ua-style-font-size-10px-opacity-0-5-flex-shrink-0-1efeca2">&#128274;</span>' : '') + '<span class="po-line-status-dot ua-style-width-8px-height-8px-border-radius-50-flex-3dd86bb"></span>' + '<span class="badge ' + badgeClass + ' ua-style-font-size-9px-padding-1px5px-flex-shrink-0-112c54b">' + shortType + '</span>' + '<span class="ua-style-flex-1-overflow-hidden-white-space-nowrap--9ad50c6">' + escapeHtml(desc) + '</span>' + '<span class="ua-style-font-size-11px-color-var-bs-body-color-opa-fccb2fc">' + amt + '</span>'; (function(index){ row.addEventListener('click', function(){ loadLineEditor(index); }); })(i); if (i === activeIndex) { row.style.background = 'var(--bs-primary-bg-subtle)'; row.style.borderColor = 'var(--bs-primary-border-subtle)'; } container.appendChild(row); } el.lineCompletedCount && (el.lineCompletedCount.textContent = done + ' / ' + total); el.lineTotalSoFar && (el.lineTotalSoFar.textContent = formatNumber(sum)); el.footerLineCount && (el.footerLineCount.textContent = total + ' line(s)'); el.poGrandTotal && (el.poGrandTotal.textContent = formatNumber(sum)); }
 
     function renderLineList() {
         var container = el.lineListScroll;
@@ -1411,25 +1411,25 @@ document.addEventListener('DOMContentLoaded', function () {
             var desc = (ln.item_description || 'New item');
             var classificationName = classificationNameById(ln.classification_id || '');
             var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '-';
-            var lockIcon = isLockedExisting ? '<span title="Existing locked line" style="font-size:10px; opacity:0.5; flex-shrink:0;">&#128274;</span>' : '';
+            var lockIcon = isLockedExisting ? '<span title="Existing locked line" class="ua-style-font-size-10px-opacity-0-5-flex-shrink-0-1efeca2">&#128274;</span>' : '';
 
             var row = document.createElement('div');
             row.className = 'po-line-list-item';
             row.setAttribute('data-index', i);
             row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; border:0.5px solid transparent;';
-            row.innerHTML = '<span style="width:20px; text-align:center; color:var(--bs-body-color); opacity:0.5; font-size:11px;">' + (i + 1) + '</span>' +
-                '<span style="display:flex; flex-direction:column; gap:1px; flex-shrink:0;">' +
-                '<button type="button" class="btn btn-light btn-sm po-line-move-btn" data-direction="-1" title="Move line up" aria-label="Move line ' + (i + 1) + ' up" style="width:20px; height:16px; line-height:1; padding:0; font-size:10px;" ' + (canMoveUp ? '' : 'disabled') + '>&#8593;</button>' +
-                '<button type="button" class="btn btn-light btn-sm po-line-move-btn" data-direction="1" title="Move line down" aria-label="Move line ' + (i + 1) + ' down" style="width:20px; height:16px; line-height:1; padding:0; font-size:10px;" ' + (canMoveDown ? '' : 'disabled') + '>&#8595;</button>' +
+            row.innerHTML = '<span class="ua-style-width-20px-text-align-center-color-var-bs--2edecac">' + (i + 1) + '</span>' +
+                '<span class="ua-style-display-flex-flex-direction-column-gap-1px-fdb7eeb">' +
+                '<button type="button" class="btn btn-light btn-sm po-line-move-btn ua-style-width-20px-height-16px-line-height-1-paddi-8c56dcd" data-direction="-1" title="Move line up" aria-label="Move line ' + (i + 1) + ' up" ' + (canMoveUp ? '' : 'disabled') + '>&#8593;</button>' +
+                '<button type="button" class="btn btn-light btn-sm po-line-move-btn ua-style-width-20px-height-16px-line-height-1-paddi-8c56dcd" data-direction="1" title="Move line down" aria-label="Move line ' + (i + 1) + ' down" ' + (canMoveDown ? '' : 'disabled') + '>&#8595;</button>' +
                 '</span>' +
                 lockIcon +
-                '<span class="po-line-status-dot" style="width:8px; height:8px; border-radius:50%; flex-shrink:0; background:' + dotColor + ';"></span>' +
-                '<span class="badge ' + badgeClass + '" style="font-size:9px; padding:1px 5px; flex-shrink:0;">' + shortType + '</span>' +
-                '<span style="flex:1; min-width:0; overflow:hidden; margin-left:6px; color:var(--bs-body-color);">' +
-                '<span style="display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">' + escapeHtml(desc) + '</span>' +
-                '<span style="display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:10px; color:var(--bs-secondary-color);">' + (classificationName ? escapeHtml(classificationName) : 'No classification') + '</span>' +
+                '<span class="po-line-status-dot ua-style-width-8px-height-8px-border-radius-50-flex-3dd86bb"></span>' +
+                '<span class="badge ' + badgeClass + ' ua-style-font-size-9px-padding-1px5px-flex-shrink-0-112c54b">' + shortType + '</span>' +
+                '<span class="ua-style-flex-1-min-width-0-overflow-hidden-margin--114149d">' +
+                '<span class="ua-style-display-block-overflow-hidden-white-space--b9aae67">' + escapeHtml(desc) + '</span>' +
+                '<span class="ua-style-display-block-overflow-hidden-white-space--1455573">' + (classificationName ? escapeHtml(classificationName) : 'No classification') + '</span>' +
                 '</span>' +
-                '<span style="font-size:11px; color:var(--bs-body-color); opacity:0.65; flex-shrink:0; margin-left:8px;">' + amt + '</span>';
+                '<span class="ua-style-font-size-11px-color-var-bs-body-color-opa-fccb2fc">' + amt + '</span>';
 
             (function(index){ row.addEventListener('click', function(){ loadLineEditor(index); }); })(i);
             Array.from(row.querySelectorAll('.po-line-move-btn')).forEach(function(btn) {

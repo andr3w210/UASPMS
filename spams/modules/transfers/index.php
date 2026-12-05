@@ -1752,7 +1752,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <table class="table table-sm align-middle">
                                     <thead>
                                         <tr>
-                                            <th style="width:1%;"><input type="checkbox" class="form-check-input" id="bulkSelectAllTable" <?php echo $bulkPreviewAssets ? 'checked' : ''; ?>></th>
+                                            <th class="ua-style-width-1-ea4ad5e"><input type="checkbox" class="form-check-input" id="bulkSelectAllTable" <?php echo $bulkPreviewAssets ? 'checked' : ''; ?>></th>
                                             <th>Property No.</th>
                                             <th>Asset</th>
                                             <th>Current Accountability</th>
@@ -1954,7 +1954,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <table class="table table-sm align-middle">
                                     <thead>
                                         <tr>
-                                            <th style="width:1%;"><input type="checkbox" class="form-check-input" id="searchSelectAllTable" <?php echo $searchPreviewAssets ? 'checked' : ''; ?>></th>
+                                            <th class="ua-style-width-1-ea4ad5e"><input type="checkbox" class="form-check-input" id="searchSelectAllTable" <?php echo $searchPreviewAssets ? 'checked' : ''; ?>></th>
                                             <th>Property No.</th>
                                             <th>Asset</th>
                                             <th>Current Accountability</th>
@@ -2018,11 +2018,11 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <table class="table table-sm align-middle">
                                 <thead>
                                     <tr>
-                                        <th style="width:16%;">Property No.</th>
+                                        <th class="ua-style-width-16-745ab36">Property No.</th>
                                         <th>Asset</th>
-                                        <th style="width:34%;">Current Accountability</th>
-                                        <th style="width:15%;">Source</th>
-                                        <th class="text-end" style="width:10%;">Action</th>
+                                        <th class="ua-style-width-34-25e0563">Current Accountability</th>
+                                        <th class="ua-style-width-15-0d8e8d7">Source</th>
+                                        <th class="text-end ua-style-width-10-3b30d03">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="searchSelectionListBody">

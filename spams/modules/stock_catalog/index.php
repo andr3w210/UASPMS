@@ -499,7 +499,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     </div>
                 </form>
 
-                <div class="flex-grow-1" style="max-height: 70vh; overflow-y: auto;">
+                <div class="flex-grow-1 ua-style-max-height-70vh-overflow-y-auto-10d6ce2">
                     <?php if ($items): ?>
                         <div class="list-group list-group-flush">
                             <?php foreach ($items as $item): ?>
@@ -507,7 +507,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <div class="d-flex justify-content-between align-items-start gap-2">
                                         <div class="flex-grow-1">
                                             <div class="mb-1">
-                                                <span class="badge text-bg-secondary" style="font-family: monospace;"><?php echo h($item['stock_no']); ?></span>
+                                                <span class="badge text-bg-secondary ua-style-font-family-monospace-8ff9961"><?php echo h($item['stock_no']); ?></span>
                                                 <span class="badge <?php echo ($item['item_type'] ?? '') === 'equipment' ? 'text-bg-warning' : (($item['item_type'] ?? '') === 'semi_expendable' ? 'text-bg-primary' : 'text-bg-success'); ?>">
                                                     <?php echo h(ucwords(str_replace('_', ' ', (string) $item['item_type']))); ?>
                                                 </span>
@@ -645,7 +645,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
                         <div>
                             <div class="mb-2">
-                                <span class="badge text-bg-secondary" style="font-family: monospace;"><?php echo h($selectedItem['stock_no']); ?></span>
+                                <span class="badge text-bg-secondary ua-style-font-family-monospace-8ff9961"><?php echo h($selectedItem['stock_no']); ?></span>
                                 <span class="badge <?php echo ($selectedItem['item_type'] ?? '') === 'equipment' ? 'text-bg-warning' : (($selectedItem['item_type'] ?? '') === 'semi_expendable' ? 'text-bg-primary' : 'text-bg-success'); ?>">
                                     <?php echo h(ucwords(str_replace('_', ' ', (string) $selectedItem['item_type']))); ?>
                                 </span>

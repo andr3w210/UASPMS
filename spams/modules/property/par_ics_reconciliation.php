@@ -210,7 +210,7 @@ require_once __DIR__ . '/../../includes/header.php'; require_once __DIR__ . '/..
  <?php endif; ?>
 </section>
 <?php if (!$reconciliation): ?>
-<div class="position-fixed bottom-0 end-0 p-4 d-flex flex-column gap-2" style="z-index: 1040;">
+<div class="position-fixed bottom-0 end-0 p-4 d-flex flex-column gap-2 ua-style-z-index-1040-3e69a79">
     <button type="button" class="btn btn-primary rounded-pill shadow" data-bs-toggle="modal" data-bs-target="#quickAddEmployee"><i class="bi bi-person-plus me-1"></i>Add Employee</button>
     <button type="button" class="btn btn-outline-primary bg-white rounded-pill shadow" data-bs-toggle="modal" data-bs-target="#quickAddOffice"><i class="bi bi-building-add me-1"></i>Add Office</button>
     <button type="button" class="btn btn-outline-primary bg-white rounded-pill shadow" data-bs-toggle="modal" data-bs-target="#quickAddResponsibility"><i class="bi bi-plus-circle me-1"></i>Add Responsibility Code</button>

@@ -1637,7 +1637,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <table class="table align-middle">
                             <thead>
                                 <tr>
-                                    <th style="width:1%;"><input type="checkbox" class="form-check-input" id="postedReturnsSelectAllTable"></th>
+                                    <th class="ua-style-width-1-ea4ad5e"><input type="checkbox" class="form-check-input" id="postedReturnsSelectAllTable"></th>
                                     <th>Reference</th>
                                     <th>Date</th>
                                     <th>Asset</th>

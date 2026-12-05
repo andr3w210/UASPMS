@@ -64,6 +64,7 @@ $bodyClass = trim(implode(' ', array_filter($bodyClasses)));
     <link href="<?php echo base_url('assets/css/tokens.css?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/css/tokens.css'))); ?>" rel="stylesheet">
     <link href="<?php echo base_url('assets/css/app.css?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/css/app.css'))); ?>" rel="stylesheet">
     <link href="<?php echo base_url('assets/css/ua-theme.css?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/css/ua-theme.css'))); ?>" rel="stylesheet">
+    <link href="<?php echo base_url('assets/css/ui-patterns.css?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/css/ui-patterns.css'))); ?>" rel="stylesheet">
 </head>
 <body class="<?php echo h($bodyClass); ?> app-shell antialiased">
 <script>

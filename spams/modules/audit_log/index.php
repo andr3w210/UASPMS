@@ -664,12 +664,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <table class="table align-middle">
                         <thead>
                             <tr>
-                                <th style="min-width: 180px;" data-sort="when">When <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th style="min-width: 160px;" data-sort="user">User <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th style="min-width: 140px;" data-sort="module">Module <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th style="min-width: 120px;" data-sort="action">Action <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th style="min-width: 180px;" data-sort="record">Record <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th style="min-width: 320px;">Details</th>
+                                <th data-sort="when" class="ua-style-min-width-180px-a3a2743">When <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th data-sort="user" class="ua-style-min-width-160px-1cf2946">User <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th data-sort="module" class="ua-style-min-width-140px-1f11889">Module <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th data-sort="action" class="ua-style-min-width-120px-c7f080a">Action <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th data-sort="record" class="ua-style-min-width-180px-a3a2743">Record <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th class="ua-style-min-width-320px-69a267d">Details</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -723,7 +723,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <div class="text-muted small mb-2">Route: <?php echo h($routePath); ?></div>
                                             <?php endif; ?>
                                             <details>
-                                                <summary class="small fw-semibold" style="cursor:pointer;">
+                                                <summary class="small fw-semibold ua-style-cursor-pointer-63d058f">
                                                     <?php if ($changes): ?>
                                                         View details (<?php echo count($changes); ?> field change<?php echo count($changes) === 1 ? '' : 's'; ?>)
                                                     <?php elseif ($oldPayload !== '' || $newPayload !== ''): ?>
@@ -770,13 +770,13 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                             <?php if ($oldPayload !== ''): ?>
                                                                 <div class="col-lg-6">
                                                                     <div class="fw-semibold small mb-1">Before Payload</div>
-                                                                    <pre class="small bg-white border rounded-2 p-2 mb-0" style="white-space:pre-wrap; word-break:break-word;"><?php echo h($oldPayload); ?></pre>
+                                                                    <pre class="small bg-white border rounded-2 p-2 mb-0 ua-style-white-space-pre-wrap-word-break-break-word-fdd8fda"><?php echo h($oldPayload); ?></pre>
                                                                 </div>
                                                             <?php endif; ?>
                                                             <?php if ($newPayload !== ''): ?>
                                                                 <div class="col-lg-6">
                                                                     <div class="fw-semibold small mb-1">After Payload</div>
-                                                                    <pre class="small bg-white border rounded-2 p-2 mb-0" style="white-space:pre-wrap; word-break:break-word;"><?php echo h($newPayload); ?></pre>
+                                                                    <pre class="small bg-white border rounded-2 p-2 mb-0 ua-style-white-space-pre-wrap-word-break-break-word-fdd8fda"><?php echo h($newPayload); ?></pre>
                                                                 </div>
                                                             <?php endif; ?>
                                                         </div>

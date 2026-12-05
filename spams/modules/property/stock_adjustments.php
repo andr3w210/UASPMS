@@ -501,7 +501,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <table class="table align-middle">
                                 <thead>
                                     <tr>
-                                        <th style="width: 40px;"></th>
+                                        <th class="ua-style-width-40px-907a32b"></th>
                                         <th>Supply Item</th>
                                         <th>Reference</th>
                                         <th class="text-end">System Qty</th>
@@ -591,7 +591,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                                                 <input type="hidden" name="action" value="cancel_adjustment">
                                                 <input type="hidden" name="adjustment_id" value="<?php echo (int) $adjustment['id']; ?>">
-                                                <input type="text" name="cancel_reason" class="form-control form-control-sm" placeholder="Cancellation reason" required style="max-width: 220px;">
+                                                <input type="text" name="cancel_reason" class="form-control form-control-sm ua-style-max-width-220px-e73ebf4" placeholder="Cancellation reason" required>
                                                 <button class="btn btn-sm btn-outline-danger">Cancel</button>
                                             </form>
                                         </div>

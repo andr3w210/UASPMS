@@ -638,13 +638,13 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <table class="table align-middle">
                         <thead>
                             <tr>
-                                <th style="min-width: 280px;">Supply Item</th>
-                                <th style="min-width: 160px;">Reference</th>
-                                <th style="min-width: 120px;">System Qty</th>
-                                <th style="min-width: 120px;">Counted Qty</th>
-                                <th style="min-width: 120px;">Variance</th>
-                                <th style="min-width: 140px;">Status</th>
-                                <th style="min-width: 280px;">Update</th>
+                                <th class="ua-style-min-width-280px-c71f9e7">Supply Item</th>
+                                <th class="ua-style-min-width-160px-1cf2946">Reference</th>
+                                <th class="ua-style-min-width-120px-c7f080a">System Qty</th>
+                                <th class="ua-style-min-width-120px-c7f080a">Counted Qty</th>
+                                <th class="ua-style-min-width-120px-c7f080a">Variance</th>
+                                <th class="ua-style-min-width-140px-1f11889">Status</th>
+                                <th class="ua-style-min-width-280px-c71f9e7">Update</th>
                             </tr>
                         </thead>
                         <tbody>

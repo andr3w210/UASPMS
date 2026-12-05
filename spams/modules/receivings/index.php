@@ -89,6 +89,7 @@ function preview_ris_number(mysqli $db, string $referenceDate): string
 
 $db = db();
 $page_title = 'Receiving';
+$pageTitle = $page_title;
 $flash = get_flash();
 $errors = [];
 $receivings = [];
@@ -1448,10 +1449,6 @@ require_once __DIR__ . '/../../includes/topbar.php';
     }
 }
 </style>
-<?php render_page_header($page_title, [
-    ['label' => 'Home', 'href' => base_url('index.php')],
-    ['label' => $page_title],
-]); ?>
 <section class="row g-4 page-section">
     <div class="col-12">
         <div class="card">
@@ -1499,7 +1496,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                         </button>
                                                     </div>
 
-                                                    <div id="poListScroll" style="max-height:400px; overflow-y:auto; display:flex; flex-direction:column; gap:2px;">
+                                                    <div id="poListScroll" class="ua-style-max-height-400px-overflow-y-auto-display-f-a16cfa8">
                                                         <?php foreach ($purchaseOrders as $po): 
                                                             $pct = $po['pct'] ?? 0;
                                                             $isPartial = $po['status'] === 'partial';
@@ -1523,20 +1520,20 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                                 style="padding:8px 10px; border-radius:6px; cursor:pointer; border:0.5px solid transparent; margin-bottom:2px;">
                                                                 <div class="d-flex align-items-center gap-2 mb-1">
                                                                     <span class="badge <?= $badgeClass ?>" style="font-size:9px;"><?= $badgeLabel ?></span>
-                                                                    <span class="fw-semibold" style="font-size:12px; flex:1;"><?= h($po['po_number']) ?></span>
-                                                                    <span style="font-size:11px; color:var(--bs-secondary-color);"><?= $pct ?>%</span>
+                                                                    <span class="fw-semibold ua-style-font-size-12px-flex-1-ca0f332"><?= h($po['po_number']) ?></span>
+                                                                    <span class="ua-style-font-size-11px-color-var-bs-secondary-colo-48569bb"><?= $pct ?>%</span>
                                                                 </div>
-                                                                <div style="font-size:11px; color:var(--bs-secondary-color); overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">
+                                                                <div class="ua-style-font-size-11px-color-var-bs-secondary-colo-dfb75c7">
                                                                     <?= h($po['supplier_name']) ?> · <?= h($po['fund_code']) ?> · <?= date('M d', strtotime($po['po_date'])) ?>
                                                                 </div>
-                                                                <div style="height:3px; background:var(--bs-border-color); border-radius:2px; margin-top:4px;">
+                                                                <div class="ua-style-height-3px-background-var-bs-border-color--6015eed">
                                                                     <div style="height:3px; border-radius:2px; background:<?= $barColor ?>; width:<?= $pct ?>%;"></div>
                                                                 </div>
                                                             </div>
                                                         <?php endforeach; ?>
 
                                                         <?php if (empty($purchaseOrders)): ?>
-                                                            <div class="text-center text-muted py-4" style="font-size:12px;">All purchase orders have been fully received.</div>
+                                                            <div class="text-center text-muted py-4 ua-style-font-size-12px-e71ae94">All purchase orders have been fully received.</div>
                                                         <?php endif; ?>
                                                     </div>
 
@@ -1552,35 +1549,35 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                     <!-- Empty state -->
                                                     <div id="poDetailEmpty" class="text-center text-muted py-5">
                                                         <div class="mb-1">Select a purchase order from the list</div>
-                                                        <div style="font-size:12px;">Click any PO on the left to preview its items</div>
+                                                        <div class="ua-style-font-size-12px-e71ae94">Click any PO on the left to preview its items</div>
                                                     </div>
 
                                                     <!-- Detail content (hidden until PO selected) -->
                                                     <div id="poDetailContent" style="display:none;">
 
                                                         <!-- PO summary -->
-                                                        <div class="row g-2 mb-3 p-2 rounded-3" style="background:var(--bs-secondary-bg); font-size:12px;">
-                                                            <div class="col-6 col-md-3"><div class="text-muted" style="font-size:10px;">PO Number</div><div class="fw-semibold" id="detailPoNumber"></div></div>
-                                                            <div class="col-6 col-md-3"><div class="text-muted" style="font-size:10px;">PO Date</div><div class="fw-semibold" id="detailPoDate"></div></div>
-                                                            <div class="col-6 col-md-3"><div class="text-muted" style="font-size:10px;">Supplier</div><div class="fw-semibold" id="detailSupplier"></div></div>
-                                                            <div class="col-6 col-md-3"><div class="text-muted" style="font-size:10px;">Fund</div><div class="fw-semibold" id="detailFund"></div></div>
-                                                            <div class="col-6 col-md-3"><div class="text-muted" style="font-size:10px;">Mode</div><div class="fw-semibold" id="detailMode"></div></div>
-                                                            <div class="col-6 col-md-3"><div class="text-muted" style="font-size:10px;">Progress</div><div class="fw-semibold" id="detailProgress"></div></div>
+                                                        <div class="row g-2 mb-3 p-2 rounded-3 ua-style-background-var-bs-secondary-bg-font-size-1-62abfc2">
+                                                            <div class="col-6 col-md-3"><div class="text-muted ua-style-font-size-10px-0c8a27e">PO Number</div><div class="fw-semibold" id="detailPoNumber"></div></div>
+                                                            <div class="col-6 col-md-3"><div class="text-muted ua-style-font-size-10px-0c8a27e">PO Date</div><div class="fw-semibold" id="detailPoDate"></div></div>
+                                                            <div class="col-6 col-md-3"><div class="text-muted ua-style-font-size-10px-0c8a27e">Supplier</div><div class="fw-semibold" id="detailSupplier"></div></div>
+                                                            <div class="col-6 col-md-3"><div class="text-muted ua-style-font-size-10px-0c8a27e">Fund</div><div class="fw-semibold" id="detailFund"></div></div>
+                                                            <div class="col-6 col-md-3"><div class="text-muted ua-style-font-size-10px-0c8a27e">Mode</div><div class="fw-semibold" id="detailMode"></div></div>
+                                                            <div class="col-6 col-md-3"><div class="text-muted ua-style-font-size-10px-0c8a27e">Progress</div><div class="fw-semibold" id="detailProgress"></div></div>
                                                         </div>
 
                                                         <!-- Items preview table -->
-                                                        <div style="font-size:11px; font-weight:500; color:var(--bs-secondary-color); text-transform:uppercase; letter-spacing:.3px; margin-bottom:6px;">Line items</div>
-                                                        <div class="table-responsive mobile-table-frame" style="max-height:240px;overflow-y:auto;">
-                                                            <table class="table table-sm" style="font-size:12px;" data-no-table-search>
+                                                        <div class="ua-style-font-size-11px-font-weight-500-color-var-b-7609e06">Line items</div>
+                                                        <div class="table-responsive mobile-table-frame ua-style-max-height-240px-overflow-y-auto-cd070d3">
+                                                            <table class="table table-sm ua-style-font-size-12px-e71ae94" data-no-table-search>
                                                                 <thead>
                                                                     <tr>
-                                                                        <th scope="col" style="width:40px">Line</th>
+                                                                        <th scope="col" class="ua-style-width-40px-d6db40e">Line</th>
                                                                         <th scope="col">Description</th>
-                                                                        <th scope="col" style="width:70px">Type</th>
-                                                                        <th scope="col" class="text-end" style="width:75px">Ordered</th>
-                                                                        <th scope="col" class="text-end" style="width:75px">Received</th>
-                                                                        <th scope="col" class="text-end" style="width:75px">Remaining</th>
-                                                                        <th scope="col" style="width:70px">Status</th>
+                                                                        <th scope="col" class="ua-style-width-70px-ec6626e">Type</th>
+                                                                        <th scope="col" class="text-end ua-style-width-75px-ab8a602">Ordered</th>
+                                                                        <th scope="col" class="text-end ua-style-width-75px-ab8a602">Received</th>
+                                                                        <th scope="col" class="text-end ua-style-width-75px-ab8a602">Remaining</th>
+                                                                        <th scope="col" class="ua-style-width-70px-ec6626e">Status</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody id="detailItemsBody"></tbody>
@@ -1765,18 +1762,18 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <table class="table table-sm align-middle receiving-items-table" data-no-table-search>
                                 <thead>
                                     <tr>
-                                        <th scope="col" style="width: 48px;">Line</th>
-                                        <th scope="col" style="min-width: 280px;">Item</th>
-                                        <th scope="col" style="width: 110px;">Type</th>
-                                        <th scope="col" class="text-end" style="width: 90px;">Ordered</th>
-                                        <th scope="col" class="text-end" style="width: 90px;">Received</th>
-                                        <th scope="col" class="text-end" style="width: 90px;">Remaining</th>
-                                        <th scope="col" style="width: 120px;">Delivered</th>
-                                        <th scope="col" style="width: 120px;"><div class="receiving-accepted-heading"><span>Accepted</span><span class="small text-danger">Verify physically</span></div></th>
-                                        <th scope="col" style="width: 120px;">Rejected</th>
-                                        <th scope="col" style="min-width: 140px;">Condition</th>
-                                        <th scope="col" style="min-width: 180px;">Remarks</th>
-                                        <th scope="col" style="width: 110px;">Details</th>
+                                        <th scope="col" class="ua-style-width-48px-d5503de">Line</th>
+                                        <th scope="col" class="ua-style-min-width-280px-c71f9e7">Item</th>
+                                        <th scope="col" class="ua-style-width-110px-80ffd29">Type</th>
+                                        <th scope="col" class="text-end ua-style-width-90px-9bec53c">Ordered</th>
+                                        <th scope="col" class="text-end ua-style-width-90px-9bec53c">Received</th>
+                                        <th scope="col" class="text-end ua-style-width-90px-9bec53c">Remaining</th>
+                                        <th scope="col" class="ua-style-width-120px-9fe45cd">Delivered</th>
+                                        <th scope="col" class="ua-style-width-120px-9fe45cd"><div class="receiving-accepted-heading"><span>Accepted</span><span class="small text-danger">Verify physically</span></div></th>
+                                        <th scope="col" class="ua-style-width-120px-9fe45cd">Rejected</th>
+                                        <th scope="col" class="ua-style-min-width-140px-1f11889">Condition</th>
+                                        <th scope="col" class="ua-style-min-width-180px-a3a2743">Remarks</th>
+                                        <th scope="col" class="ua-style-width-110px-80ffd29">Details</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1796,7 +1793,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <td>
                                                 <?php if (!empty($item['catalog_stock_no'])): ?>
                                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                                        <span class="badge text-bg-secondary" style="font-size:10px;font-family:monospace;">
+                                                        <span class="badge text-bg-secondary ua-style-font-size-10px-font-family-monospace-0966ddf">
                                                             <?php echo h($item['catalog_stock_no']); ?>
                                                         </span>
                                                         <span class="fw-semibold">

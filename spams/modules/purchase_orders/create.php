@@ -51,21 +51,6 @@ function add_form_error(array &$errors, array &$fieldErrors, array &$summaryErro
     $summaryErrors[] = $message;
 }
 
-function render_field_errors(array $fieldErrors, string $field): string
-{
-    if (empty($fieldErrors[$field])) {
-        return '';
-    }
-
-    $messages = array_values($fieldErrors[$field]);
-    $output = '';
-    foreach ($messages as $message) {
-        $output .= '<div class="invalid-feedback d-block">' . h($message) . '</div>';
-    }
-
-    return $output;
-}
-
 if ($db) {
     // load picklists
     $supplierResult = $db->query("SELECT id, supplier_name, supplier_code, address FROM suppliers WHERE is_active = 1 ORDER BY supplier_name ASC");
@@ -569,20 +554,20 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                                     <div id="purchaseOrderFormSummary" class="alert alert-danger d-none mb-3" role="alert" aria-live="polite"></div>
 
-                                        <div class="card mb-4 workspace-form-section" style="border-color: var(--bs-primary-border-subtle);">
+                                        <div class="card mb-4 workspace-form-section ua-style-border-color-var-bs-primary-border-subtle-2f5ae1d">
                                             <div class="card-body p-3">
                                                 <div class="workspace-header">
-                                                    <div style="flex:1; min-width:200px;">
-                                                        <div class="fw-semibold mb-1" style="font-size:13px;">Scan Hard Copy PO</div>
-                                                        <div class="text-muted" style="font-size:12px; line-height:1.5;">Upload a clear photo of your physical PO. The system will read it and fill in the form automatically. Always review before saving.</div>
+                                                    <div class="ua-style-flex-1-min-width-200px-fa67ab6">
+                                                        <div class="fw-semibold mb-1 ua-style-font-size-13px-9e6595f">Scan Hard Copy PO</div>
+                                                        <div class="text-muted ua-style-font-size-12px-line-height-1-5-aeb07de">Upload a clear photo of your physical PO. The system will read it and fill in the form automatically. Always review before saving.</div>
                                                     </div>
-                                                    <div class="workspace-actions" style="flex-shrink:0;">
-                                                        <input type="file" id="poScanFile" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm" style="max-width:220px; font-size:12px;">
+                                                    <div class="workspace-actions ua-style-flex-shrink-0-f38a951">
+                                                        <input type="file" id="poScanFile" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm ua-style-max-width-220px-font-size-12px-e53a84f">
                                                         <button type="button" id="poScanBtn" class="btn btn-outline-primary btn-sm">Read PO</button>
                                                     </div>
                                                 </div>
                                                 <div id="poScanStatus" style="display:none; margin-top:10px; font-size:12px; padding:8px 12px; border-radius:6px;"></div>
-                                                <div class="text-muted mt-2" style="font-size:11px; line-height:1.6;">Tips for best results: take the photo in good lighting, keep the PO flat with no folds, make sure all text is readable, and avoid glare or shadows.</div>
+                                                <div class="text-muted mt-2 ua-style-font-size-11px-line-height-1-6-a714baa">Tips for best results: take the photo in good lighting, keep the PO flat with no folds, make sure all text is readable, and avoid glare or shadows.</div>
                                             </div>
                                         </div>
 
@@ -675,12 +660,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <div class="row g-3 mb-4" id="poSplitPanel">
                         <div class="col-lg-4">
                             <div class="card h-100">
-                                <div class="card-body p-3 d-flex flex-column" style="gap:10px;">
+                                <div class="card-body p-3 d-flex flex-column ua-style-gap-10px-d13487e">
                                     <div class="workspace-actions workspace-toolbar-cluster">
-                                        <div class="input-group input-group-sm" style="max-width:160px;">
+                                        <div class="input-group input-group-sm ua-style-max-width-160px-f836a58">
                                             <input type="text" class="form-control form-control-sm" id="lineSearchInput" placeholder="Search lines...">
                                         </div>
-                                        <div class="input-group input-group-sm" style="max-width:140px;">
+                                        <div class="input-group input-group-sm ua-style-max-width-140px-68c83ff">
                                             <input type="number" class="form-control form-control-sm" id="jumpLineInput" min="1" placeholder="Line #">
                                             <button class="btn btn-outline-secondary" type="button" id="jumpLineBtn">Go</button>
                                         </div>
@@ -692,9 +677,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         <button class="btn btn-sm btn-outline-secondary po-filter-btn" data-filter="empty" type="button">Incomplete</button>
                                     </div>
 
-                                    <div id="poLineListScroll" style="flex:1; overflow-y:auto; max-height:380px; display:flex; flex-direction:column; gap:2px;"></div>
+                                    <div id="poLineListScroll" class="ua-style-flex-1-overflow-y-auto-max-height-380px-di-3b30f20"></div>
 
-                                    <div style="border-top:0.5px solid var(--bs-border-color); padding-top:8px; font-size:12px;">
+                                    <div class="ua-style-border-top-0-5pxsolidvar-bs-border-color-p-cce72bd">
                                         <div class="d-flex justify-content-between mb-1">
                                             <span class="text-muted">Completed</span>
                                             <span id="lineCompletedCount" class="text-success fw-semibold">0 / 0</span>
@@ -727,7 +712,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             </div>
                                         </div>
 
-                                        <div class="alert alert-light border py-2 px-3 mb-3 workspace-inline-help" id="editorWorkflowHelp" style="font-size:12px;"></div>
+                                        <div class="alert alert-light border py-2 px-3 mb-3 workspace-inline-help ua-style-font-size-12px-e71ae94" id="editorWorkflowHelp"></div>
 
                                         <?php $lineFieldErrors = array_filter($fieldErrors, function ($field) { return strpos($field, 'items[') === 0; }, ARRAY_FILTER_USE_KEY); ?>
                                         <?php if (!empty($lineFieldErrors)): ?>
@@ -742,7 +727,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         <?php endif; ?>
 
                                         <div class="mb-3" id="editorCatalogSection">
-                                            <label class="form-label" style="font-size:12px;">
+                                            <label class="form-label ua-style-font-size-12px-e71ae94">
                                                 Select from Stock Catalog
                                                 <span class="text-muted fw-normal" id="editorCatalogMeta">required for supplies</span>
                                             </label>
@@ -753,7 +738,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 Catalog defaults loaded. You can still refine the PO description below if needed.
                                             </div>
                                             <div class="mt-2 workspace-actions workspace-toolbar-cluster">
-                                                <button type="button" class="btn btn-outline-secondary btn-sm" id="openCatalogQuickAdd" style="font-size:12px;">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm ua-style-font-size-12px-e71ae94" id="openCatalogQuickAdd">
                                                     Add to Catalog
                                                 </button>
                                                 <a href="<?php echo base_url('modules/stock_catalog/index.php?mode=create'); ?>" target="_blank" rel="noopener" class="btn btn-outline-light border btn-sm" style="font-size:12px;">
@@ -763,17 +748,17 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size:11px;">Account Code <span class="text-danger">*</span></label>
-                                            <select class="form-select form-select-sm" id="editorAccountCode" name="_editor_account_code" style="font-size:13px;"></select>
+                                            <label class="form-label ua-style-font-size-11px-e48b058">Account Code <span class="text-danger">*</span></label>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorAccountCode" name="_editor_account_code"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorAccountCodeText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-1" id="editorAccountCodeAddBtn">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="openAccountCodeQuickAdd" style="font-size:11px;">Add Account Code</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary ua-style-font-size-11px-e48b058" id="openAccountCodeQuickAdd">Add Account Code</button>
                                             </div>
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size:11px;">Item Classification <span class="text-muted" style="font-size:10px;">(optional)</span></label>
-                                            <select class="form-select form-select-sm" id="editorClassification" name="_editor_classification" style="font-size:13px;"></select>
+                                            <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-muted ua-style-font-size-10px-0c8a27e">(optional)</span></label>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification" name="_editor_classification"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorClassificationText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-2">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="openClassificationQuickAdd">Add Classification</button>
@@ -781,38 +766,38 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label" style="font-size:11px;" id="editorDescriptionLabel">Description <span class="text-danger">*</span></label>
-                                            <textarea class="form-control form-control-sm" id="editorDescription" rows="5" placeholder="Item description from hard copy PO" style="font-size:13px; border-left:3px solid var(--bs-primary-border-subtle); border-radius:0 4px 4px 0;"></textarea>
+                                            <label class="form-label ua-style-font-size-11px-e48b058" id="editorDescriptionLabel">Description <span class="text-danger">*</span></label>
+                                            <textarea class="form-control form-control-sm ua-style-font-size-13px-border-left-3pxsolidvar-bs--6be8582" id="editorDescription" rows="5" placeholder="Item description from hard copy PO"></textarea>
                                             <div class="small text-muted mt-1" id="editorDescriptionHint">Paste the PO description exactly as written on the hard copy when needed.</div>
                                         </div>
 
                                         <div class="row g-2 mb-2">
                                             <div class="col-3">
-                                                <label class="form-label" style="font-size:11px;">Quantity <span class="text-danger">*</span></label>
-                                                <input type="number" class="form-control form-control-sm text-center" id="editorQty" min="0.01" step="0.01" value="1" style="font-size:13px;">
+                                                <label class="form-label ua-style-font-size-11px-e48b058">Quantity <span class="text-danger">*</span></label>
+                                                <input type="number" class="form-control form-control-sm text-center ua-style-font-size-13px-9e6595f" id="editorQty" min="0.01" step="0.01" value="1">
                                             </div>
                                             <div class="col-5">
-                                                <label class="form-label" style="font-size:11px;">Unit</label>
-                                                <select class="form-select form-select-sm" id="editorUom" style="font-size:13px;"></select>
+                                                <label class="form-label ua-style-font-size-11px-e48b058">Unit</label>
+                                                <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorUom"></select>
                                                 <input type="text" class="form-control form-control-sm bg-light" id="editorUomText" style="font-size:13px; display:none;" readonly>
                                                 <div class="mt-1" id="editorUomAddBtn">
-                                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="openUomQuickAdd" style="font-size:11px;">Add Unit</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary ua-style-font-size-11px-e48b058" id="openUomQuickAdd">Add Unit</button>
                                                 </div>
                                             </div>
                                             <div class="col-4">
-                                                <label class="form-label" style="font-size:11px;">Unit Cost</label>
-                                                <input type="number" class="form-control form-control-sm text-end" id="editorUnitCost" min="0" step="0.01" value="0.00" style="font-size:13px;">
+                                                <label class="form-label ua-style-font-size-11px-e48b058">Unit Cost</label>
+                                                <input type="number" class="form-control form-control-sm text-end ua-style-font-size-13px-9e6595f" id="editorUnitCost" min="0" step="0.01" value="0.00">
                                             </div>
                                         </div>
 
                                         <div class="d-flex justify-content-end align-items-baseline gap-2 mb-3">
                                             <span class="text-muted small">Amount:</span>
-                                            <span id="editorAmount" class="fw-semibold" style="font-size:16px;">0.00</span>
+                                            <span id="editorAmount" class="fw-semibold ua-style-font-size-16px-6c28d08">0.00</span>
                                         </div>
 
-                                        <div style="border-top:0.5px solid var(--bs-border-color); padding-top:10px;">
-                                            <div class="progress mb-2" style="height:4px;">
-                                                <div class="progress-bar" id="editorProgress" style="width:0%; transition:width .3s;"></div>
+                                        <div class="ua-style-border-top-0-5pxsolidvar-bs-border-color-p-e8b7107">
+                                            <div class="progress mb-2 ua-style-height-4px-2454dd3">
+                                                <div class="progress-bar ua-style-width-0-transition-width-3s-936be17" id="editorProgress"></div>
                                             </div>
                                             <div class="workspace-actions workspace-toolbar-cluster align-items-center">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="editorPrev">â† Prev</button>
@@ -839,7 +824,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <span class="fw-semibold">Total: <span id="poGrandTotal">0.00</span></span>
                                 <span class="small text-muted">Delta: <span id="poTotalDelta">—</span></span>
                                 <input type="hidden" id="is_partial_entry" name="is_partial_entry" value="<?php echo !empty($form['is_partial_entry']) ? '1' : '0'; ?>">
-                                <select class="form-select form-select-sm" id="po_entry_status" name="po_entry_status" data-no-select2 style="width:auto;">
+                                <select class="form-select form-select-sm ua-style-width-auto-2f8e8ab" id="po_entry_status" name="po_entry_status" data-no-select2>
                                     <option value="full" <?php echo ($form['po_entry_status'] ?? 'full') === 'full' ? 'selected' : ''; ?>>Full PO</option>
                                     <option value="partial" <?php echo ($form['po_entry_status'] ?? '') === 'partial' ? 'selected' : ''; ?>>Partial Entry</option>
                                     <option value="property_items_complete" <?php echo ($form['po_entry_status'] ?? '') === 'property_items_complete' ? 'selected' : ''; ?>>Property Items Complete</option>
@@ -1362,18 +1347,18 @@ document.addEventListener('DOMContentLoaded', function () {
             var shortType = typeShortLabel(ln.item_type); var desc = (ln.item_description || 'New item'); var classificationName = classificationNameById(ln.classification_id || ''); var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '-';
             var row = document.createElement('div'); row.className = 'po-line-list-item'; row.setAttribute('data-index', i);
             row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; border:0.5px solid transparent;';
-            row.innerHTML = '<span style="width:20px; text-align:center; color:var(--bs-body-color); opacity:0.5; font-size:11px;">' + (i+1) + '</span>' +
-                '<span style="display:flex; flex-direction:column; gap:1px; flex-shrink:0;">' +
-                '<button type="button" class="btn btn-light btn-sm po-line-move-btn" data-direction="-1" title="Move line up" aria-label="Move line ' + (i + 1) + ' up" style="width:20px; height:16px; line-height:1; padding:0; font-size:10px;" ' + (i === 0 ? 'disabled' : '') + '>&#8593;</button>' +
-                '<button type="button" class="btn btn-light btn-sm po-line-move-btn" data-direction="1" title="Move line down" aria-label="Move line ' + (i + 1) + ' down" style="width:20px; height:16px; line-height:1; padding:0; font-size:10px;" ' + (i === poLines.length - 1 ? 'disabled' : '') + '>&#8595;</button>' +
+            row.innerHTML = '<span class="ua-style-width-20px-text-align-center-color-var-bs--2edecac">' + (i+1) + '</span>' +
+                '<span class="ua-style-display-flex-flex-direction-column-gap-1px-fdb7eeb">' +
+                '<button type="button" class="btn btn-light btn-sm po-line-move-btn ua-style-width-20px-height-16px-line-height-1-paddi-8c56dcd" data-direction="-1" title="Move line up" aria-label="Move line ' + (i + 1) + ' up" ' + (i === 0 ? 'disabled' : '') + '>&#8593;</button>' +
+                '<button type="button" class="btn btn-light btn-sm po-line-move-btn ua-style-width-20px-height-16px-line-height-1-paddi-8c56dcd" data-direction="1" title="Move line down" aria-label="Move line ' + (i + 1) + ' down" ' + (i === poLines.length - 1 ? 'disabled' : '') + '>&#8595;</button>' +
                 '</span>' +
-                '<span class="po-line-status-dot" style="width:8px; height:8px; border-radius:50%; flex-shrink:0; background:' + dotColor + ';"></span>' +
-                '<span class="badge ' + badgeClass + '" style="font-size:9px; padding:1px 5px; flex-shrink:0;">' + shortType + '</span>' +
-                '<span style="flex:1; min-width:0; overflow:hidden; margin-left:6px; color:var(--bs-body-color);">' +
-                '<span style="display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;">' + escapeHtml(desc) + '</span>' +
-                '<span style="display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:10px; color:var(--bs-secondary-color);">' + (classificationName ? escapeHtml(classificationName) : 'No classification') + '</span>' +
+                '<span class="po-line-status-dot ua-style-width-8px-height-8px-border-radius-50-flex-3dd86bb"></span>' +
+                '<span class="badge ' + badgeClass + ' ua-style-font-size-9px-padding-1px5px-flex-shrink-0-112c54b">' + shortType + '</span>' +
+                '<span class="ua-style-flex-1-min-width-0-overflow-hidden-margin--114149d">' +
+                '<span class="ua-style-display-block-overflow-hidden-white-space--b9aae67">' + escapeHtml(desc) + '</span>' +
+                '<span class="ua-style-display-block-overflow-hidden-white-space--1455573">' + (classificationName ? escapeHtml(classificationName) : 'No classification') + '</span>' +
                 '</span>' +
-                '<span style="font-size:11px; color:var(--bs-body-color); opacity:0.65; flex-shrink:0; margin-left:8px;">' + amt + '</span>';
+                '<span class="ua-style-font-size-11px-color-var-bs-body-color-opa-fccb2fc">' + amt + '</span>';
             (function(index){ row.addEventListener('click', function(){ loadLineEditor(index); }); })(i);
             Array.from(row.querySelectorAll('.po-line-move-btn')).forEach(function(btn) {
                 btn.addEventListener('click', function(e) {

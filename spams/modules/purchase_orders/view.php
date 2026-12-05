@@ -403,12 +403,12 @@ $displayPoNumber = strpos((string) ($purchaseOrder['po_number'] ?? ''), 'NO-PO-'
                     <table class="table po-items-table mb-0">
                         <thead>
                             <tr>
-                                <th class="text-center po-col-stock" style="width: 12%;">Stock / Property No.</th>
-                                <th class="text-center" style="width: 10%;">Unit</th>
+                                <th class="text-center po-col-stock ua-style-width-12-bc1989d">Stock / Property No.</th>
+                                <th class="text-center ua-style-width-10-3b30d03">Unit</th>
                                 <th>Description</th>
-                                <th class="text-end" style="width: 10%;">Quantity</th>
-                                <th class="text-end" style="width: 14%;">Unit Cost</th>
-                                <th class="text-end" style="width: 14%;">Amount</th>
+                                <th class="text-end ua-style-width-10-3b30d03">Quantity</th>
+                                <th class="text-end ua-style-width-14-226a9d6">Unit Cost</th>
+                                <th class="text-end ua-style-width-14-226a9d6">Amount</th>
                             </tr>
                         </thead>
                         <tbody>

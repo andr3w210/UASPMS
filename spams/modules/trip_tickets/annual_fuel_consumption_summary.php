@@ -192,17 +192,17 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <table class="annual-fuel-table">
                     <thead>
                         <tr>
-                            <th style="width: 3%;">No.</th>
-                            <th style="width: 13%;">Vehicle</th>
-                            <th style="width: 8%;">Plate No.</th>
-                            <th style="width: 7%;">Fuel</th>
+                            <th class="ua-style-width-3-78ee9ce">No.</th>
+                            <th class="ua-style-width-13-37f8384">Vehicle</th>
+                            <th class="ua-style-width-8-3b0b62b">Plate No.</th>
+                            <th class="ua-style-width-7-8d7b23d">Fuel</th>
                             <?php foreach ($monthLabels as $label): ?>
                                 <th><?php echo h($label); ?></th>
                             <?php endforeach; ?>
-                            <th style="width: 7%;">Total Consumed</th>
-                            <th style="width: 7%;">Purchased</th>
-                            <th style="width: 8%;">Amount</th>
-                            <th style="width: 7%;">Remarks</th>
+                            <th class="ua-style-width-7-8d7b23d">Total Consumed</th>
+                            <th class="ua-style-width-7-8d7b23d">Purchased</th>
+                            <th class="ua-style-width-8-3b0b62b">Amount</th>
+                            <th class="ua-style-width-7-8d7b23d">Remarks</th>
                         </tr>
                     </thead>
                     <tbody>

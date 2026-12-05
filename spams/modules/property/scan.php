@@ -51,7 +51,7 @@ if ($ref === '') {
         <form method="get" action="">
             <label for="ref">Property number or Serial</label>
             <input id="ref" name="ref" type="text" placeholder="e.g. 2018-01-05.020-001 or G618M550098" autocomplete="off">
-            <div style="margin-top:8px"><button type="submit">Lookup</button></div>
+            <div class="ua-style-margin-top-8px-8a77e5a"><button type="submit">Lookup</button></div>
         </form>
     </div>
     </body>

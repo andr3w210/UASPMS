@@ -296,7 +296,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <div class="small text-muted"><?php echo h(date('M d, Y g:i A', strtotime((string) $message['created_at']))); ?></div>
                             </div>
                             <?php if (trim((string) ($message['subject'] ?? '')) !== ''): ?><div class="fw-semibold mb-2"><?php echo h($message['subject']); ?></div><?php endif; ?>
-                            <div style="white-space: pre-wrap;"><?php echo message_highlight_mentions_html((string) $message['message_body']); ?></div>
+                            <div class="ua-style-white-space-pre-wrap-cbb0be9"><?php echo message_highlight_mentions_html((string) $message['message_body']); ?></div>
                             <div class="mt-2 text-end"><button type="button" class="btn btn-sm btn-outline-secondary message-delete-btn" data-message-id="<?php echo $selectedChannelKey === 'general' ? 0 : (int) $message['id']; ?>" data-channel-message-id="<?php echo $selectedChannelKey === 'general' ? (int) $message['id'] : 0; ?>"><i class="bi bi-trash3"></i> Delete for me</button></div>
                         </div>
                     </div>

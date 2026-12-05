@@ -1645,8 +1645,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <?php echo number_format($sessionStats['total'] - $sessionStats['pending']); ?> of <?php echo number_format($sessionStats['total']); ?> items checked
                             </div>
                         </div>
-                        <div class="progress" id="inventoryCountProgress" role="progressbar" aria-valuenow="<?php echo $completionPercent; ?>" aria-valuemin="0" aria-valuemax="100" style="height: 10px;">
-                            <div class="progress-bar" id="inventoryCountProgressBar" style="width: <?php echo $completionPercent; ?>%;"></div>
+                        <div class="progress inventory-count-progress" id="inventoryCountProgress" role="progressbar" aria-valuenow="<?php echo $completionPercent; ?>" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar <?php echo progress_width_class((int) $completionPercent); ?>" id="inventoryCountProgressBar"></div>
                         </div>
                     </div>
 
@@ -1799,15 +1799,15 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <thead>
                                 <tr>
                                     <?php if (($selectedSession['status'] ?? '') === 'open'): ?>
-                                        <th style="width: 48px;">
+                                        <th class="ua-style-width-48px-d5503de">
                                             <input type="checkbox" class="form-check-input" id="bulkFoundSelectAll" aria-label="Select all visible pending count items">
                                         </th>
                                     <?php endif; ?>
-                                    <th style="min-width: 180px;">Property No.</th>
-                                    <th style="min-width: 280px;">Asset</th>
-                                    <th style="min-width: 180px;">Assignment</th>
-                                    <th style="min-width: 140px;">Status</th>
-                                    <th style="min-width: 320px;">Quick Mark</th>
+                                    <th class="ua-style-min-width-180px-a3a2743">Property No.</th>
+                                    <th class="ua-style-min-width-280px-c71f9e7">Asset</th>
+                                    <th class="ua-style-min-width-180px-a3a2743">Assignment</th>
+                                    <th class="ua-style-min-width-140px-1f11889">Status</th>
+                                    <th class="ua-style-min-width-320px-69a267d">Quick Mark</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -2244,7 +2244,8 @@ document.addEventListener('DOMContentLoaded', function () {
             progress.setAttribute('aria-valuenow', String(percent));
         }
         if (progressBar) {
-            progressBar.style.width = percent + '%';
+            progressBar.className = progressBar.className.replace(/\bua-progress-width-\d+\b/g, '').trim();
+            progressBar.classList.add('ua-progress-width-' + Math.max(0, Math.min(100, Math.round(percent))));
         }
 
         updateBulkFoundSummary();

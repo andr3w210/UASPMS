@@ -435,8 +435,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <th class="text-end">Received</th>
                                     <th class="text-end">Issued</th>
                                     <th class="text-end">On Hand</th>
-                                    <th style="width: 130px;">Issue Qty</th>
-                                    <th style="width: 220px;">Line Remarks</th>
+                                    <th class="ua-style-width-130px-29dbf95">Issue Qty</th>
+                                    <th class="ua-style-width-220px-13bf890">Line Remarks</th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -771,7 +771,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         <div class="master-data-side-list">
                                             <div class="master-data-side-item">
                                                 <span>Account state</span>
-                                                <span class="badge <?php echo $form['is_active'] === '1' ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?php echo $form['is_active'] === '1' ? 'Active' : 'Inactive'; ?></span>
+                                                <?php echo operational_status_badge('user', $form['is_active'] === '1' ? 'active' : 'inactive'); ?>
                                             </div>
                                             <div class="master-data-side-item">
                                                 <span>Linked employee</span>
@@ -807,9 +807,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <td><?php echo h(!empty($user['employee_no']) ? employee_display_name($user) . ' - ' . $user['employee_no'] : ''); ?></td>
                                 <td><?php echo h($user['office_name'] ?? ''); ?></td>
                                 <td>
-                                    <span class="badge <?php echo (int) $user['is_active'] === 1 ? 'text-bg-success' : 'text-bg-secondary'; ?>"><?php echo (int) $user['is_active'] === 1 ? 'Active' : 'Inactive'; ?></span>
+                                    <?php echo operational_status_badge('user', (int) $user['is_active'] === 1 ? 'active' : 'inactive'); ?>
                                     <?php if (!empty($userHasForcePasswordColumn) && (int) ($user['must_change_password'] ?? 0) === 1): ?>
-                                        <div class="mt-1"><span class="badge text-bg-warning">Password Change Required</span></div>
+                                        <div class="mt-1"><?php echo operational_status_badge('user', 'password_change_required'); ?></div>
                                     <?php endif; ?>
                                 </td>
                                 <td><?php echo h(date('M d, Y', strtotime($user['created_at']))); ?></td>

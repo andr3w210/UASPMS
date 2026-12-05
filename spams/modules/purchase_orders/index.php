@@ -556,14 +556,11 @@ $page_header_action = [
     'label' => 'Encode New PO',
     'href' => base_url('modules/purchase_orders/create.php'),
 ];
+$pageTitle = $page_title;
 
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
-render_page_header($page_title, [
-    ['label' => 'Home', 'href' => base_url('index.php')],
-    ['label' => $page_title],
-], $page_header_action);
 ?>
 <section class="row g-4 page-section">
     <div class="col-12">
@@ -654,17 +651,17 @@ render_page_header($page_title, [
                                         <td class="fw-semibold"><?php echo h($po['system_reference']); ?></td>
                                         <td><?php echo h($po['po_number']); ?></td>
                                         <td><?php echo h(date('M d, Y', strtotime($po['po_date']))); ?></td>
-                                        <td style="min-width:180px;"><?php echo h($po['supplier_name']); ?></td>
-                                        <td style="min-width:105px;"><?php echo h($po['fund_name']); ?></td>
+                                        <td class="po-col-supplier"><?php echo h($po['supplier_name']); ?></td>
+                                        <td class="po-col-fund"><?php echo h($po['fund_name']); ?></td>
                                         <?php
                                             $pct = $po['total_qty'] > 0
                                                 ? min(100, (int) round(($po['total_received_qty'] / $po['total_qty']) * 100))
                                                 : 0;
                                             $barClass = $pct >= 100 ? 'bg-success' : ($pct > 0 ? 'bg-warning' : 'bg-secondary');
                                         ?>
-                                        <td style="min-width:120px;">
-                                            <div class="progress" style="height:8px;" title="<?php echo $pct; ?>% received">
-                                                <div class="progress-bar <?php echo $barClass; ?>" style="width:<?php echo $pct; ?>%"></div>
+                                        <td class="po-col-progress">
+                                            <div class="progress po-receiving-progress" title="<?php echo $pct; ?>% received">
+                                                <div class="progress-bar <?php echo $barClass; ?> <?php echo progress_width_class((int) $pct); ?>"></div>
                                             </div>
                                             <div class="small text-muted mt-1 fw-semibold"><?php echo $pct; ?>%</div>
                                         </td>

@@ -121,13 +121,13 @@ function render_ris_copy(array $ticket, string $officeName, string $rcCode, stri
                     <th colspan="2" class="ris-band"><em>Issue</em></th>
                 </tr>
                 <tr>
-                    <th style="width:10%;">Stock No.</th>
-                    <th style="width:8%;">Unit</th>
-                    <th style="width:40%;">Description</th>
-                    <th style="width:7%;">Yes</th>
-                    <th style="width:7%;">No</th>
-                    <th style="width:10%;">Quantity</th>
-                    <th style="width:18%;">Remarks</th>
+                    <th class="ua-style-width-10-3b30d03">Stock No.</th>
+                    <th class="ua-style-width-8-3b0b62b">Unit</th>
+                    <th class="ua-style-width-40-f024223">Description</th>
+                    <th class="ua-style-width-7-8d7b23d">Yes</th>
+                    <th class="ua-style-width-7-8d7b23d">No</th>
+                    <th class="ua-style-width-10-3b30d03">Quantity</th>
+                    <th class="ua-style-width-18-29d3638">Remarks</th>
                 </tr>
             </thead>
             <tbody>
@@ -266,14 +266,14 @@ function render_ris_copy(array $ticket, string $officeName, string $rcCode, stri
 
         <table class="trip-no-row">
             <tr>
-                <td style="width: 36px;">No.:</td>
-                <td class="line-cell" style="width: 38%;"><?php echo h((string) $ticket['trip_ticket_no']); ?></td>
-                <td style="width: 42px; text-align: right;">Date:</td>
+                <td class="ua-style-width-36px-dc6e62a">No.:</td>
+                <td class="line-cell ua-style-width-38-461c03c"><?php echo h((string) $ticket['trip_ticket_no']); ?></td>
+                <td class="ua-style-width-42px-text-align-right-4f1dc89">Date:</td>
                 <td class="line-cell"><?php echo h(format_date((string) $ticket['departure_date'], 'F d, Y')); ?></td>
             </tr>
             <tr>
                 <td colspan="2"></td>
-                <td style="text-align: right;">Return:</td>
+                <td class="ua-style-text-align-right-a527bac">Return:</td>
                 <td class="line-cell"><?php echo !empty($ticket['return_date']) ? h(format_date((string) $ticket['return_date'], 'F d, Y')) : ''; ?></td>
             </tr>
         </table>
@@ -311,9 +311,9 @@ function render_ris_copy(array $ticket, string $officeName, string $rcCode, stri
 
         <table class="signature-area">
             <tr>
-                <td style="width: 62%;"></td>
+                <td class="ua-style-width-62-e3b9020"></td>
                 <td class="center">
-                    <div style="height: 28px;"></div>
+                    <div class="ua-style-height-28px-07f6df7"></div>
                     <div class="trip-signatory"><?php echo h(trip_ticket_natural_name($approvedByName)); ?></div>
                     <div><?php echo h($approvedByTitle); ?></div>
                 </td>
@@ -323,9 +323,9 @@ function render_ris_copy(array $ticket, string $officeName, string $rcCode, stri
         <div class="trip-section-label">To be filled by the driver:</div>
         <table class="driver-log">
             <tr>
-                <td style="width: 28px;">1.</td>
+                <td class="ua-style-width-28px-461acc2">1.</td>
                 <td>Time of departure from office/ garage</td>
-                <td class="entry-line" style="width: 150px;"><?php echo h(date('g:i', strtotime((string) $ticket['departure_time']))); ?></td>
+                <td class="entry-line ua-style-width-150px-821e485"><?php echo h(date('g:i', strtotime((string) $ticket['departure_time']))); ?></td>
                 <td class="unit-col"><?php echo h(date('A', strtotime((string) $ticket['departure_time']))); ?></td>
             </tr>
             <tr><td>2.</td><td>Time of arrival (per no. 5 above)</td><td class="entry-line"></td><td>AM/PM</td></tr>
@@ -361,10 +361,10 @@ function render_ris_copy(array $ticket, string $officeName, string $rcCode, stri
         <div class="driver-cert">I hereby certify that I used this car on official business as stated.</div>
         <table class="signature-area">
             <tr>
-                <td style="width: 52%;"></td>
+                <td class="ua-style-width-52-13f1e53"></td>
                 <td class="center">
                     <div class="trip-driver-name"><?php echo h(trip_ticket_natural_name((string) $ticket['driver_name'])); ?></div>
-                    <div class="signature-line" style="height: 0;"></div>
+                    <div class="signature-line ua-style-height-0-030f3c0"></div>
                     <div>Driver</div>
                 </td>
             </tr>

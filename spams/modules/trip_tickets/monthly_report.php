@@ -199,14 +199,14 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <table class="report-table">
                     <thead>
                         <tr>
-                            <th style="width: 10%;">Date</th>
-                            <th style="width: 11%;"><?php echo h($fuelLabel); ?><br>Issued/Purchased</th>
-                            <th style="width: 11%;"><?php echo h($fuelLabel); ?><br>Consumed</th>
-                            <th style="width: 10%;">Distance<br>Traveled<br>(in kms)</th>
-                            <th style="width: 10%;">Oil Used<br>(in liters)</th>
-                            <th style="width: 8%;">Grease<br>Used</th>
-                            <th style="width: 20%;">Name of Passenger(s)</th>
-                            <th style="width: 20%;">Purpose of Travel</th>
+                            <th class="ua-style-width-10-3b30d03">Date</th>
+                            <th class="ua-style-width-11-40080db"><?php echo h($fuelLabel); ?><br>Issued/Purchased</th>
+                            <th class="ua-style-width-11-40080db"><?php echo h($fuelLabel); ?><br>Consumed</th>
+                            <th class="ua-style-width-10-3b30d03">Distance<br>Traveled<br>(in kms)</th>
+                            <th class="ua-style-width-10-3b30d03">Oil Used<br>(in liters)</th>
+                            <th class="ua-style-width-8-3b0b62b">Grease<br>Used</th>
+                            <th class="ua-style-width-20-a3a0419">Name of Passenger(s)</th>
+                            <th class="ua-style-width-20-a3a0419">Purpose of Travel</th>
                         </tr>
                     </thead>
                     <tbody>

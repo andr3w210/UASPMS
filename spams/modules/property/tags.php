@@ -298,7 +298,7 @@ foreach ($rows as $row) {
 if (!$units) {
     ?><!doctype html>
     <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Property Tags</title></head><body>
-    <div style="padding:16px;font-family:Arial,sans-serif;">
+    <div class="ua-style-padding-16px-font-family-arial-sans-serif-694ce9f">
         <p>No units found for the selected filter.</p>
         <p><a href="javascript:history.back()">Back</a></p>
     </div>
@@ -521,7 +521,7 @@ function property_tag_shorten(string $value, int $limit): string
     <div class="no-print">
         <button class="btn btn-sm btn-primary" onclick="window.print()">Print Labels</button>
         <a class="btn btn-sm btn-secondary" href="javascript:history.back()">Back</a>
-        <span style="margin-left:12px;">Label count: <?php echo count($units); ?> label(s) - DK-11201 (29mm x 90mm)</span>
+        <span class="ua-style-margin-left-12px-4018f4a">Label count: <?php echo count($units); ?> label(s) - DK-11201 (29mm x 90mm)</span>
         <div class="mt-2 small text-muted">This QR now encodes the internal tag code with backup property and serial data. No server IP or direct URL is exposed on the label.</div>
     </div>
 

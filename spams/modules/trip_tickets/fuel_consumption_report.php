@@ -134,21 +134,21 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <table class="fuel-report-table">
                     <thead>
                         <tr>
-                            <th rowspan="2" style="width: 16%;">Type of Vehicle</th>
-                            <th rowspan="2" style="width: 8%;">Plate Number</th>
-                            <th rowspan="2" style="width: 8%;">Number of Cylinder</th>
-                            <th colspan="2" style="width: 14%;">ODOMETER READING</th>
-                            <th rowspan="2" style="width: 11%;">Total Distance Traveled<br>A</th>
-                            <th rowspan="2" style="width: 11%;">Total Fuel Used<br>B</th>
-                            <th rowspan="2" style="width: 10%;">Distance Traveled per Liter<br>C=(A/B)</th>
-                            <th rowspan="2" style="width: 10%;">Normal Travel Km. per Liter<br>D</th>
-                            <th rowspan="2" style="width: 11%;">Total Liters Consumed Plus 10% Allowance<br>E=(A/D)(1.1)</th>
-                            <th rowspan="2" style="width: 8%;">Excess<br>F=B-E</th>
-                            <th rowspan="2" style="width: 13%;">Remarks</th>
+                            <th rowspan="2" class="ua-style-width-16-745ab36">Type of Vehicle</th>
+                            <th rowspan="2" class="ua-style-width-8-3b0b62b">Plate Number</th>
+                            <th rowspan="2" class="ua-style-width-8-3b0b62b">Number of Cylinder</th>
+                            <th colspan="2" class="ua-style-width-14-226a9d6">ODOMETER READING</th>
+                            <th rowspan="2" class="ua-style-width-11-40080db">Total Distance Traveled<br>A</th>
+                            <th rowspan="2" class="ua-style-width-11-40080db">Total Fuel Used<br>B</th>
+                            <th rowspan="2" class="ua-style-width-10-3b30d03">Distance Traveled per Liter<br>C=(A/B)</th>
+                            <th rowspan="2" class="ua-style-width-10-3b30d03">Normal Travel Km. per Liter<br>D</th>
+                            <th rowspan="2" class="ua-style-width-11-40080db">Total Liters Consumed Plus 10% Allowance<br>E=(A/D)(1.1)</th>
+                            <th rowspan="2" class="ua-style-width-8-3b0b62b">Excess<br>F=B-E</th>
+                            <th rowspan="2" class="ua-style-width-13-37f8384">Remarks</th>
                         </tr>
                         <tr>
-                            <th style="width: 7%;">Beginning</th>
-                            <th style="width: 7%;">Ending</th>
+                            <th class="ua-style-width-7-8d7b23d">Beginning</th>
+                            <th class="ua-style-width-7-8d7b23d">Ending</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -191,13 +191,13 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                 <table class="report-signatures">
                     <tr>
-                        <td style="width: 50%;">
+                        <td class="ua-style-width-50-060ccfa">
                             <div>Prepared by:</div>
                             <div class="signature-space"></div>
                             <div class="signature-line-name"><?php echo h($preparedByName); ?></div>
                             <div><?php echo h($preparedByTitle); ?></div>
                         </td>
-                        <td style="width: 50%;">
+                        <td class="ua-style-width-50-060ccfa">
                             <div>APPROVED:</div>
                             <div class="signature-space"></div>
                             <div class="signature-line-name"><?php echo h($approvedByName); ?></div>

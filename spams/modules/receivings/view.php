@@ -173,7 +173,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <?php endif; ?>
                             <?php if ($details): ?>
                                 <details class="mt-1">
-                                    <summary class="small text-primary" style="cursor:pointer;"><?php echo count($details); ?> unit(s) &ndash; brand / model / serial</summary>
+                                    <summary class="small text-primary ua-style-cursor-pointer-63d058f"><?php echo count($details); ?> unit(s) &ndash; brand / model / serial</summary>
                                     <ul class="small mb-0 ps-3">
                                         <?php foreach ($details as $detail): ?>
                                             <li><?php echo h(trim(($detail['brand'] ?? '') . ' ' . ($detail['model'] ?? '')) ?: '—'); ?><?php echo trim((string) $detail['serial_no']) !== '' ? ' &middot; S/N ' . h($detail['serial_no']) : ''; ?></li>

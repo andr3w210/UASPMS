@@ -441,7 +441,7 @@ function master_data_render_open(string $title): void
 
 function master_data_status_badge(bool $active): string
 {
-    return '<span class="badge ' . ($active ? 'bg-success-lt' : 'bg-secondary-lt') . '">' . ($active ? 'Active' : 'Inactive') . '</span>';
+    return operational_status_badge('employee', $active ? 'active' : 'inactive');
 }
 
 function master_data_cell(array $col, array $row): string

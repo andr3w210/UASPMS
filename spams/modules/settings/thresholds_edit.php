@@ -114,23 +114,23 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<main style="padding:16px;">
+<main class="ua-style-padding-16px-cf37034">
     <h4>Edit Threshold</h4>
 
     <?php if (!empty($errors)): ?>
-        <div style="color:#b00020;margin-bottom:12px;">
+        <div class="ua-style-color-b00020-margin-bottom-12px-9587393">
             <?php foreach ($errors as $e): ?>
                 <div><?php echo h($e); ?></div>
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
 
-    <form method="post" style="max-width:480px;border:1px solid #eee;padding:12px;border-radius:6px;">
+    <form method="post" class="ua-style-max-width-480px-border-1pxsolid-eee-paddin-5b7e09b">
         <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
-        <div style="margin-bottom:8px;"><label>Equipment Minimum</label><br><input type="text" name="equipment_min" value="<?php echo h($_POST['equipment_min'] ?? $row['equipment_min']); ?>"></div>
-        <div style="margin-bottom:8px;"><label>Semi-expendable High-Value Minimum</label><br><input type="text" name="semi_hv_min" value="<?php echo h($_POST['semi_hv_min'] ?? $row['semi_hv_min']); ?>"></div>
-        <div style="margin-bottom:8px;"><label>Effective Date</label><br><input type="date" name="effective_date" value="<?php echo h($_POST['effective_date'] ?? $row['effective_date']); ?>"></div>
-        <div style="display:flex;gap:8px;"><button type="submit" style="padding:6px 10px;">Save</button><a href="thresholds.php" style="display:inline-block;padding:6px 10px;border:1px solid #ccc;border-radius:4px;text-decoration:none;">Cancel</a></div>
+        <div class="ua-style-margin-bottom-8px-e4ad4a1"><label>Equipment Minimum</label><br><input type="text" name="equipment_min" value="<?php echo h($_POST['equipment_min'] ?? $row['equipment_min']); ?>"></div>
+        <div class="ua-style-margin-bottom-8px-e4ad4a1"><label>Semi-expendable High-Value Minimum</label><br><input type="text" name="semi_hv_min" value="<?php echo h($_POST['semi_hv_min'] ?? $row['semi_hv_min']); ?>"></div>
+        <div class="ua-style-margin-bottom-8px-e4ad4a1"><label>Effective Date</label><br><input type="date" name="effective_date" value="<?php echo h($_POST['effective_date'] ?? $row['effective_date']); ?>"></div>
+        <div class="ua-style-display-flex-gap-8px-b9bbe54"><button type="submit" class="ua-style-padding-6px10px-90580cb">Save</button><a href="thresholds.php" class="ua-style-display-inline-block-padding-6px10px-borde-019c8f6">Cancel</a></div>
     </form>
 </main>
 

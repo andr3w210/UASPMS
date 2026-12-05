@@ -443,7 +443,7 @@ $hasNotifications = $notificationBadgeCount > 0;
 
         <div class="topbar-actions d-flex align-items-center gap-3">
             <form class="d-none d-lg-flex align-items-center" method="get" action="<?php echo base_url('modules/search/index.php'); ?>" role="search">
-                <div class="input-group input-group-sm" style="width: min(360px, 28vw);">
+                <div class="input-group input-group-sm ua-style-width-min-360px-28vw-740996a">
                     <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
                     <input type="search" class="form-control" name="q" value="<?php echo h((string) ($_GET['q'] ?? '')); ?>" placeholder="Search records...">
                 </div>
@@ -465,7 +465,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php echo h((string) $notificationBadgeCount); ?>
                         </span>
                     </button>
-                    <div class="dropdown-menu dropdown-menu-end p-0" style="min-width: 320px;">
+                    <div class="dropdown-menu dropdown-menu-end p-0 ua-style-min-width-320px-69a267d">
                         <div class="p-3 border-bottom">
                             <div class="fw-semibold">Supply And Property Notifications</div>
                             <div class="small text-muted">Action items that need follow-up across purchasing, receiving, stock, and distribution.</div>
@@ -476,7 +476,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($deliveryOverdueCount > 0 || $deliveryDueSoonCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-calendar2-event"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -496,7 +496,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($dueSoonNoReceivingCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-hourglass-split"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -515,7 +515,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($repeatExtensionCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-info-subtle text-info d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-arrow-repeat"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -534,7 +534,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($pendingReceivingCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-box-seam"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -553,7 +553,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($rejectedReceivingItemCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-danger-subtle text-danger d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-box-arrow-in-down-left"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -572,7 +572,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($pendingDistributionUnits > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-diagram-3"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -593,7 +593,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($lowStockItemCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-exclamation-triangle"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -612,7 +612,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($unclassifiedReceivedItemCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-tags"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -631,7 +631,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($inventoryDiscrepancyCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-clipboard2-pulse"></i>
                                     </div>
                                     <div class="flex-grow-1">
@@ -650,7 +650,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                             <?php if ($mustChangePasswordUserCount > 0): ?>
                                 <?php if ($hasPreviousNotification): ?><hr class="my-3"><?php endif; ?>
                                 <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                    <div class="rounded-circle bg-secondary-subtle text-secondary d-flex align-items-center justify-content-center ua-style-width-38px-height-38px-0c62d46">
                                         <i class="bi bi-key"></i>
                                     </div>
                                     <div class="flex-grow-1">

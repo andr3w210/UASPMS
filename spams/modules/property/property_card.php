@@ -323,8 +323,8 @@ unset($card);
 
                     <table class="coa-details">
                         <colgroup>
-                            <col style="width:72%">
-                            <col style="width:28%">
+                            <col class="ua-style-width-72-46b44df">
+                            <col class="ua-style-width-28-3a4f63b">
                         </colgroup>
                         <tr>
                             <td class="coa-label-cell">Property, Plant and Equipment : <span class="fw-normal"><?php echo h($card['account_name']); ?></span></td>
@@ -337,14 +337,14 @@ unset($card);
 
                     <table class="coa-ledger">
                         <colgroup>
-                            <col style="width:8.5%">
-                            <col style="width:11.5%">
-                            <col style="width:8.5%">
-                            <col style="width:8.5%">
-                            <col style="width:27%">
-                            <col style="width:8.5%">
-                            <col style="width:13.5%">
-                            <col style="width:14%">
+                            <col class="ua-style-width-8-5-1908027">
+                            <col class="ua-style-width-11-5-4e70e4f">
+                            <col class="ua-style-width-8-5-1908027">
+                            <col class="ua-style-width-8-5-1908027">
+                            <col class="ua-style-width-27-0495e9c">
+                            <col class="ua-style-width-8-5-1908027">
+                            <col class="ua-style-width-13-5-3b7b6de">
+                            <col class="ua-style-width-14-fd14ca8">
                         </colgroup>
                         <thead>
                             <tr>

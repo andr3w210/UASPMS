@@ -215,9 +215,23 @@ $tests = [
     'operational status badges use the shared status color map and visible labels' => static function (): void {
         if (operational_status_badge_class('purchase_order', 'completed') !== 'text-bg-success'
             || operational_status_badge_class('distribution', 'cancelled') !== 'text-bg-danger'
+            || operational_status_badge_class('maintenance', 'in_progress') !== 'text-bg-info'
             || operational_status_badge_class('users', 'inactive') !== 'text-bg-secondary'
             || !str_contains(operational_status_badge('distribution', 'posted'), '>Posted</span>')) {
             throw new RuntimeException('Status badges did not use shared colors or retain readable text labels.');
+        }
+    },
+    'field error helper escapes messages and handles empty fields' => static function (): void {
+        $rendered = render_field_errors(['name' => ['<script>bad</script>']], 'name');
+        if (!str_contains($rendered, '&lt;script&gt;bad&lt;/script&gt;') || render_field_errors([], 'name') !== '') {
+            throw new RuntimeException('Field error helper did not safely render or omit errors.');
+        }
+    },
+    'progress width class clamps values to the accessible chart scale' => static function (): void {
+        if (progress_width_class(-5) !== 'ua-progress-width-0'
+            || progress_width_class(55) !== 'ua-progress-width-55'
+            || progress_width_class(150) !== 'ua-progress-width-100') {
+            throw new RuntimeException('Progress width class did not clamp the percentage range.');
         }
     },
     'inventory report cutoff includes movements on date and excludes later movements' => static function (): void {

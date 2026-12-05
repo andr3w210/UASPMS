@@ -1563,15 +1563,15 @@ render_page_header($page_title, [
                                         <div class="workspace-actions workspace-toolbar-cluster mt-3">
                                             <a href="?document_type=par" class="btn btn-sm <?php echo $distributionType==='par' ? 'btn-primary' : 'btn-outline-secondary'; ?>">
                                                 PAR
-                                                <span class="d-block" style="font-size:10px;font-weight:400;">Equipment ≥ <?php echo format_currency($equipmentMin); ?></span>
+                                                <span class="d-block ua-style-font-size-10px-font-weight-400-177dd7d">Equipment ≥ <?php echo format_currency($equipmentMin); ?></span>
                                             </a>
                                             <a href="?document_type=ics&semi_type=high_value" class="btn btn-sm <?php echo ($distributionType==='ics' && $distributionSemiType==='high_value') ? 'btn-success' : 'btn-outline-secondary'; ?>">
                                                 ICS – High Value
-                                                <span class="d-block" style="font-size:10px;font-weight:400;"><?php echo format_currency($semiHvMin + 0.01); ?> – <?php echo format_currency($equipmentMin - 0.01); ?></span>
+                                                <span class="d-block ua-style-font-size-10px-font-weight-400-177dd7d"><?php echo format_currency($semiHvMin + 0.01); ?> – <?php echo format_currency($equipmentMin - 0.01); ?></span>
                                             </a>
                                             <a href="?document_type=ics&semi_type=low_value" class="btn btn-sm <?php echo ($distributionType==='ics' && $distributionSemiType==='low_value') ? 'btn-warning' : 'btn-outline-secondary'; ?>">
                                                 ICS – Low Value
-                                                <span class="d-block" style="font-size:10px;font-weight:400;"><?php echo format_currency($semiHvMin); ?> and below</span>
+                                                <span class="d-block ua-style-font-size-10px-font-weight-400-177dd7d"><?php echo format_currency($semiHvMin); ?> and below</span>
                                             </a>
                                         </div>
                                     </div>
@@ -1601,7 +1601,7 @@ render_page_header($page_title, [
                                                         </select>
                                                     </div>
                                                 </div>
-                                                <div id="iarListScroll" style="max-height:560px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+                                                <div id="iarListScroll" class="ua-style-max-height-560px-overflow-y-auto-display-f-7dc70d4">
                                                     <?php foreach ($iarList as $iar): $unitCount = (int)($iar['available_units'] ?? 0); ?>
                                                         <div class="iar-list-row" data-iar-id="<?= (int)$iar['id'] ?>" data-units="<?= $unitCount ?>" style="padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid var(--bs-border-color);">
                                                             <div class="d-flex align-items-center gap-2 mb-2">
@@ -1618,7 +1618,7 @@ render_page_header($page_title, [
                                                         </div>
                                                     <?php endforeach; ?>
                                                     <?php if (empty($iarList)): ?>
-                                                        <div class="text-center text-muted py-4" style="font-size:12px;">No receiving records with available <?= $distributionType==='par' ? 'equipment' : 'semi-expendable' ?> units.</div>
+                                                        <div class="text-center text-muted py-4 ua-style-font-size-12px-e71ae94">No receiving records with available <?= $distributionType==='par' ? 'equipment' : 'semi-expendable' ?> units.</div>
                                                     <?php endif; ?>
                                                 </div>
                                             </div>
@@ -1630,7 +1630,7 @@ render_page_header($page_title, [
                                             <div class="card-body d-flex align-items-center justify-content-center text-muted py-5">
                                                 <div class="text-center">
                                                     <div class="mb-1">Select a receiving record from the list</div>
-                                                    <div style="font-size:12px;">Units available for distribution will appear here</div>
+                                                    <div class="ua-style-font-size-12px-e71ae94">Units available for distribution will appear here</div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1642,7 +1642,7 @@ render_page_header($page_title, [
                                                 <input type="hidden" name="_csrf" value="<?= h(csrf_token()) ?>">
                                                 <input type="hidden" name="receiving_id" id="hiddenReceivingId" value="">
 
-                                                <div class="card mb-3 position-sticky workspace-sticky-bar" style="top:90px;z-index:10;">
+                                                <div class="card mb-3 position-sticky workspace-sticky-bar ua-style-top-90px-z-index-10-d87ac21">
                                                     <div class="card-body p-3 workspace-editor-shell">
                                                         <div class="workspace-header">
                                                             <div class="workspace-header-copy">
@@ -1671,7 +1671,7 @@ render_page_header($page_title, [
                                                                 <div class="small text-muted">Use the group cards for bulk selection, then fine-tune at the unit level.</div>
                                                                 <div class="small text-muted">Brand, model, and serial number are optional when not available.</div>
                                                             </div>
-                                                            <label class="small" style="cursor:pointer;"><input type="checkbox" id="selectAllUnits" class="me-1"> Select all units</label>
+                                                            <label class="small ua-style-cursor-pointer-63d058f"><input type="checkbox" id="selectAllUnits" class="me-1"> Select all units</label>
                                                         </div>
                                                         <div id="distUnitsContainer"></div>
                                                         <div id="distUnitsLoading" class="text-center text-muted py-3" style="font-size:12px;display:none;">Loading units...</div>
@@ -1992,18 +1992,18 @@ render_page_header($page_title, [
                     </div>
                     <div>
                         <label for="consolidated_extra_rows" class="form-label small mb-1">Extra rows</label>
-                        <input type="number" class="form-control form-control-sm" id="consolidated_extra_rows" name="extra_rows" value="0" min="0" max="35" step="1" style="width:90px;">
+                        <input type="number" class="form-control form-control-sm ua-style-width-90px-9bec53c" id="consolidated_extra_rows" name="extra_rows" value="0" min="0" max="35" step="1">
                     </div>
                     <div>
                         <label for="consolidated_print_format" class="form-label small mb-1">Print format</label>
-                        <select class="form-select form-select-sm" id="consolidated_print_format" name="print_format" onchange="document.getElementById('consolidated_copies_wrap').classList.toggle('d-none', this.value !== 'short');" style="width:100px;">
+                        <select class="form-select form-select-sm ua-style-width-100px-af1d164" id="consolidated_print_format" name="print_format" onchange="document.getElementById('consolidated_copies_wrap').classList.toggle('d-none', this.value !== 'short');">
                             <option value="long">Long</option>
                             <option value="short">Short</option>
                         </select>
                     </div>
                     <div id="consolidated_copies_wrap" class="d-none">
                         <label for="consolidated_copies" class="form-label small mb-1">Copies on sheet</label>
-                        <input type="number" class="form-control form-control-sm" id="consolidated_copies" name="copies" value="1" min="1" max="20" step="1" style="width:100px;">
+                        <input type="number" class="form-control form-control-sm ua-style-width-100px-af1d164" id="consolidated_copies" name="copies" value="1" min="1" max="20" step="1">
                     </div>
                     <button type="submit" class="btn btn-sm btn-primary">
                         Print Selected Acceptance
@@ -2016,7 +2016,7 @@ render_page_header($page_title, [
                     <table class="table table-sm align-middle distribution-register-table">
                         <thead>
                             <tr>
-                                <th scope="col" style="width:36px;"><span class="visually-hidden">Select</span></th>
+                                <th scope="col" class="ua-style-width-36px-dc6e62a"><span class="visually-hidden">Select</span></th>
                                 <th scope="col" data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th>
                                 <th scope="col" data-sort="docno">Document No. <i class="bi bi-arrow-down-up text-muted small"></i></th>
                                 <th scope="col" data-sort="date">Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
@@ -2040,7 +2040,7 @@ render_page_header($page_title, [
                                         <td><?php echo h($distribution['document_no']); ?></td>
                                         <td><?php echo h(date('M d, Y', strtotime($distribution['distribution_date']))); ?></td>
                                         <td><?php echo h(strtoupper($distribution['document_type'])); ?></td>
-                                        <td style="min-width:260px;">
+                                        <td class="ua-style-min-width-260px-c093116">
                                             <?php
                                                 $itemNames = array_values(array_filter(array_map('trim', explode(' || ', (string) ($distribution['distributed_items'] ?? '')))));
                                                 $visibleItems = array_slice($itemNames, 0, 3);

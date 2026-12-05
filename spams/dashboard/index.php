@@ -667,21 +667,16 @@ require_once __DIR__ . '/../includes/topbar.php';
                     ['label' => 'Assets in circulation', 'value' => $summary['distributed_items'], 'icon' => 'bi-boxes', 'tone' => 'success', 'href' => base_url('modules/property/index.php')],
                     ['label' => 'Unresolved discrepancies', 'value' => $summary['unresolved_property_discrepancies'], 'icon' => 'bi-exclamation-triangle', 'tone' => 'danger', 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],
                 ];
-                $metricTextClass = ['warning' => 'text-warning-emphasis', 'primary' => 'text-primary', 'success' => 'text-success', 'danger' => 'text-danger'];
             ?>
             <?php foreach ($overviewMetrics as $metric): ?>
                 <?php if ($cardVisibleForRole(['href' => $metric['href']])): ?>
                     <div class="col-12 col-sm-6 col-xxl-3">
                         <a href="<?php echo h($metric['href']); ?>" class="card h-100 text-decoration-none border-0 shadow-sm dashboard-v2-metric">
                             <div class="card-body d-flex align-items-center gap-3">
-                                <span class="rounded-3 bg-body-tertiary p-3 <?php echo $metricTextClass[$metric['tone']]; ?>">
-                                    <i class="bi <?php echo h($metric['icon']); ?> fs-4" aria-hidden="true"></i>
-                                </span>
-                                <span>
+                                <span class="flex-grow-1">
                                     <span class="d-block small text-secondary"><?php echo h($metric['label']); ?></span>
                                     <strong class="d-block fs-3 text-body lh-1 mt-1"><?php echo number_format((int) $metric['value']); ?></strong>
                                 </span>
-                                <i class="bi bi-arrow-up-right ms-auto text-secondary" aria-hidden="true"></i>
                             </div>
                         </a>
                     </div>
@@ -697,23 +692,18 @@ require_once __DIR__ . '/../includes/topbar.php';
                             <h2 class="h5 fw-bold mb-1">Work queue</h2>
                             <p class="small text-secondary mb-0">Open the items that need follow-up.</p>
                         </div>
-                        <span class="badge rounded-pill <?php echo $activeQueueCount > 0 ? 'text-bg-warning' : 'text-bg-success'; ?>">
-                            <?php echo number_format($activeQueueCount); ?> active queues
-                        </span>
+                        <span class="small text-secondary"><?php echo number_format($activeQueueCount); ?> active queues</span>
                     </div>
                     <div class="card-body px-4 pt-2">
                         <?php if ($workQueueCards): ?>
                             <div class="list-group list-group-flush">
                                 <?php foreach ($workQueueCards as $item): ?>
-                                    <?php $toneClass = ['warning' => 'text-warning-emphasis', 'primary' => 'text-primary', 'info' => 'text-info-emphasis', 'danger' => 'text-danger', 'dark' => 'text-secondary'][$item['tone']] ?? 'text-primary'; ?>
                                     <a href="<?php echo h($item['href']); ?>" class="list-group-item list-group-item-action px-0 py-3 d-flex align-items-center gap-3">
-                                        <span class="rounded-3 bg-body-tertiary p-2 <?php echo $toneClass; ?>"><i class="bi <?php echo h($item['icon']); ?> fs-5" aria-hidden="true"></i></span>
                                         <span class="flex-grow-1 min-w-0">
                                             <span class="d-block fw-semibold text-body"><?php echo h($item['label']); ?></span>
                                             <span class="d-block small text-secondary text-truncate"><?php echo h($item['note']); ?></span>
                                         </span>
-                                        <span class="badge rounded-pill text-bg-light border text-dark fs-6"><?php echo number_format((int) $item['value']); ?></span>
-                                        <i class="bi bi-chevron-right small text-secondary" aria-hidden="true"></i>
+                                        <span class="fw-semibold text-body"><?php echo number_format((int) $item['value']); ?></span>
                                     </a>
                                 <?php endforeach; ?>
                             </div>
@@ -838,7 +828,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between small mb-1"><span><?php echo h((string) ($row['label'] ?? 'Unknown')); ?></span><strong><?php echo number_format($total); ?></strong></div>
                                     <?php $lifecycleLabel = (string) ($row['label'] ?? 'Unknown'); ?>
-                                    <div class="progress" role="img" aria-label="<?php echo h($lifecycleLabel); ?>: <?php echo $percent; ?> percent"><div class="progress-bar <?php echo $lifecycleLabel === 'In Accountability' ? 'bg-primary' : ($lifecycleLabel === 'Available' ? 'bg-success' : 'bg-secondary'); ?>" style="width: <?php echo $percent; ?>%"></div></div>
+                                    <div class="progress" role="img" aria-label="<?php echo h($lifecycleLabel); ?>: <?php echo $percent; ?> percent"><div class="progress-bar <?php echo $lifecycleLabel === 'In Accountability' ? 'bg-primary' : ($lifecycleLabel === 'Available' ? 'bg-success' : 'bg-secondary'); ?> <?php echo progress_width_class($percent); ?>"></div></div>
                                 </div>
                             <?php endforeach; ?>
                         <?php else: ?>
@@ -859,7 +849,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                                 <?php $totalAssets = (int) ($row['total_assets'] ?? 0); $percent = $topOfficePeak > 0 ? (int) round(($totalAssets / $topOfficePeak) * 100) : 0; ?>
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between small mb-1 gap-2"><span class="text-truncate"><?php echo h((string) ($row['office_name'] ?? 'Unassigned')); ?></span><strong><?php echo number_format($totalAssets); ?></strong></div>
-                                    <div class="progress" role="img" aria-label="<?php echo h((string) ($row['office_name'] ?? 'Unassigned')); ?>: <?php echo number_format($totalAssets); ?> assets"><div class="progress-bar bg-info" style="width: <?php echo $percent; ?>%"></div></div>
+                                    <div class="progress" role="img" aria-label="<?php echo h((string) ($row['office_name'] ?? 'Unassigned')); ?>: <?php echo number_format($totalAssets); ?> assets"><div class="progress-bar bg-info <?php echo progress_width_class($percent); ?>"></div></div>
                                 </div>
                             <?php endforeach; ?>
                         <?php else: ?>
@@ -990,9 +980,9 @@ require_once __DIR__ . '/../includes/topbar.php';
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between small mb-1"><span><?php echo h((string) ($row['month_label'] ?? '')); ?></span><strong><?php echo number_format($rowTotal); ?></strong></div>
                                     <div class="progress" role="img" aria-label="<?php echo h((string) ($row['month_label'] ?? '')); ?>: <?php echo number_format($rowTotal); ?> movements">
-                                        <div class="progress-bar bg-primary" style="width: <?php echo (int) round(($distributed / $peak) * 100); ?>%" title="Distributed: <?php echo $distributed; ?>"></div>
-                                        <div class="progress-bar bg-info" style="width: <?php echo (int) round(($returned / $peak) * 100); ?>%" title="Returned: <?php echo $returned; ?>"></div>
-                                        <div class="progress-bar bg-danger" style="width: <?php echo (int) round(($disposed / $peak) * 100); ?>%" title="Disposed: <?php echo $disposed; ?>"></div>
+                                        <div class="progress-bar bg-primary <?php echo progress_width_class((int) round(($distributed / $peak) * 100)); ?>" title="Distributed: <?php echo $distributed; ?>"></div>
+                                        <div class="progress-bar bg-info <?php echo progress_width_class((int) round(($returned / $peak) * 100)); ?>" title="Returned: <?php echo $returned; ?>"></div>
+                                        <div class="progress-bar bg-danger <?php echo progress_width_class((int) round(($disposed / $peak) * 100)); ?>" title="Disposed: <?php echo $disposed; ?>"></div>
                                     </div>
                                     <div class="small text-secondary mt-1">Distributed <?php echo number_format($distributed); ?> <span class="mx-1">·</span> Returned <?php echo number_format($returned); ?> <span class="mx-1">·</span> Disposed <?php echo number_format($disposed); ?></div>
                                 </div>
@@ -1021,7 +1011,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                                 ?>
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between small mb-1"><span><?php echo h($statusName); ?></span><strong><?php echo number_format($total); ?> <span class="text-secondary fw-normal">(<?php echo $percent; ?>%)</span></strong></div>
-                                    <div class="progress" role="img" aria-label="<?php echo h($statusName); ?>: <?php echo $percent; ?> percent"><div class="progress-bar <?php echo $statusTone; ?>" style="width: <?php echo $percent; ?>%"></div></div>
+                                    <div class="progress" role="img" aria-label="<?php echo h($statusName); ?>: <?php echo $percent; ?> percent"><div class="progress-bar <?php echo $statusTone; ?> <?php echo progress_width_class($percent); ?>"></div></div>
                                 </div>
                             <?php endforeach; ?>
                         <?php else: ?>

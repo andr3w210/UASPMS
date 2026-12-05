@@ -998,7 +998,7 @@ if ($dateFrom !== '' || $dateTo !== '') {
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 p-3 border rounded bg-light">
                         <div class="small text-muted">Select rows to open their QR tags in a single print batch.</div>
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <label class="small mb-0" style="cursor:pointer;">
+                            <label class="small mb-0 ua-style-cursor-pointer-63d058f">
                                 <input type="checkbox" id="selectAllRegistryAssets" class="me-1"> Select all visible rows
                             </label>
                             <button type="submit" class="btn btn-sm btn-primary">
@@ -1010,14 +1010,14 @@ if ($dateFrom !== '' || $dateTo !== '') {
                     <table class="table table-sm align-middle" id="assetRegistryTable" data-no-table-search>
                         <thead>
                             <tr>
-                                <th style="width: 42px;"><span class="visually-hidden">Select</span></th>
-                                <th class="asset-col-primary" style="min-width: 180px;">Asset</th>
-                                <th class="asset-col-classification" style="min-width: 300px;">Asset Details</th>
-                                <th class="asset-col-item-details" style="min-width: 180px;">Item Details</th>
-                                <th class="asset-col-amount" style="min-width: 180px;">Amount</th>
-                                <th class="asset-col-date" style="min-width: 160px;">Date Acquired</th>
-                                <th class="asset-col-assignment" style="min-width: 220px;">Assignment</th>
-                                <th class="asset-col-reference" style="min-width: 200px;">Reference / Source</th>
+                                <th class="ua-style-width-42px-9620550"><span class="visually-hidden">Select</span></th>
+                                <th class="asset-col-primary ua-style-min-width-180px-a3a2743">Asset</th>
+                                <th class="asset-col-classification ua-style-min-width-300px-7796e52">Asset Details</th>
+                                <th class="asset-col-item-details ua-style-min-width-180px-a3a2743">Item Details</th>
+                                <th class="asset-col-amount ua-style-min-width-180px-a3a2743">Amount</th>
+                                <th class="asset-col-date ua-style-min-width-160px-1cf2946">Date Acquired</th>
+                                <th class="asset-col-assignment ua-style-min-width-220px-1576afc">Assignment</th>
+                                <th class="asset-col-reference ua-style-min-width-200px-b450225">Reference / Source</th>
                             </tr>
                         </thead>
                         <tbody>

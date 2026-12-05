@@ -729,7 +729,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <button type="button" class="btn btn-outline-secondary btn-sm" id="use-current-location">Use Current Location</button>
                             <button type="button" class="btn btn-outline-secondary btn-sm" id="clear-map-pin">Clear Pin</button>
                         </div>
-                        <div id="leaflet-map" class="border rounded mb-2" style="height: 240px;"></div>
+                        <div id="leaflet-map" class="border rounded mb-2 ua-style-height-240px-87776cf"></div>
                         <div class="form-text">Click the map to pin the exact point, or use current location. If map picker is off, users can just encode the destination text.</div>
                             </div>
                         </div>

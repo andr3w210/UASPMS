@@ -835,9 +835,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         <td><?php echo h($record['performed_by'] ?? ''); ?></td>
                                         <td class="text-end"><?php echo h(number_format((float) ($record['cost'] ?? 0), 2)); ?></td>
                                         <td>
-                                            <span class="badge <?php echo $displayStatus === 'cancelled' ? 'text-bg-secondary' : ($displayStatus === 'completed' ? 'text-bg-primary' : 'text-bg-success'); ?>">
-                                                <?php echo h(ucfirst($displayStatus)); ?>
-                                            </span>
+                                            <?php echo operational_status_badge('maintenance', $displayStatus); ?>
                                         </td>
                                         <td>
                                             <?php if (!empty($record['inventory_count_item_id'])): ?>
@@ -857,7 +855,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                         <input type="hidden" name="action" value="complete">
                                                         <input type="hidden" name="id" value="<?php echo (int) $record['id']; ?>">
                                                         <?php if (!empty($record['inventory_count_item_id'])): ?>
-                                                            <select name="inventory_status_target" class="form-select form-select-sm" style="min-width: 210px;">
+                                                            <select name="inventory_status_target" class="form-select form-select-sm ua-style-min-width-210px-860eddc">
                                                                 <option value="">Keep linked item as for_repair</option>
                                                                 <?php foreach ($inventoryStatusResolutionOptions as $statusKey => $statusLabel): ?>
                                                                     <option value="<?php echo h($statusKey); ?>"><?php echo h('Set linked item to ' . $statusLabel); ?></option>

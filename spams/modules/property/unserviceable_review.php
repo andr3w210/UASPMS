@@ -230,12 +230,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <table class="table align-middle">
                     <thead>
                         <tr>
-                            <th style="min-width: 140px;">Session</th>
-                            <th style="min-width: 180px;">Property No.</th>
-                            <th style="min-width: 280px;">Asset</th>
-                            <th style="min-width: 160px;">Review Issue</th>
-                            <th style="min-width: 320px;">Endorsement</th>
-                            <th style="min-width: 220px;">Follow-up</th>
+                            <th class="ua-style-min-width-140px-1f11889">Session</th>
+                            <th class="ua-style-min-width-180px-a3a2743">Property No.</th>
+                            <th class="ua-style-min-width-280px-c71f9e7">Asset</th>
+                            <th class="ua-style-min-width-160px-1cf2946">Review Issue</th>
+                            <th class="ua-style-min-width-320px-69a267d">Endorsement</th>
+                            <th class="ua-style-min-width-220px-1576afc">Follow-up</th>
                         </tr>
                     </thead>
                     <tbody>

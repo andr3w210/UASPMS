@@ -234,7 +234,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <button type="button" class="btn btn-sm btn-outline-secondary po-extend-partial-filter">Partial only</button>
                     </div>
                 </div>
-                <div id="poExtendListScroll" style="max-height:560px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+                <div id="poExtendListScroll" class="ua-style-max-height-560px-overflow-y-auto-display-f-7dc70d4">
                     <?php foreach ($attentionPurchaseOrders as $po): ?>
                         <?php
                         $isOverdue = ($po['attention_bucket'] ?? '') === 'overdue';
@@ -377,8 +377,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         <td><?php echo h(date('M d, Y', strtotime($extension['old_expected_delivery_date']))); ?></td>
                                         <td><?php echo h(date('M d, Y', strtotime($extension['new_expected_delivery_date']))); ?></td>
                                         <td><?php echo h((string) ($extension['requested_extension_days'] ?? 0)); ?> day(s)</td>
-                                        <td style="min-width: 220px;"><?php echo h($extension['reason']); ?></td>
-                                        <td style="min-width: 180px;"><?php echo h($extension['remarks'] ?? ''); ?></td>
+                                        <td class="ua-style-min-width-220px-1576afc"><?php echo h($extension['reason']); ?></td>
+                                        <td class="ua-style-min-width-180px-a3a2743"><?php echo h($extension['remarks'] ?? ''); ?></td>
                                         <td><?php echo h(date('M d, Y g:i A', strtotime($extension['created_at']))); ?></td>
                                     </tr>
                                 <?php endforeach; ?>

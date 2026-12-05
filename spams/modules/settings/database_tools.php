@@ -1146,7 +1146,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                              class="d-none"></div>
                     <?php endif; ?>
 
-                    <div id="backupToastHost" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1100;"></div>
+                    <div id="backupToastHost" class="toast-container position-fixed top-0 end-0 p-3 ua-style-z-index-1100-33858c0"></div>
 
                     <div id="backupRunNotice" class="alert alert-info d-none" role="status" aria-live="polite"></div>
 

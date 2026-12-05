@@ -209,14 +209,14 @@ foreach ($groups as $group) {
                                     <div class="small fw-semibold"><?php echo h($brandModel ?: 'No brand / model recorded'); ?></div>
                                     <div class="small text-muted">Serial No.: <?php echo h($unit['serial_no'] ?: 'Not recorded'); ?></div>
                                 </div>
-                                <div style="width: 180px; max-width: 100%;">
+                                <div class="ua-style-width-180px-max-width-100-3356568">
                                     <input type="text"
                                            class="form-control form-control-sm"
                                            name="unit_remarks[<?php echo (int) $unit['id']; ?>]"
                                            data-group-id="<?php echo h($groupId); ?>"
                                            placeholder="Unit remarks">
                                 </div>
-                                <div style="width: 240px; max-width: 100%;">
+                                <div class="ua-style-width-240px-max-width-100-43444ad">
                                     <label class="form-label small mb-1" for="unit_photo_<?php echo (int) $unit['id']; ?>">Take / Upload Photo</label>
                                     <input type="file"
                                            class="form-control form-control-sm"

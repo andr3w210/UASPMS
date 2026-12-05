@@ -7,6 +7,19 @@ function h(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+function render_field_errors(array $fieldErrors, string $field): string
+{
+    if (empty($fieldErrors[$field]) || !is_array($fieldErrors[$field])) {
+        return '';
+    }
+
+    $output = '';
+    foreach ($fieldErrors[$field] as $message) {
+        $output .= '<div class="invalid-feedback d-block">' . h((string) $message) . '</div>';
+    }
+    return $output;
+}
+
 function render_page_header(string $title, array $breadcrumbs, ?array $primaryAction = null): void
 {
     ?>
@@ -642,6 +655,11 @@ function format_quantity($value): string
     return number_format((float) $value, 0);
 }
 
+function progress_width_class(int $percentage): string
+{
+    return 'ua-progress-width-' . max(0, min(100, $percentage));
+}
+
 function operational_status_label(string $domain, string $status): string
 {
     $status = trim($status);
@@ -652,6 +670,11 @@ function operational_status_label(string $domain, string $status): string
     $labels = [
         'purchase_order' => ['encoded' => 'Encoded', 'partial' => 'Partial', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
         'receiving' => ['draft' => 'Draft', 'partial' => 'Partial', 'completed' => 'Completed', 'cancelled' => 'Cancelled', 'rejected' => 'With Rejected Items'],
+        'distribution' => ['posted' => 'Posted', 'cancelled' => 'Cancelled'],
+        'disposal' => ['pending' => 'Pending', 'approved' => 'Approved', 'posted' => 'Posted', 'cancelled' => 'Cancelled'],
+        'maintenance' => ['scheduled' => 'Scheduled', 'in_progress' => 'In Progress', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
+        'employee' => ['active' => 'Active', 'inactive' => 'Inactive'],
+        'user' => ['active' => 'Active', 'inactive' => 'Inactive', 'locked' => 'Locked', 'password_change_required' => 'Password Change Required'],
         'posted_transaction' => ['posted' => 'Posted', 'cancelled' => 'Cancelled'],
         'stock_adjustment' => ['pending' => 'Pending', 'approved' => 'Approved', 'cancelled' => 'Cancelled'],
         'count_session' => ['open' => 'Open', 'closed' => 'Closed'],
@@ -677,6 +700,8 @@ function operational_status_badge_class(string $domain, string $status): string
         'open' => 'text-bg-success',
         'posted' => 'text-bg-success',
         'active' => 'text-bg-success',
+        'scheduled' => 'text-bg-info',
+        'in_progress' => 'text-bg-info',
         'partial' => 'text-bg-warning',
         'pending' => 'text-bg-warning',
         'for_repair' => 'text-bg-warning',
@@ -686,6 +711,12 @@ function operational_status_badge_class(string $domain, string $status): string
         'for_disposal' => 'text-bg-danger',
         'missing' => 'text-bg-danger',
         'rejected' => 'text-bg-danger',
+        'locked' => 'text-bg-danger',
+        'unserviceable' => 'text-bg-danger',
+        'lost' => 'text-bg-danger',
+        'transferred' => 'text-bg-info',
+        'returned' => 'text-bg-info',
+        'password_change_required' => 'text-bg-warning',
         'wrong_accountable' => 'text-bg-info',
         'wrong_office' => 'text-bg-info',
         'draft' => 'text-bg-secondary',

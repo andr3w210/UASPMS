@@ -52,7 +52,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <h4 class="mb-1"><?php echo h($row['full_name'] ?: $row['username']); ?></h4>
                     <div class="text-muted">
                         <?php echo h($row['role_name'] ?? ''); ?> &middot; @<?php echo h($row['username']); ?>
-                        &nbsp;<span class="badge <?php echo $active ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo $active ? 'Active' : 'Inactive'; ?></span>
+                        &nbsp;<?php echo operational_status_badge('user', $active ? 'active' : 'inactive'); ?>
                         <?php if ($locked): ?><span class="badge bg-danger-lt">Locked</span><?php endif; ?>
                         <?php if ((int) ($row['must_change_password'] ?? 0) === 1): ?><span class="badge bg-warning-lt">Password change required</span><?php endif; ?>
                     </div>

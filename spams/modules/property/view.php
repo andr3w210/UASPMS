@@ -2662,7 +2662,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         <div class="col-md-6">
                                             <label class="form-label">Item Classification</label>
                                             <div class="d-flex gap-2 align-items-start">
-                                                <div class="flex-grow-1" style="min-width: 0;">
+                                                <div class="flex-grow-1 ua-style-min-width-0-367da99">
                                                     <select name="classification_id" id="asset_classification_id" class="form-select">
                                                 <option value="0">Keep current classification</option>
                                                 <?php foreach ($classificationOptions as $option): ?>
@@ -3070,9 +3070,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <table class="table table-sm align-middle mb-0">
                                 <thead>
                                     <tr>
-                                        <th style="width: 140px;">Date</th>
-                                        <th style="width: 180px;">Event</th>
-                                        <th style="width: 180px;">Reference</th>
+                                        <th class="ua-style-width-140px-7a1ab98">Date</th>
+                                        <th class="ua-style-width-180px-34f7b3d">Event</th>
+                                        <th class="ua-style-width-180px-34f7b3d">Reference</th>
                                         <th>Details</th>
                                     </tr>
                                 </thead>
