@@ -6,6 +6,7 @@ $db = db();
 $page_title = 'IIRUP';
 $errors = [];
 $rows = [];
+$schemaReady = false;
 $asOf = trim((string) ($_GET['as_of'] ?? date('Y-m-d')));
 $isPrint = isset($_GET['print']) && $_GET['print'] === '1';
 $isExport = isset($_GET['export']) && $_GET['export'] === 'excel';
@@ -14,7 +15,10 @@ $hasAccountDefaultUsefulLifeYears = $db ? schema_has_column($db, 'account_codes'
 
 if (!$db) {
     $errors[] = 'Unable to connect to the database.';
+} elseif (!schema_has_column($db, 'disposals', 'carrying_amount_at_disposal')) {
+    $errors[] = 'Database schema is outdated: apply migration 127 before using IIRUP disposal figures.';
 } else {
+    $schemaReady = true;
     $accountDefaultSelect = $hasAccountDefaultUsefulLifeYears
         ? 'ac.default_useful_life_years AS account_default_useful_life_years,'
         : 'NULL AS account_default_useful_life_years,';
@@ -104,7 +108,7 @@ foreach ($rows as $index => $row) {
     $totalCarryingAmount += (float) $depreciation['carrying_amount'];
 }
 
-if ($isExport) {
+if ($isExport && $schemaReady) {
     $exportRows = [];
     foreach ($rows as $row) {
         $exportRows[] = [
@@ -124,7 +128,7 @@ if ($isExport) {
     export_excel_rows('iirup_' . date('Ymd') . '.xls', ['Date Acquired', 'Particulars / Articles', 'Property No.', 'Qty', 'Unit Cost', 'Total Cost', 'Accumulated Depreciation', 'Accumulated Impairment Losses', 'Carrying Amount', 'Remarks', 'Disposal'], $exportRows);
 }
 
-if ($isPrint) {
+if ($isPrint && $schemaReady) {
     foreach ($rows as $index => $row) {
         $rows[$index]['fund_number'] = iirup_fund_number($row['fund_code'] ?? '', $row['fund_source'] ?? '');
     }
@@ -147,7 +151,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 <section class="row g-4"><div class="col-12"><div class="card"><div class="card-body p-4">
 <div class="report-page-shell">
-<div class="report-toolbar"><div><h5 class="report-toolbar-title mb-0">IIRUP</h5><p class="report-toolbar-copy">Review disposed and unserviceable equipment before printing the official Inventory and Inspection Report of Unserviceable Property.</p></div><div class="report-toolbar-actions"><a href="<?php echo h(base_url('modules/reports/iirup.php?as_of=' . urlencode($asOf) . '&export=excel')); ?>" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a><a href="<?php echo h(base_url('modules/reports/iirup.php?as_of=' . urlencode($asOf) . '&print=1')); ?>" class="btn btn-primary" target="_blank"><i class="bi bi-printer me-1"></i>Print</a></div></div>
+<div class="report-toolbar"><div><h5 class="report-toolbar-title mb-0">IIRUP</h5><p class="report-toolbar-copy">Review disposed and unserviceable equipment before printing the official Inventory and Inspection Report of Unserviceable Property.</p></div><div class="report-toolbar-actions"><?php if ($schemaReady): ?><a href="<?php echo h(base_url('modules/reports/iirup.php?as_of=' . urlencode($asOf) . '&export=excel')); ?>" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a><a href="<?php echo h(base_url('modules/reports/iirup.php?as_of=' . urlencode($asOf) . '&print=1')); ?>" class="btn btn-primary" target="_blank"><i class="bi bi-printer me-1"></i>Print</a><?php else: ?><span class="btn btn-outline-secondary disabled" aria-disabled="true">Report requires migration 127</span><?php endif; ?></div></div>
 <div class="report-summary-grid"><div class="report-summary-card"><div class="report-summary-label">Loaded Assets</div><div class="report-summary-value"><?php echo number_format($rowCount); ?></div><div class="report-summary-note">Unserviceable equipment in the current IIRUP view.</div></div><div class="report-summary-card"><div class="report-summary-label">Carrying Amount</div><div class="report-summary-value"><?php echo number_format($totalCarryingAmount, 2); ?></div><div class="report-summary-note">As-of carrying amount after accumulated depreciation.</div></div><div class="report-summary-card"><div class="report-summary-label">Cutoff Date</div><div class="report-summary-value"><?php echo h(!empty($asOf) ? date('M d, Y', strtotime($asOf)) : '-'); ?></div><div class="report-summary-note">Reference date for the printout header.</div></div></div>
 <?php if ($errors): ?><div class="alert alert-danger"><?php foreach ($errors as $error): ?><div><?php echo h($error); ?></div><?php endforeach; ?></div><?php endif; ?>
 <div class="report-filter-card"><h6 class="report-filter-title">Filter Report</h6><form method="get" class="row g-3 align-items-end"><div class="col-md-4"><label class="form-label">As Of</label><input type="date" class="form-control" name="as_of" value="<?php echo h($asOf); ?>"></div><div class="col-md-8 d-flex gap-2"><button type="submit" class="btn btn-primary">Load Report</button><a href="<?php echo base_url('modules/reports/iirup.php'); ?>" class="btn btn-outline-secondary">Reset</a></div></form></div>

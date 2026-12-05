@@ -17,6 +17,7 @@ $db = db();
 $page_title = 'Disposals';
 $flash = get_flash();
 $errors = [];
+$schemaReady = false;
 $available = [];
 $rows = [];
 $employees = [];
@@ -56,17 +57,14 @@ if (!in_array($typeFilter, ['all', 'semi_expendable', 'equipment'], true)) {
 
 if (!$db) {
     $errors[] = 'Unable to connect to the database.';
+} elseif (!schema_has_column($db, 'disposals', 'source_type')) {
+    $errors[] = 'Database schema is outdated: disposals.source_type is missing. Apply latest migrations before continuing.';
+} elseif (!schema_has_column($db, 'disposals', 'legacy_asset_id')) {
+    $errors[] = 'Database schema is outdated: disposals.legacy_asset_id is missing. Apply latest migrations before continuing.';
+} elseif (!schema_has_column($db, 'disposals', 'inspection_committee')) {
+    $errors[] = 'Database schema is outdated: apply migration 127 before recording disposal inspection, appraisal, proceeds, or WMR details.';
 } else {
-    if (!schema_has_column($db, 'disposals', 'source_type')) {
-        $errors[] = 'Database schema is outdated: disposals.source_type is missing. Apply latest migrations before continuing.';
-    }
-    if (!schema_has_column($db, 'disposals', 'legacy_asset_id')) {
-        $errors[] = 'Database schema is outdated: disposals.legacy_asset_id is missing. Apply latest migrations before continuing.';
-    }
-    if (!schema_has_column($db, 'disposals', 'inspection_committee')) {
-        $errors[] = 'Database schema is outdated: apply migration 127 before recording disposal inspection, appraisal, proceeds, or WMR details.';
-    }
-
+    $schemaReady = true;
     $employeeResult = $db->query("SELECT id, first_name, middle_name, last_name, suffix_name FROM employees WHERE is_active = 1 ORDER BY last_name ASC, first_name ASC");
     if ($employeeResult) {
         $employees = $employeeResult->fetch_all(MYSQLI_ASSOC);
@@ -694,7 +692,13 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <h5 class="report-toolbar-title mb-0">Disposals</h5>
                             <p class="report-toolbar-copy">Select items already returned and received back by the Supply Office, then record which returned assets will proceed to final disposal.</p>
                         </div>
-                        <div class="report-toolbar-actions"><a href="<?php echo h(base_url('modules/reports/wmr.php')); ?>" class="btn btn-outline-primary">Waste Materials Report</a></div>
+                        <div class="report-toolbar-actions">
+                            <?php if ($schemaReady): ?>
+                                <a href="<?php echo h(base_url('modules/reports/wmr.php')); ?>" class="btn btn-outline-primary">Waste Materials Report</a>
+                            <?php else: ?>
+                                <span class="btn btn-outline-secondary disabled" aria-disabled="true">WMR requires migration 127</span>
+                            <?php endif; ?>
+                        </div>
                     </div>
 
                     <?php if ($flash): ?>
@@ -749,6 +753,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </form>
                     </div>
 
+                    <?php if ($schemaReady): ?>
                     <div class="report-filter-card">
                         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-2">
                             <div>
@@ -856,6 +861,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </div>
                         </form>
                     </div>
+                    <?php endif; ?>
 
                     <div class="report-table-card table-responsive mobile-table-frame">
                         <table class="table align-middle">
@@ -907,6 +913,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <td><?php if ($row['gain_loss_on_disposal'] !== null): ?><?php echo h(number_format((float) $row['gain_loss_on_disposal'], 2)); ?><?php elseif (!empty($row['gain_loss_not_computed_reason'])): ?>Not computed<div class="small text-muted"><?php echo h($row['gain_loss_not_computed_reason']); ?></div><?php else: ?>—<?php endif; ?></td>
                                         </tr>
                                     <?php endforeach; ?>
+                                <?php elseif (!$schemaReady): ?>
+                                    <tr><td colspan="9" class="text-center text-muted py-4">Disposal records are unavailable until the required database migration is applied.</td></tr>
                                 <?php else: ?>
                                     <tr><td colspan="9" class="text-center text-muted py-4">No disposal records yet.</td></tr>
                                 <?php endif; ?>
