@@ -8,13 +8,21 @@ if (!$db) {
 $tables = ['distribution_item_details', 'receiving_item_details'];
 foreach ($tables as $t) {
     echo "Columns in $t:\n";
-    $res = $db->query("SHOW COLUMNS FROM `" . $db->real_escape_string($t) . "`");
-    if ($res) {
+    $stmt = $db->prepare('SELECT COLUMN_NAME AS Field, COLUMN_TYPE AS Type, IS_NULLABLE AS is_nullable FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY ORDINAL_POSITION');
+    if ($stmt) {
+        $stmt->bind_param('s', $t);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $columnCount = $res->num_rows;
         while ($row = $res->fetch_assoc()) {
-            echo " - " . $row['Field'] . " (" . $row['Type'] . ")" . ($row['Null']==='NO' ? ' NOT NULL' : '') . "\n";
+            echo " - " . $row['Field'] . " (" . $row['Type'] . ")" . ($row['is_nullable'] === 'NO' ? ' NOT NULL' : '') . "\n";
+        }
+        $stmt->close();
+        if ($columnCount === 0) {
+            echo "  (table not found)\n";
         }
     } else {
-        echo "  (table not found)\n";
+        echo "  (unable to inspect table)\n";
     }
     echo "\n";
 }

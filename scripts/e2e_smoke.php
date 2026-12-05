@@ -113,7 +113,10 @@ try {
     // If no office exists, create a temporary one (will be rolled back)
     if ($officeId === 0) {
         $oname = 'E2E Test Office ' . time();
-        $db->query(sprintf("INSERT INTO offices (office_name, is_active) VALUES ('%s', 1)", $db->real_escape_string($oname)));
+        $officeInsert = $db->prepare('INSERT INTO offices (office_name, is_active) VALUES (?, 1)');
+        $officeInsert->bind_param('s', $oname);
+        $officeInsert->execute();
+        $officeInsert->close();
         $officeId = (int) $db->insert_id;
         echo "Inserted temporary office #$officeId\n";
     }
@@ -122,23 +125,19 @@ try {
         $eno = 'E2E' . time();
         $fname = 'E2E';
         $lname = 'User';
-        $db->query(sprintf("INSERT INTO employees (office_id, employee_no, first_name, last_name, is_active) VALUES (%d, '%s', '%s', '%s', 1)", $officeId, $db->real_escape_string($eno), $db->real_escape_string($fname), $db->real_escape_string($lname)));
+        $employeeInsert = $db->prepare('INSERT INTO employees (office_id, employee_no, first_name, last_name, is_active) VALUES (?, ?, ?, ?, 1)');
+        $employeeInsert->bind_param('isss', $officeId, $eno, $fname, $lname);
+        $employeeInsert->execute();
+        $employeeInsert->close();
         $employeeId = (int) $db->insert_id;
         echo "Inserted temporary employee #$employeeId\n";
     }
     $totalAmount = $lineTotal;
-    $q = sprintf(
-        "INSERT INTO distributions (system_reference, document_type, document_no, distribution_date, office_id, employee_id, purpose, remarks, status, total_amount, created_by) VALUES ('%s', 'ics', '%s', '%s', NULLIF(%d,0), NULLIF(%d,0), '', '', 'posted', %F, %d)",
-        $db->real_escape_string($distSystemRef),
-        $db->real_escape_string($docNo),
-        $db->real_escape_string($distDate),
-        $officeId,
-        $employeeId,
-        $totalAmount,
-        $userId
-    );
-    $db->query($q);
-    $distributionId = (int) $db->insert_id;
+    $distributionInsert = $db->prepare("INSERT INTO distributions (system_reference, document_type, document_no, distribution_date, office_id, employee_id, purpose, remarks, status, total_amount, created_by) VALUES (?, 'ics', ?, ?, NULLIF(?, 0), NULLIF(?, 0), '', '', 'posted', ?, ?)");
+    $distributionInsert->bind_param('sssiidi', $distSystemRef, $docNo, $distDate, $officeId, $employeeId, $totalAmount, $userId);
+    $distributionInsert->execute();
+    $distributionId = (int) $distributionInsert->insert_id;
+    $distributionInsert->close();
     echo "Created distribution #$distributionId\n";
 
     // Check whether the DB has the issuance_item_id column (migration may not have been applied)
@@ -166,31 +165,48 @@ try {
     if (!empty($stockItemId)) {
         $issRef = next_module_code($db, 'issuances');
         $issDate = date('Y-m-d');
-        // Insert issuance header via escaped query
-        $db->query(sprintf("INSERT INTO issuances (system_reference, issuance_date, office_id, employee_id, purpose, remarks, status, total_amount, created_by) VALUES ('%s','%s', NULLIF(%d,0), NULLIF(%d,0), '', '', 'posted', %F, %d)", $db->real_escape_string($issRef), $db->real_escape_string($issDate), $officeId, $employeeId, $totalAmount, $userId));
-        $issuanceId = (int) $db->insert_id;
+        $issuanceInsert = $db->prepare("INSERT INTO issuances (system_reference, issuance_date, office_id, employee_id, purpose, remarks, status, total_amount, created_by) VALUES (?, ?, NULLIF(?, 0), NULLIF(?, 0), '', '', 'posted', ?, ?)");
+        $issuanceInsert->bind_param('ssiidi', $issRef, $issDate, $officeId, $employeeId, $totalAmount, $userId);
+        $issuanceInsert->execute();
+        $issuanceId = (int) $issuanceInsert->insert_id;
+        $issuanceInsert->close();
         echo "Created issuance #$issuanceId\n";
 
         // issuance_item
-        $db->query(sprintf("INSERT INTO issuance_items (issuance_id, stock_item_id, quantity_issued, unit_cost, line_total, remarks) VALUES (%d, %d, %F, %F, %F, '')", $issuanceId, $stockItemId, $qtyAccepted, $unitCost, $lineTotal));
-        $issItemId = (int) $db->insert_id;
+        $issuanceItemInsert = $db->prepare("INSERT INTO issuance_items (issuance_id, stock_item_id, quantity_issued, unit_cost, line_total, remarks) VALUES (?, ?, ?, ?, ?, '')");
+        $issuanceItemInsert->bind_param('iiddd', $issuanceId, $stockItemId, $qtyAccepted, $unitCost, $lineTotal);
+        $issuanceItemInsert->execute();
+        $issItemId = (int) $issuanceItemInsert->insert_id;
+        $issuanceItemInsert->close();
         echo "Created issuance_item #$issItemId\n";
 
         // update stock_items
-        $db->query(sprintf("UPDATE stock_items SET quantity_issued = quantity_issued + %F, quantity_on_hand = quantity_on_hand - %F WHERE id = %d", $qtyAccepted, $qtyAccepted, $stockItemId));
+        $stockUpdate = $db->prepare('UPDATE stock_items SET quantity_issued = quantity_issued + ?, quantity_on_hand = quantity_on_hand - ? WHERE id = ?');
+        $stockUpdate->bind_param('ddi', $qtyAccepted, $qtyAccepted, $stockItemId);
+        $stockUpdate->execute();
+        $stockUpdate->close();
         echo "Updated stock on hand for #$stockItemId\n";
 
         // stock movement for issuance
-        $db->query(sprintf("INSERT INTO stock_movements (stock_item_id, movement_type, movement_date, reference_type, reference_id, quantity_in, quantity_out, balance_after, remarks, created_by) VALUES (%d, 'issue', '%s', 'issuance', %d, 0.00, %F, %F, '', %d)", $stockItemId, $db->real_escape_string($issDate), $issuanceId, $qtyAccepted, ($qtyAccepted * -1), $userId));
+        $balanceAfterIssue = 0.0;
+        $movementInsert = $db->prepare("INSERT INTO stock_movements (stock_item_id, movement_type, movement_date, reference_type, reference_id, quantity_in, quantity_out, balance_after, remarks, created_by) VALUES (?, 'issue', ?, 'issuance', ?, 0.00, ?, ?, '', ?)");
+        $movementInsert->bind_param('isiddi', $stockItemId, $issDate, $issuanceId, $qtyAccepted, $balanceAfterIssue, $userId);
+        $movementInsert->execute();
+        $movementInsert->close();
         echo "Inserted issuance movement for stock #$stockItemId\n";
     }
 
     // Summary queries
-    $counts = [];
-    foreach (['receivings','receiving_items','stock_items','stock_movements','distributions','distribution_items','issuances','issuance_items'] as $tbl) {
-        $r = $db->query("SELECT COUNT(*) AS c FROM " . $tbl . "");
-        $counts[$tbl] = $r->fetch_assoc()['c'] ?? 0;
-    }
+    $countResult = $db->query("SELECT
+        (SELECT COUNT(*) FROM receivings) AS receivings,
+        (SELECT COUNT(*) FROM receiving_items) AS receiving_items,
+        (SELECT COUNT(*) FROM stock_items) AS stock_items,
+        (SELECT COUNT(*) FROM stock_movements) AS stock_movements,
+        (SELECT COUNT(*) FROM distributions) AS distributions,
+        (SELECT COUNT(*) FROM distribution_items) AS distribution_items,
+        (SELECT COUNT(*) FROM issuances) AS issuances,
+        (SELECT COUNT(*) FROM issuance_items) AS issuance_items");
+    $counts = $countResult ? ($countResult->fetch_assoc() ?: []) : [];
 
     echo "Summary counts (db-wide):\n";
     foreach ($counts as $k=>$v) echo " - $k: $v\n";

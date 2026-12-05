@@ -246,8 +246,15 @@ function action_main(array $argv): void
 
 function table_exists(mysqli $db, string $table): bool
 {
-    $res = $db->query("SHOW TABLES LIKE '" . $db->real_escape_string($table) . "'");
-    return $res && $res->num_rows > 0;
+    $stmt = $db->prepare('SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? LIMIT 1');
+    if (!$stmt) {
+        return false;
+    }
+    $stmt->bind_param('s', $table);
+    $stmt->execute();
+    $exists = $stmt->get_result()->num_rows > 0;
+    $stmt->close();
+    return $exists;
 }
 
 function parse_upload(string $filePath): array

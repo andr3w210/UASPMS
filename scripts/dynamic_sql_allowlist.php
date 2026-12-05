@@ -1,6 +1,10 @@
 <?php
 /** Each entry is an individually reviewed semantic callsite fingerprint. */
 return [
+    'scripts/apply_migration_126.php:query:535cf1f89bfe7c5022656aad7af08eeb5570d13eb12a725fce6c64fb5cb434ab' => 'This statement is a single trusted SQL statement split from the checked-in migration 126 file; its parser preserves compound trigger bodies.',
+    'scripts/backfill_classification_metadata.php:query:8ce5e7c232a206a1c8c57168c8afca185991b9de5fbdc3f076104dadcaa4095d' => 'This variable contains a fixed SELECT literal; it does not include request or file input.',
+    'scripts/backfill_fuel_ris_excel_fields.php:query:2973c3ef879b86ff86a594486fb9f701d095e9efa8d91f12d5623276578a1b2c' => 'This variable contains a fixed SELECT literal; the subsequent updates bind all row values.',
+    'scripts/backfill_legacy_asset_classifications.php:query:9d483e74e0a4e3a0274fc2ab6840b7f51f396e7ec28a443d3222eb66eb9ac495' => 'This variable contains a fixed SELECT literal; updates bind database-derived row values.',
     'spams/app/config/init.php:prepare:072903b9bd0968fe376ce1e44e612ecd0eea5dc493b8fddc6589c805bbe28f11' => 'spams/app/config/init.php selects SQL fragments from fixed schema checks or finite filter branches; request values are held in the prepared statement parameter list.',
     'spams/app/helpers/audit.php:prepare:a769ba58382c534f14e743ba152ba765ee7b1b57eafb61bec43d368abe087d49' => 'audit_fetch_row_snapshot() validates the table, ID column, and selected columns as SQL identifiers, quotes them, and binds the record ID.',
     'spams/app/helpers/common.php:prepare:4102742efb8733a5ab6b2705ae351417e171034536b462256eb5ad53422dffa5' => 'has_foreign_key_reference() gets table/column identifiers from INFORMATION_SCHEMA, doubles embedded backticks, and binds the referenced record ID.',
