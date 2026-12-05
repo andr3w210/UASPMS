@@ -11,7 +11,14 @@ function trip_db(): ?mysqli
     }
 
     $attempted = true;
-    $mysqli = new mysqli(TRIP_DB_HOST, TRIP_DB_USER, TRIP_DB_PASS, TRIP_DB_NAME);
+    try {
+        $mysqli = new mysqli(TRIP_DB_HOST, TRIP_DB_USER, TRIP_DB_PASS, TRIP_DB_NAME);
+    } catch (mysqli_sql_exception $exception) {
+        error_log('Trip DB connect error: ' . $exception->getMessage());
+        $mysqli = null;
+        return null;
+    }
+
     if ($mysqli->connect_errno) {
         error_log('Trip DB connect error: ' . $mysqli->connect_error);
         $mysqli = null;
