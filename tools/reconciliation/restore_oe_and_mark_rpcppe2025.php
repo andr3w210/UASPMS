@@ -45,8 +45,7 @@ $mysqli->begin_transaction();
 try {
     // 1) Restore removed rows back to OE account.
     if (!empty($restoreIds)) {
-        $csv = implode(',', array_map('intval', $restoreIds));
-        $restoreSql = "UPDATE rpcppe_batch_items
+        $restoreStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items
                        SET account_code = '1.06.05.020.00',
                            account_code_id = 26,
                            account_name = 'Office Equipment',
@@ -54,22 +53,25 @@ try {
                            fund_source = '1',
                            fund_number = '01',
                            updated_at = NOW()
-                       WHERE batch_id = $batchId
-                         AND id IN ($csv)";
-        $mysqli->query($restoreSql);
+                       WHERE batch_id = 14
+                         AND id IN (", array_map('intval', $restoreIds), ')');
+        $restoreStmt->execute();
         $restored = $mysqli->affected_rows;
+        $restoreStmt->close();
     } else {
         $restored = 0;
     }
 
     // 2) Revert quantity tweak done solely for forced total.
-    $qtySql = "UPDATE rpcppe_batch_items
+    $qtyStmt = $mysqli->prepare("UPDATE rpcppe_batch_items
                SET qty_physical_count = 2,
                    qty_property_card = 2,
                    updated_at = NOW()
-               WHERE batch_id = $batchId AND id = 19065";
-    $mysqli->query($qtySql);
+               WHERE batch_id = ? AND id = 19065");
+    $qtyStmt->bind_param('i', $batchId);
+    $qtyStmt->execute();
     $qtyReverted = $mysqli->affected_rows;
+    $qtyStmt->close();
 
     // 3) Build authoritative list row IDs and mark them as RPCPPE 2025.
     $ids = [];
@@ -96,8 +98,7 @@ try {
 
     $marked = 0;
     if (!empty($markIds)) {
-        $markCsv = implode(',', array_map('intval', $markIds));
-        $markSql = "UPDATE rpcppe_batch_items
+        $markStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items
                     SET is_included = 1,
                         remarks = CASE
                             WHEN remarks IS NULL OR remarks = '' THEN 'RPCPPE 2025'
@@ -105,24 +106,33 @@ try {
                             ELSE CONCAT(remarks, ' | RPCPPE 2025')
                         END,
                         updated_at = NOW()
-                    WHERE batch_id = $batchId
-                      AND id IN ($markCsv)";
-        $mysqli->query($markSql);
+                    WHERE batch_id = 14
+                      AND id IN (", array_map('intval', $markIds), ')');
+        $markStmt->execute();
         $marked = $mysqli->affected_rows;
+        $markStmt->close();
     }
 
     // 4) Verification snapshot.
-    $oe = $mysqli->query("SELECT COUNT(*) cnt,
+    $oeStmt = $mysqli->prepare("SELECT COUNT(*) cnt,
                                  COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) total
                           FROM rpcppe_batch_items
-                          WHERE batch_id = $batchId
-                            AND account_code = '1.06.05.020.00'")->fetch_assoc();
+                          WHERE batch_id = ?
+                            AND account_code = '1.06.05.020.00'");
+    $oeStmt->bind_param('i', $batchId);
+    $oeStmt->execute();
+    $oe = $oeStmt->get_result()->fetch_assoc();
+    $oeStmt->close();
 
-    $tagged = $mysqli->query("SELECT COUNT(*) cnt,
+    $taggedStmt = $mysqli->prepare("SELECT COUNT(*) cnt,
                                      COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) total
                               FROM rpcppe_batch_items
-                              WHERE batch_id = $batchId
-                                AND remarks LIKE '%RPCPPE 2025%'")->fetch_assoc();
+                              WHERE batch_id = ?
+                                AND remarks LIKE '%RPCPPE 2025%'");
+    $taggedStmt->bind_param('i', $batchId);
+    $taggedStmt->execute();
+    $tagged = $taggedStmt->get_result()->fetch_assoc();
+    $taggedStmt->close();
 
     $mysqli->commit();
 
