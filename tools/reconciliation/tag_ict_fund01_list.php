@@ -98,36 +98,53 @@ if (count($ids) === 0) {
     exit(0);
 }
 
-$idCsv = implode(',', array_map('intval', $ids));
+$idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
 
 $mysqli->begin_transaction();
 try {
     // Remove this exact tag from current scope to avoid stale rows.
     $clearSql = "UPDATE rpcppe_batch_items
-                 SET remarks = TRIM(REPLACE(REPLACE(remarks, ' | $tag', ''), '$tag', ''))
+                 SET remarks = TRIM(REPLACE(REPLACE(remarks, CONCAT(' | ', ?), ''), ?, ''))
                  WHERE $scopeWhere
                    AND remarks LIKE CONCAT('%', ?, '%')";
     $clearStmt = $mysqli->prepare($clearSql);
-    $clearStmt->bind_param('is', $batchId, $tag);
+    $clearStmt->bind_param('ssis', $tag, $tag, $batchId, $tag);
     $clearStmt->execute();
     $clearStmt->close();
 
     $tagSql = "UPDATE rpcppe_batch_items
                SET remarks = CASE
-                    WHEN remarks IS NULL OR remarks = '' THEN '$tag'
-                    WHEN remarks LIKE CONCAT('%', '$tag', '%') THEN remarks
-                    ELSE CONCAT(remarks, ' | $tag')
+                    WHEN remarks IS NULL OR remarks = '' THEN ?
+                    WHEN remarks LIKE CONCAT('%', ?, '%') THEN remarks
+                    ELSE CONCAT(remarks, ' | ', ?)
                END,
                is_included = 1,
                updated_at = NOW()
-               WHERE id IN ($idCsv)";
-    $mysqli->query($tagSql);
+               WHERE id IN ($idPlaceholders)";
+    $tagStmt = $mysqli->prepare($tagSql);
+    $tagParams = ['sss' . str_repeat('i', count($ids)), &$tag, &$tag, &$tag];
+    foreach ($ids as &$taggedId) {
+        $tagParams[] = &$taggedId;
+    }
+    unset($taggedId);
+    call_user_func_array([$tagStmt, 'bind_param'], $tagParams);
+    $tagStmt->execute();
+    $tagStmt->close();
 
     $summarySql = "SELECT COUNT(*) AS rows_count,
                           ROUND(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)), 2) AS total
                    FROM rpcppe_batch_items
-                   WHERE id IN ($idCsv)";
-    $summary = $mysqli->query($summarySql)->fetch_assoc();
+                   WHERE id IN ($idPlaceholders)";
+    $summaryStmt = $mysqli->prepare($summarySql);
+    $summaryParams = [str_repeat('i', count($ids))];
+    foreach ($ids as &$summaryId) {
+        $summaryParams[] = &$summaryId;
+    }
+    unset($summaryId);
+    call_user_func_array([$summaryStmt, 'bind_param'], $summaryParams);
+    $summaryStmt->execute();
+    $summary = $summaryStmt->get_result()->fetch_assoc();
+    $summaryStmt->close();
 
     $taggedScopeSql = "SELECT COUNT(*) AS rows_count,
                               ROUND(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)), 2) AS total

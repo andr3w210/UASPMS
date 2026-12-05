@@ -300,4 +300,9 @@ return [
     'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:400735ff1ff3d817cadc6d109caaa47b76b6b4f41a9a69828e5866fd869f2b08' => 'Fixed aggregate SELECT template; batch, fund, account, and prefix values are bound.',
     'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:bfdef93c6b609d9e68396f488722bd084eb46da00ed01de0c4e9bdbc4c833d75' => 'Fixed verification SELECT binds batch ID; fund and status filters are code-authored literals.',
     'tools/reconciliation/reconcile_oe_authority_total.php:prepare:7fb0b99ac25d1321a89cb57acd9a3d5f6b994311305fafa3b0b3e99677980213' => 'Fixed token-search SELECT; batch ID and every token pattern are supplied through bound parameters.',
+    'tools/reconciliation/tag_ict_fund01_list.php:prepare:139b8a9028b1ab7e5a13c5982fd4447df8f33aebb62b4542fefc412a9d7292f9' => 'Fixed scope predicate is code-authored; batch ID and all token patterns are bound.',
+    'tools/reconciliation/tag_ict_fund01_list.php:prepare:c8726d3ce9fb8d278fa717fd01fdc559bb7e33d91afee962ae237eee3535c185' => 'Fixed scope predicate is code-authored; tag values and batch ID are bound.',
+    'tools/reconciliation/tag_ict_fund01_list.php:prepare:174ebc31c4e78906b0cabb6d4001a8f1295ddc78d186ee0bacd20a086ec8b557' => 'Tag values and matched integer row IDs are bound; the IN-list contains only generated placeholders.',
+    'tools/reconciliation/tag_ict_fund01_list.php:prepare:a1bb774a4280b7b6162842d68742412a5ad638b0fa748b4099e54b052a69f097' => 'Summary SELECT binds every matched integer row ID through generated placeholders.',
+    'tools/reconciliation/tag_ict_fund01_list.php:prepare:dd1c82d4014deda69a8a87f07d5dd5979b14d326050e626780b2df9089e1f0ec' => 'Fixed scope predicate is code-authored; batch ID and tag values are bound.',
 ];
