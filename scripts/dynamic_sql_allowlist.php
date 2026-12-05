@@ -289,4 +289,5 @@ return [
     'tools/backfills/repair_duplicate_temp_property_numbers.php:prepare:e035ca64fa85660beed736c1105492f9258108641e5ab7b0d0dfd9f91da9b79a' => 'Table and ID-column identifiers come from a fixed code-authored target array; all data values are bound.',
     'tools/backfills/sync_property_numbers_all_tables.php:query:3b65a6aebb76bda52ad3f6d668f402b9ab363c568683a4089c2bb5f0ae54659e' => 'Update statements are selected from the fixed code-authored table map; no user input enters these statements.',
     'tools/backfills/sync_property_numbers_all_tables.php:query:947bb297df479b2de7d8db2b6d7262541ac28772ccd7dd20dc79875b551bb677' => 'Table identifiers are iterated from a fixed code-authored allowlist.',
+    'tools/reconciliation/retag_rpcppe2025_unique.php:prepare:ebab0a5c4c3d69fe6b7745db971409f93b8b897165308937a41b338f44cb9197' => 'Tag text and batch ID are bound; the only SQL fragment is a placeholder list generated from validated integer row IDs.',
 ];
