@@ -4,7 +4,7 @@
 
 ## Continuation audit — 2026-12-06
 
-**Revision reviewed:** `0a43d62`.
+**Revision reviewed:** `5928a1c` plus the current RPCPPE batch request-hardening change.
 
 | Area | Result | Evidence |
 |---|---|---|
@@ -16,6 +16,7 @@
 | Multipart imports | **Hardened in code** | Shared validation now verifies PHP upload provenance and actual file size; CSV/XLSX imports for legacy assets, Fuel RIS, and PAR/ICS reconciliation are capped at 10 MB. Legacy Asset and Fuel RIS create forms show the cap. Five changed PHP files pass `php -l`; `git diff --check` passes. |
 | Numbered migrations 126–128 | **Code-reviewed; DB verification pending** | Trigger runner parsing, repeatable column/index/FK guards, and schema-only intent were inspected. No migration was applied, and trigger/FK/version/re-run behavior remains unverified on a disposable MariaDB schema. |
 | XLSX expansion | **Mitigated in code; resource verification pending** | Shared validation rejects archives with more than 512 entries, any entry above 20 MB expanded, or total expanded content above 50 MB before XML parsing. It is applied to CSV/XLSX import and RPCPPE batch readers. No adversarial ZIP fixture or production-sized workbook was run; the limits may need calibration if legitimate spreadsheets exceed them. |
+| RPCPPE batch POST contract | **Hardened in code** | All batch actions now use strict action-specific request schemas, including IDs, date/year, tracking enum, and workbook path. Workbook paths use a normalized directory-boundary check instead of a raw string prefix. PHP lint and both static security scanners pass. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
 

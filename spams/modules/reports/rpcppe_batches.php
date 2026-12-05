@@ -1880,6 +1880,40 @@ if (!$db) {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = trim((string) ($_POST['action'] ?? ''));
+        $batchIdRule = ['type' => 'int', 'min' => 1, 'required' => true];
+        request_schema_enforce([
+            'create_batch' => [
+                'batch_year' => ['type' => 'int', 'min' => 2000, 'max' => (int) date('Y') + 2, 'required' => true],
+                'as_of_date' => ['type' => 'date', 'required' => true],
+                'batch_name' => ['type' => 'string', 'max' => 150],
+                'notes' => ['type' => 'string', 'max' => 4000],
+            ],
+            'create_next_year_batch' => [],
+            'delete_batch' => ['batch_id' => $batchIdRule],
+            'load_live' => ['batch_id' => $batchIdRule],
+            'sync_live_missing' => ['batch_id' => $batchIdRule],
+            'sync_disposals' => ['batch_id' => $batchIdRule],
+            'carry_forward' => [
+                'batch_id' => $batchIdRule,
+                'source_batch_id' => ['type' => 'int', 'min' => 0],
+            ],
+            'finalize_batch' => ['batch_id' => $batchIdRule],
+            'import_property_numbers' => [
+                'batch_id' => $batchIdRule,
+                'excel_path' => ['type' => 'string', 'max' => 500, 'required' => true],
+            ],
+            'toggle_include' => [
+                'batch_id' => $batchIdRule,
+                'item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'include_value' => ['type' => 'bool'],
+            ],
+            'update_item_tracking' => [
+                'batch_id' => $batchIdRule,
+                'item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'is_included' => ['type' => 'bool'],
+                'reconciliation_status' => ['type' => 'enum', 'enum' => array_keys(rpcppe_status_options()), 'required' => true],
+            ],
+        ], 'action');
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
         }
@@ -2156,7 +2190,10 @@ if (!$db) {
 
                         if ($absolutePath === false || !is_file($absolutePath)) {
                             $errors[] = 'Excel file not found: ' . $excelPathInput;
-                        } elseif (strpos($absolutePath, $workspaceRoot) !== 0) {
+                        } elseif (stripos(
+                            str_replace('\\', '/', $absolutePath),
+                            rtrim(str_replace('\\', '/', $workspaceRoot), '/') . '/'
+                        ) !== 0) {
                             $errors[] = 'Excel path is outside the workspace.';
                         } else {
                             [$excelRows, $xlsxStats, $xlsxErrors] = rpcppe_extract_visible_rows_from_xlsx($absolutePath);
