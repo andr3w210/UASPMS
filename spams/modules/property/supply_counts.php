@@ -84,6 +84,26 @@ function extract_supply_scan_code(string $rawValue): string
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = trim((string) ($_POST['action'] ?? ''));
+    $idRule = ['type' => 'int', 'min' => 1, 'required' => true];
+    request_schema_enforce([
+        'create_session' => [
+            'count_type' => ['type' => 'enum', 'enum' => array_keys($countTypes), 'required' => true],
+            'count_date' => ['type' => 'date', 'required' => true],
+            'notes' => ['type' => 'string', 'max' => 4000],
+        ],
+        'update_item' => [
+            'session_id' => $idRule,
+            'item_id' => $idRule,
+            'counted_quantity' => ['type' => 'float', 'min' => 0],
+            'remarks' => ['type' => 'string', 'max' => 1000],
+        ],
+        'scan_item' => [
+            'session_id' => $idRule,
+            'scan_value' => ['type' => 'string', 'max' => 255],
+            'scan_increment' => ['type' => 'float', 'min' => 0],
+        ],
+        'close_session' => ['session_id' => $idRule],
+    ], 'action');
 
     if (!csrf_verify()) {
         $errors[] = 'Invalid CSRF token.';
