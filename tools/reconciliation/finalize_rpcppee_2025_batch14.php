@@ -219,13 +219,16 @@ $verifySql = "
                END
            ), 2) AS final_total
     FROM rpcppe_batch_items
-    WHERE batch_id = {$batchId}
+    WHERE batch_id = ?
       AND reconciliation_status = 'reconciled'
       AND fund_source IN ('01','05','06','07')
     GROUP BY fund_source, account_code, account_name
     ORDER BY fund_source, account_code
 ";
-$verifyRes = $db->query($verifySql);
+$verifyStmt = $db->prepare($verifySql);
+$verifyStmt->bind_param('i', $batchId);
+$verifyStmt->execute();
+$verifyRes = $verifyStmt->get_result();
 
 $csvPath = __DIR__ . DIRECTORY_SEPARATOR . 'exports' . DIRECTORY_SEPARATOR . 'rpcppee_2025_final_reconcile_batch14_summary.csv';
 $csv = fopen($csvPath, 'w');
@@ -269,6 +272,7 @@ while ($row = $verifyRes->fetch_assoc()) {
 }
 
 fclose($csv);
+$verifyStmt->close();
 
 echo str_repeat('-', 120) . "\n";
 echo "Deleted prior adjustment rows: {$deletedRows}\n";

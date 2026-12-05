@@ -296,4 +296,7 @@ return [
     'tools/reconciliation/fix_oe_by_authority.php:prepare:cb5a9cffcc3dd5e10d6cd558240090b4bd8a8f3a8aa7cd4680fcff7ecf57cebf' => 'The NOT IN placeholder count derives from a fixed code-authored serial list; each serial value is bound.',
     'tools/reconciliation/fix_oe_by_authority.php:prepare:9673060327e5d7b8e280357439bc0597270747a84623dd545013e9a771a30b9d' => 'The IN placeholder count derives from a fixed code-authored serial list; each serial value is bound.',
     'tools/reconciliation/fix_oe_by_authority.php:query:e891846368947e884d8bcedd84c143f7a5e092cc0335e2932479002397fa1352' => 'Fixed read-only final verification aggregate with literal account and batch filters.',
+    'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:ef5695767efb55c8ac41fdabfcfe476084fa5721a2c9bb9aff67bd770022442c' => 'Fixed INSERT template; all inserted row and timestamp values are bound.',
+    'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:400735ff1ff3d817cadc6d109caaa47b76b6b4f41a9a69828e5866fd869f2b08' => 'Fixed aggregate SELECT template; batch, fund, account, and prefix values are bound.',
+    'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:bfdef93c6b609d9e68396f488722bd084eb46da00ed01de0c4e9bdbc4c833d75' => 'Fixed verification SELECT binds batch ID; fund and status filters are code-authored literals.',
 ];
