@@ -101,7 +101,7 @@ $mysqli->begin_transaction();
 try {
 // Remove these items (move to null account or flag as unclassified)
 if (count($itemsToRemove) > 0) {
-    $removeStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items 
+    $removeStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items
               SET account_code = NULL, 
                   account_code_id = NULL,
                   account_name = NULL,
@@ -148,7 +148,7 @@ echo "\nTotal to move: " . count($itemsToMove) . " items / " . number_format($mo
 
 // Move these items to Office Equipment
 if (count($itemsToMove) > 0) {
-    $moveStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items 
+    $moveStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items
               SET account_code = '1.06.05.020.00', 
                   account_code_id = 26,
                   account_name = 'Office Equipment',
