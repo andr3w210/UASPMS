@@ -78,8 +78,12 @@ if (!$stmt) {
 }
 
 // Build params and bind
-$params = $authoritySerialNumbers;
-$stmt->bind_param($typeStr, ...$params);
+$params = [$typeStr];
+foreach ($authoritySerialNumbers as &$serialNumber) {
+    $params[] = &$serialNumber;
+}
+unset($serialNumber);
+call_user_func_array([$stmt, 'bind_param'], $params);
 $stmt->execute();
 $result = $stmt->get_result();
 
@@ -97,8 +101,7 @@ $mysqli->begin_transaction();
 try {
 // Remove these items (move to null account or flag as unclassified)
 if (count($itemsToRemove) > 0) {
-    $removeIds = implode(',', $itemsToRemove);
-    $query = "UPDATE rpcppe_batch_items 
+    $removeStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items 
               SET account_code = NULL, 
                   account_code_id = NULL,
                   account_name = NULL,
@@ -106,10 +109,10 @@ if (count($itemsToRemove) > 0) {
                   fund_source = NULL,
                   fund_number = NULL,
                   updated_at = NOW()
-              WHERE id IN ($removeIds)";
-    if ($mysqli->query($query)) {
-        echo ($apply ? "Removed " : "Would remove ") . $mysqli->affected_rows . " incorrect items from Office Equipment\n\n";
-    }
+              WHERE id IN (", array_map('intval', $itemsToRemove), ')');
+    $removeStmt->execute();
+    echo ($apply ? "Removed " : "Would remove ") . $mysqli->affected_rows . " incorrect items from Office Equipment\n\n";
+    $removeStmt->close();
 }
 
 // STEP 2: Move items from the authority list that are in OTHER accounts into OE
@@ -124,7 +127,12 @@ $query = "SELECT id, account_code, serial_no, brand, model, unit_cost, qty_physi
            AND serial_no IN ($placeholders)";
 
 $stmt = $mysqli->prepare($query);
-$stmt->bind_param($typeStr, ...$params);
+$params = [$typeStr];
+foreach ($authoritySerialNumbers as &$serialNumber) {
+    $params[] = &$serialNumber;
+}
+unset($serialNumber);
+call_user_func_array([$stmt, 'bind_param'], $params);
 $stmt->execute();
 $result = $stmt->get_result();
 
@@ -140,8 +148,7 @@ echo "\nTotal to move: " . count($itemsToMove) . " items / " . number_format($mo
 
 // Move these items to Office Equipment
 if (count($itemsToMove) > 0) {
-    $moveIds = implode(',', $itemsToMove);
-    $query = "UPDATE rpcppe_batch_items 
+    $moveStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items 
               SET account_code = '1.06.05.020.00', 
                   account_code_id = 26,
                   account_name = 'Office Equipment',
@@ -149,10 +156,10 @@ if (count($itemsToMove) > 0) {
                   fund_source = '1',
                   fund_number = '01',
                   updated_at = NOW()
-              WHERE id IN ($moveIds)";
-    if ($mysqli->query($query)) {
-        echo ($apply ? "Moved " : "Would move ") . $mysqli->affected_rows . " items into Office Equipment\n\n";
-    }
+              WHERE id IN (", array_map('intval', $itemsToMove), ')');
+    $moveStmt->execute();
+    echo ($apply ? "Moved " : "Would move ") . $mysqli->affected_rows . " items into Office Equipment\n\n";
+    $moveStmt->close();
 }
 
 // FINAL VERIFICATION

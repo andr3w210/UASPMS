@@ -293,4 +293,7 @@ return [
     'tools/reconciliation/create_rpcppee_2025_final_batch.php:prepare:aeb6b74c7cf3f7b6550d482a585a31a8bf67e9b155af0dfcd3549bdea70ebbe2' => 'Target/source batch IDs and eligible fund values are bound; the IN-list consists only of a placeholder count derived from the fixed eligible-fund list.',
     'tools/reconciliation/reclassify_to_oe.php:prepare:b81831217d1b9b2d3c2ba18ce90624afdca71bda751f85ef17028464c8201944' => 'Account metadata and every row ID are bound; the IN-list consists only of a placeholder count derived from a fixed integer list.',
     'tools/reconciliation/reclassify_to_oe.php:query:c40cbecaf9384f16521e2c092cdd81f3d4350110f7a0a495c475a6df8ad18140' => 'Fixed read-only Office Equipment verification aggregate with no interpolated values.',
+    'tools/reconciliation/fix_oe_by_authority.php:prepare:cb5a9cffcc3dd5e10d6cd558240090b4bd8a8f3a8aa7cd4680fcff7ecf57cebf' => 'The NOT IN placeholder count derives from a fixed code-authored serial list; each serial value is bound.',
+    'tools/reconciliation/fix_oe_by_authority.php:prepare:9673060327e5d7b8e280357439bc0597270747a84623dd545013e9a771a30b9d' => 'The IN placeholder count derives from a fixed code-authored serial list; each serial value is bound.',
+    'tools/reconciliation/fix_oe_by_authority.php:query:e891846368947e884d8bcedd84c143f7a5e092cc0335e2932479002397fa1352' => 'Fixed read-only final verification aggregate with literal account and batch filters.',
 ];
