@@ -272,4 +272,6 @@ return [
     'tools/reconciliation/repair_null_legacy_snapshot_batch14.php:prepare:f9189f463229583057ad52988290d6a8dd17975d6f3fb65208d2a286c12a55a7' => 'Fixed property-match repair UPDATE binds the selected batch ID.',
     'tools/reconciliation/repair_null_legacy_snapshot_batch14.php:prepare:3fd01f054150785c3556d82a6b3100df5682b41fe1d5e8ced9402e78e44af8e9' => 'Fixed fallback UPDATE binds the selected batch ID.',
     'tools/reconciliation/repair_null_legacy_snapshot_batch14.php:prepare:753307fbe9672bf2f75ce03b03911e4df50273028126c445cc61fc51a97e8d2f' => 'Fixed read-only repair report SELECT binds the selected batch ID.',
+    'tools/reconciliation/repair_and_tag_ict_fund01_option2.php:prepare:2e071a7d974fb9f570ad4e7f4e5bc40ebecbd20c2ed574b2403ba7fefffae2ad' => 'Tag text is bound and the only SQL fragment is a placeholder list generated from validated integer row IDs.',
+    'tools/reconciliation/repair_and_tag_ict_fund01_option2.php:prepare:e472d67b1ae58f3ce09569081b04608f9d82d16da23b7348134d8472a4066631' => 'Read-only total query binds every selected integer row ID through placeholders.',
 ];

@@ -95,10 +95,10 @@ try {
     // Clear current tag in batch 14 before re-applying.
     $clearStmt = $mysqli->prepare(
         "UPDATE rpcppe_batch_items
-         SET remarks = TRIM(REPLACE(REPLACE(remarks, ' | $tag', ''), '$tag', ''))
+         SET remarks = TRIM(REPLACE(REPLACE(remarks, CONCAT(' | ', ?), ''), ?, ''))
          WHERE batch_id = ? AND remarks LIKE CONCAT('%', ?, '%')"
     );
-    $clearStmt->bind_param('is', $batchId, $tag);
+    $clearStmt->bind_param('ssis', $tag, $tag, $batchId, $tag);
     $clearStmt->execute();
     $clearStmt->close();
 
@@ -200,24 +200,42 @@ try {
 
     // Apply tag to all selected IDs (including existing matches)
     if (!empty($taggedIds)) {
-        $idCsv = implode(',', array_map('intval', array_keys($taggedIds)));
+        $idList = array_map('intval', array_keys($taggedIds));
+        $idPlaceholders = implode(',', array_fill(0, count($idList), '?'));
         $tagSql = "UPDATE rpcppe_batch_items
                    SET remarks = CASE
-                        WHEN remarks IS NULL OR remarks = '' THEN '$tag'
-                        WHEN remarks LIKE CONCAT('%', '$tag', '%') THEN remarks
-                        ELSE CONCAT(remarks, ' | $tag')
+                        WHEN remarks IS NULL OR remarks = '' THEN ?
+                        WHEN remarks LIKE CONCAT('%', ?, '%') THEN remarks
+                        ELSE CONCAT(remarks, ' | ', ?)
                    END,
                    is_included = 1,
                    updated_at = NOW()
-                   WHERE id IN ($idCsv)";
-        $mysqli->query($tagSql);
+                   WHERE id IN ($idPlaceholders)";
+        $tagStmt = $mysqli->prepare($tagSql);
+        $tagParams = ['sss' . str_repeat('i', count($idList)), &$tag, &$tag, &$tag];
+        foreach ($idList as &$taggedId) {
+            $tagParams[] = &$taggedId;
+        }
+        unset($taggedId);
+        call_user_func_array([$tagStmt, 'bind_param'], $tagParams);
+        $tagStmt->execute();
+        $tagStmt->close();
 
-        $sum = $mysqli->query(
+        $sumStmt = $mysqli->prepare(
             "SELECT COUNT(*) AS rows_count,
                     ROUND(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)), 2) AS total
              FROM rpcppe_batch_items
-             WHERE id IN ($idCsv)"
-        )->fetch_assoc();
+             WHERE id IN ($idPlaceholders)"
+        );
+        $sumParams = [str_repeat('i', count($idList))];
+        foreach ($idList as &$sumId) {
+            $sumParams[] = &$sumId;
+        }
+        unset($sumId);
+        call_user_func_array([$sumStmt, 'bind_param'], $sumParams);
+        $sumStmt->execute();
+        $sum = $sumStmt->get_result()->fetch_assoc();
+        $sumStmt->close();
 
         $mysqli->commit();
 
