@@ -42,9 +42,10 @@ $ids[19199] = true; // LED WALL SET-(ABRAM)
 
 $idList = array_keys($ids);
 sort($idList);
-$csv = implode(',', $idList);
-
-$sum = $m->query("SELECT COUNT(*) cnt, COALESCE(SUM(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1)),0) total FROM rpcppe_batch_items WHERE id IN ($csv)")->fetch_assoc();
+$sumStmt = tools_prepare_int_list($m, 'SELECT COUNT(*) cnt, COALESCE(SUM(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1)),0) total FROM rpcppe_batch_items WHERE id IN (', $idList, ')');
+$sumStmt->execute();
+$sum = $sumStmt->get_result()->fetch_assoc() ?: [];
+$sumStmt->close();
 
 echo "Set rows: {$sum['cnt']}\n";
 echo "Set total (current qty): " . number_format((float)$sum['total'],2) . "\n";

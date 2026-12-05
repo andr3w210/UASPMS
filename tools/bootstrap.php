@@ -35,6 +35,44 @@ function tools_db(): mysqli
     return $m;
 }
 
+/**
+ * Prepare a query whose only dynamic SQL component is a list of integer value
+ * placeholders. Prefix and suffix must be trusted, code-authored SQL fragments.
+ */
+function tools_prepare_int_list(mysqli $db, string $prefix, array $ids, string $suffix = ''): mysqli_stmt
+{
+    if (!$ids) {
+        throw new InvalidArgumentException('An integer-list query requires at least one ID.');
+    }
+
+    $ids = array_values(array_map(static function ($id): int {
+        if (!is_int($id) && !(is_string($id) && ctype_digit($id))) {
+            throw new InvalidArgumentException('Integer-list query values must be non-negative integers.');
+        }
+        return (int) $id;
+    }, $ids));
+
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $db->prepare($prefix . $placeholders . $suffix);
+    if (!$stmt) {
+        throw new RuntimeException('Unable to prepare integer-list query.');
+    }
+
+    $types = str_repeat('i', count($ids));
+    $bindValues = [$types];
+    foreach ($ids as $index => &$id) {
+        $bindValues[] = &$id;
+    }
+    unset($id);
+
+    if (!call_user_func_array([$stmt, 'bind_param'], $bindValues)) {
+        $stmt->close();
+        throw new RuntimeException('Unable to bind integer-list query values.');
+    }
+
+    return $stmt;
+}
+
 function tools_audit_maintenance_db(): mysqli
 {
     if (!defined('AUDIT_MAINT_DB_USER') || trim((string) AUDIT_MAINT_DB_USER) === ''

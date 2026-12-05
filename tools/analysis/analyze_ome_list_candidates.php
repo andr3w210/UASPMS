@@ -33,12 +33,13 @@ $sets = [
 echo PHP_EOL."--- SET SUMS ---".PHP_EOL;
 foreach ($sets as $name => $ids) {
     $ids = array_values(array_unique($ids));
-    $idCsv = implode(',', $ids);
-    $q = "SELECT COUNT(*) cnt,
+    $sumStmt = tools_prepare_int_list($m, "SELECT COUNT(*) cnt,
                  COALESCE(SUM(ROUND(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1),2)),0) total
           FROM rpcppe_batch_items
-          WHERE batch_id=14 AND id IN ($idCsv)";
-    $r = $m->query($q)->fetch_assoc();
+          WHERE batch_id=14 AND id IN (", $ids, ')');
+    $sumStmt->execute();
+    $r = $sumStmt->get_result()->fetch_assoc() ?: [];
+    $sumStmt->close();
     echo $name." | rows=".$r['cnt']." | total=".number_format((float)$r['total'],2).PHP_EOL;
 }
 
@@ -59,11 +60,11 @@ echo "delta(block-total minus target)=".number_format(15361948.75 - $target,2).P
 
 // Build candidate pool from this block + known linked rows and solve exact 14,859,918.75.
 $candidateIds = array_values(array_unique(array_merge(range(19396,19453), [18840,20612,19414,19415,19419,19424,19433,19434,19435,19436,19437,19438,19440,19441,19443,19446,19447,19448])));
-$idCsv2 = implode(',', $candidateIds);
-$res2 = $m->query("SELECT id, ROUND(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1),2) total, LEFT(REPLACE(REPLACE(item_description,'\\r',' '),'\\n',' '),100) item_description
+$candidateStmt = tools_prepare_int_list($m, "SELECT id, ROUND(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1),2) total, LEFT(REPLACE(REPLACE(item_description,'\\r',' '),'\\n',' '),100) item_description
                   FROM rpcppe_batch_items
-                  WHERE batch_id=14 AND id IN ($idCsv2)
-                  ORDER BY id");
+                  WHERE batch_id=14 AND id IN (", $candidateIds, ') ORDER BY id');
+$candidateStmt->execute();
+$res2 = $candidateStmt->get_result();
 
 $pool = [];
 while($r = $res2->fetch_assoc()){
@@ -74,6 +75,7 @@ while($r = $res2->fetch_assoc()){
         'desc'=>$r['item_description'],
     ];
 }
+$candidateStmt->close();
 
 $target = 14859918.75;
 $targetCents = (int)round($target*100);

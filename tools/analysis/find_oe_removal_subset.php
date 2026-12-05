@@ -147,13 +147,15 @@ echo "Best removal total: " . number_format($removeTotal/100,2) . " | diff " . n
 echo "IDs to remove: " . implode(',', $removeIds) . "\n\n";
 
 if (!empty($removeIds)) {
-    $idCsv = implode(',', $removeIds);
-    $res = $m->query("SELECT id, serial_no, brand, model,
+    $removeStmt = tools_prepare_int_list($m, "SELECT id, serial_no, brand, model,
                              ROUND(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1),2) AS total
-                      FROM rpcppe_batch_items WHERE id IN ($idCsv) ORDER BY id");
+                      FROM rpcppe_batch_items WHERE id IN (", $removeIds, ') ORDER BY id');
+    $removeStmt->execute();
+    $res = $removeStmt->get_result();
     while ($r = $res->fetch_assoc()) {
         echo "ID {$r['id']} | {$r['serial_no']} | {$r['brand']} {$r['model']} | {$r['total']}\n";
     }
+    $removeStmt->close();
 }
 
 $m->close();
