@@ -22,6 +22,7 @@
 | Inventory count POST/AJAX contracts | **Hardened in code** | Session/item IDs, statuses, dates, scan values, location fields, and bulk item lists now use action-specific schemas; AJAX scan and undo endpoints validate JSON request bodies. Existing CSRF and role checks remain. |
 | Supply count POST contracts | **Hardened in code** | Session creation, counted-quantity updates, barcode scans, and session closing now validate action-specific fields and bounds while retaining existing CSRF/session-state checks. |
 | RIS issuance POST contract | **Hardened in code** | The issuance header and keyed line-item fields now use a strict request schema with date, office/employee, quantity, remarks, and 500-line bounds. Existing on-hand and transaction checks remain. |
+| Transfer POST contracts | **Hardened in code** | Direct, bulk, searched-asset transfer, and administrator batch-cancellation routes now use action-specific schemas for destination/source accountability, dates, transfer types, and capped asset-key lists. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
 

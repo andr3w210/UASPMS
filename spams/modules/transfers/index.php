@@ -682,6 +682,37 @@ if (!$db) {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = trim((string) ($_POST['action'] ?? 'direct_transfer'));
+        $optionalIdRule = ['type' => 'int', 'min' => 0];
+        $destinationFields = [
+            'transfer_date' => ['type' => 'date', 'required' => true],
+            'transfer_type' => ['type' => 'enum', 'enum' => array_keys(transfer_type_options()), 'required' => true],
+            'to_office_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'to_employee_id' => $optionalIdRule,
+            'to_responsibility_code_id' => $optionalIdRule,
+            'reason' => ['type' => 'string', 'max' => 255],
+            'remarks' => ['type' => 'string', 'max' => 4000],
+        ];
+        request_schema_enforce([
+            'direct_transfer' => array_merge($destinationFields, [
+                'mode' => ['type' => 'enum', 'enum' => ['direct']],
+                'asset_key' => ['type' => 'string', 'max' => 150, 'required' => true],
+            ]),
+            'bulk_transfer' => array_merge($destinationFields, [
+                'mode' => ['type' => 'enum', 'enum' => ['bulk'], 'required' => true],
+                'source_office_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'source_employee_id' => $optionalIdRule,
+                'asset_keys' => ['type' => 'list', 'items' => ['type' => 'string', 'max' => 150], 'max_items' => 500],
+            ]),
+            'search_transfer' => array_merge($destinationFields, [
+                'mode' => ['type' => 'enum', 'enum' => ['search'], 'required' => true],
+                'query' => ['type' => 'string', 'max' => 255],
+                'source_type' => ['type' => 'string', 'max' => 30],
+                'item_type' => ['type' => 'string', 'max' => 30],
+                'current_office_id' => $optionalIdRule,
+                'current_employee_id' => $optionalIdRule,
+                'asset_keys' => ['type' => 'list', 'items' => ['type' => 'string', 'max' => 150], 'max_items' => 500, 'required' => true],
+            ]),
+        ], 'action');
         if ($action === 'direct_transfer') {
             foreach ($form as $k => $v) {
                 $form[$k] = trim((string) ($_POST[$k] ?? ''));

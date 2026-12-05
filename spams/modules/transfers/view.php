@@ -25,6 +25,7 @@ function transfer_batch_person_name(array $row, string $prefix): string
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') === 'cancel_batch') {
+    request_schema_enforce(['cancel_batch' => []], 'action');
     if (!$canCancelBatch) {
         $errors[] = 'Only administrators can cancel a transfer document.';
     } elseif (!csrf_verify()) {
