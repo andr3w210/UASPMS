@@ -49,7 +49,7 @@ $stockRiskSummary = [
 ];
 $lowStockThreshold = defined('LOW_STOCK_THRESHOLD') ? max(0, (int) LOW_STOCK_THRESHOLD) : 5;
 
-if ($db) {
+if ($db && !$isRequestingOfficer) {
     $currentYear = (int) date('Y');
     $tableExists = static fn (mysqli $connection, string $tableName): bool => schema_has_table($connection, $tableName);
     $columnExists = static fn (mysqli $connection, string $tableName, string $columnName): bool => schema_has_column($connection, $tableName, $columnName);
