@@ -378,12 +378,13 @@ function li_parse_xlsx_file(string $filePath): array
 
 function li_parse_upload(array $file): array
 {
+    $filePath = validate_uploaded_file($file, 10 * 1024 * 1024, 'Import file');
     $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
     if ($ext === 'csv') {
-        return li_parse_csv_file($file['tmp_name']);
+        return li_parse_csv_file($filePath);
     }
     if ($ext === 'xlsx') {
-        return li_parse_xlsx_file($file['tmp_name']);
+        return li_parse_xlsx_file($filePath);
     }
     throw new RuntimeException('Only CSV and XLSX files are supported.');
 }
@@ -646,6 +647,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <div class="col-md-8">
                         <label class="form-label">Legacy File</label>
                         <input type="file" name="legacy_file" class="form-control" accept=".csv,.xlsx" required>
+                        <div class="form-text">CSV or XLSX, up to 10 MB.</div>
                         <div class="form-text">Required headers: `property_number`, `inventory_type`, `description`. Optional: `po_number`, `fund` or `fund_number`, `classification`, `account_code`, `supplier`, `brand`, `model`, `serial_no`, `acquisition_date` or `date_acquired`, `quantity`, `unit_cost`, `office`, `employee`, `responsibility_code`, `condition_status`, `remarks`.</div>
                     </div>
                     <div class="col-md-4 d-flex gap-2 flex-wrap">

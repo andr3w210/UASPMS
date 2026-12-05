@@ -155,6 +155,25 @@ function uploads_debug_logging_enabled(): bool
     return spams_env('UPLOAD_DEBUG_LOG', '0') === '1';
 }
 
+function validate_uploaded_file(array $file, int $maxBytes, string $label = 'File'): string
+{
+    if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        throw new RuntimeException($label . ' upload failed. Please try again.');
+    }
+
+    $tmpName = (string) ($file['tmp_name'] ?? '');
+    if ($tmpName === '' || !is_uploaded_file($tmpName)) {
+        throw new RuntimeException($label . ' upload could not be verified.');
+    }
+
+    $size = filesize($tmpName);
+    if ($size === false || $size <= 0 || $size > $maxBytes) {
+        throw new RuntimeException($label . ' must be no larger than ' . number_format($maxBytes / 1048576, 0) . ' MB.');
+    }
+
+    return $tmpName;
+}
+
 function store_uploaded_image(array $file, string $relativeDirectory, array &$errors, int $maxBytes = 5242880): ?string
 {
     // Normalize error code to int — sometimes values arrive as strings from multipart implementations.

@@ -1,5 +1,22 @@
 # Final verification report
 
+> **Historical snapshot:** the results below describe the repository at `285b623` on 2026-12-05. The continuation audit at the top records newer results and supersedes stale security-check claims in this snapshot.
+
+## Continuation audit — 2026-12-06
+
+**Revision reviewed:** `8f2e206` plus the working-tree upload-limit change.
+
+| Area | Result | Evidence |
+|---|---|---|
+| Dynamic SQL | **Pass** | `C:\xampp\php\php.exe scripts\check_dynamic_sql.php` reports no unreviewed dynamic SQL arguments. This supersedes the 160-finding result below. |
+| CSRF coverage | **Pass** | `C:\xampp\php\php.exe scripts\check_csrf_coverage.php` reports no missing tokens in its scanned form/fetch/XHR requests. |
+| State-changing GET routes | **Reviewed; none found** | Static inventory of module/dashboard `$_GET` action-like matches yielded read-only edit selectors, exports, and template downloads. |
+| Multipart imports | **Hardened in code** | Shared validation now verifies PHP upload provenance and actual file size; CSV/XLSX imports for legacy assets, Fuel RIS, and PAR/ICS reconciliation are capped at 10 MB. Legacy Asset and Fuel RIS create forms show the cap. Five changed PHP files pass `php -l`; `git diff --check` passes. |
+| Numbered migrations 126–128 | **Code-reviewed; DB verification pending** | Trigger runner parsing, repeatable column/index/FK guards, and schema-only intent were inspected. No migration was applied, and trigger/FK/version/re-run behavior remains unverified on a disposable MariaDB schema. |
+| XLSX expansion | **Residual risk** | The compressed upload size is capped, but the XLSX readers do not cap expanded XML entry sizes. This needs a separate archive-expansion bound before claiming full XLSX resource-exhaustion protection. |
+
+No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
+
 **Audit date:** 2026-12-05
 **Branch reviewed:** `feat/phase-5-ui-pilot` at `285b623`
 **Scope:** repository evidence and the checks listed below. This is not a deployment, database-migration, COA-compliance, or visual-accessibility certification. No application code or database was changed during this review.

@@ -33,9 +33,10 @@ function pr_col_index(string $letters): int
 
 function pr_parse_upload(array $file): array
 {
+    $filePath = validate_uploaded_file($file, 10 * 1024 * 1024, 'Item list');
     $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
     if ($ext === 'csv') {
-        $handle = fopen((string) $file['tmp_name'], 'r');
+        $handle = fopen($filePath, 'r');
         if (!$handle) throw new RuntimeException('Unable to open the CSV file.');
         $rows = [];
         while (($row = fgetcsv($handle)) !== false) $rows[] = array_map(static fn($v) => trim((string) $v), $row);
@@ -45,7 +46,7 @@ function pr_parse_upload(array $file): array
     if ($ext !== 'xlsx') throw new RuntimeException('The item list must be CSV or XLSX.');
     if (!class_exists('ZipArchive')) throw new RuntimeException('XLSX requires PHP ZipArchive. Use CSV or enable PHP zip.');
     $zip = new ZipArchive();
-    if ($zip->open((string) $file['tmp_name']) !== true) throw new RuntimeException('Unable to open the XLSX file.');
+    if ($zip->open($filePath) !== true) throw new RuntimeException('Unable to open the XLSX file.');
     $strings = [];
     if (($xml = $zip->getFromName('xl/sharedStrings.xml')) !== false && ($doc = simplexml_load_string($xml))) {
         foreach ($doc->si as $item) $strings[] = isset($item->t) ? trim((string) $item->t) : trim(implode('', array_map(static fn($r) => (string) $r->t, iterator_to_array($item->r))));

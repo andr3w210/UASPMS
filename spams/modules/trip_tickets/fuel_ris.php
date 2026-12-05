@@ -130,12 +130,13 @@ function fr_parse_xlsx_file(string $filePath): array
 
 function fr_parse_upload(array $file): array
 {
+    $filePath = validate_uploaded_file($file, 10 * 1024 * 1024, 'Import file');
     $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
     if ($ext === 'csv') {
-        return fr_parse_csv_file((string) $file['tmp_name']);
+        return fr_parse_csv_file($filePath);
     }
     if ($ext === 'xlsx') {
-        return fr_parse_xlsx_file((string) $file['tmp_name']);
+        return fr_parse_xlsx_file($filePath);
     }
 
     throw new RuntimeException('Only CSV and XLSX files are supported.');

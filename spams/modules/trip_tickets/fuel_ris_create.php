@@ -133,12 +133,13 @@ function fr_parse_xlsx_file(string $filePath): array
 
 function fr_parse_upload(array $file): array
 {
+    $filePath = validate_uploaded_file($file, 10 * 1024 * 1024, 'Import file');
     $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
     if ($ext === 'csv') {
-        return fr_parse_csv_file((string) $file['tmp_name']);
+        return fr_parse_csv_file($filePath);
     }
     if ($ext === 'xlsx') {
-        return fr_parse_xlsx_file((string) $file['tmp_name']);
+        return fr_parse_xlsx_file($filePath);
     }
 
     throw new RuntimeException('Only CSV and XLSX files are supported.');
@@ -1117,6 +1118,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <option value="purchased">Liters Purchased</option>
                         </select>
                         <input type="file" name="import_file" class="form-control" accept=".csv,.xlsx" required>
+                        <div class="form-text">CSV or XLSX, up to 10 MB.</div>
                         <button type="submit" class="btn btn-outline-primary">
                             <i class="bi bi-file-earmark-arrow-up me-1"></i> Import File
                         </button>
