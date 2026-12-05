@@ -94,8 +94,13 @@ foreach ($tagAudits as $tag) {
                    COUNT(DISTINCT CONCAT(COALESCE(fund_code,'(blank)'), '|', COALESCE(fund_source,'(blank)'), '|', COALESCE(fund_number,'(blank)'))) AS distinct_funds
             FROM rpcppe_batch_items
             WHERE batch_id = 14
-              AND remarks LIKE '%{$tag}%'";
-    $row = $m->query($sql)->fetch_assoc();
+              AND remarks LIKE ?";
+    $tagLike = '%' . $tag . '%';
+    $stmt = $m->prepare($sql);
+    $stmt->bind_param('s', $tagLike);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
     echo implode("\t", [
         $tag,
         (string) $row['row_count'],
@@ -115,10 +120,13 @@ foreach ($tagAudits as $tag) {
                        ROUND(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)), 2) AS total
                 FROM rpcppe_batch_items
                 WHERE batch_id = 14
-                  AND remarks LIKE '%{$tag}%'
+                  AND remarks LIKE ?
                 GROUP BY account_code, account_name, fund_code, fund_source, fund_number
                 ORDER BY fund_source, account_code";
-    $dist = $m->query($distSql);
+    $distStmt = $m->prepare($distSql);
+    $distStmt->bind_param('s', $tagLike);
+    $distStmt->execute();
+    $dist = $distStmt->get_result();
     while ($r = $dist->fetch_assoc()) {
         echo '  ' . implode(' | ', [
             $r['fund_code'],
@@ -130,6 +138,7 @@ foreach ($tagAudits as $tag) {
             'total=' . number_format((float) $r['total'], 2, '.', ','),
         ]) . "\n";
     }
+    $distStmt->close();
 }
 
 $m->close();
