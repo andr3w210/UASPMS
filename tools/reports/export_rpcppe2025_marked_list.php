@@ -30,14 +30,17 @@ $sql = "SELECT id, batch_id, account_code, item_description, brand, model, seria
                remarks
         FROM rpcppe_batch_items
         WHERE batch_id = 14
-          AND remarks LIKE '%$tag%'
+          AND remarks LIKE CONCAT('%', ?, '%')
         ORDER BY id";
 
-$res = $mysqli->query($sql);
-if (!$res) {
+$stmt = $mysqli->prepare($sql);
+if (!$stmt) {
     fclose($fh);
-    die('Query failed: ' . $mysqli->error . PHP_EOL);
+    die('Query preparation failed: ' . $mysqli->error . PHP_EOL);
 }
+$stmt->bind_param('s', $tag);
+$stmt->execute();
+$res = $stmt->get_result();
 
 $count = 0;
 $dbTotal = 0.0;
@@ -80,4 +83,5 @@ echo 'Normalized list total: ' . number_format($normalizedTotal, 2) . PHP_EOL;
 echo 'Expected list total: 12,344,704.00' . PHP_EOL;
 echo 'Normalized delta: ' . number_format($normalizedTotal - 12344704.00, 2) . PHP_EOL;
 
+$stmt->close();
 $mysqli->close();

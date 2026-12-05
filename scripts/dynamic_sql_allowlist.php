@@ -251,4 +251,11 @@ return [
     'tools/checks/verify_batch14_oe_after_fix.php:query:a83e2af5a7bdd99dca522600497f46c9ad95227667011b4feb6da766828b18ac' => 'Fixed read-only aggregate SELECT with literal filters.',
     'tools/checks/verify_oe_batch14.php:query:241a8c7df437e5599d82a90841cce1b46843562fe4639366250dbc0416d71e84' => 'Fixed read-only diagnostic SELECT with literal filters.',
     'tools/checks/verify_oe_batch14.php:query:a68dfea0a63534eabf97471090cb2ae2d64e14b8ea9f3257fd89e2726d0c61dd' => 'Fixed read-only batch metadata SELECT with literal ID.',
+    'tools/reports/export_oe01_audit.php:query:614eb6a900aeb7177836357bcc4baa26d597af77cadb44f9df7f88b37ea7cb69' => 'Fixed read-only export SELECT with code-authored batch and account filters.',
+    'tools/reports/export_rpcppe2025_marked_list.php:prepare:de9d4965241cd25bbd65b5ed65728e08bc6fc79fa414708a42eb6bb2b3a068d0' => 'Fixed read-only export SELECT binds the tag pattern.',
+    'tools/reports/report_batch14_fund_account_totals.php:prepare:1025856f5d4fd6b00cdb9f1d1064108e610dd429aecd02bc91d94f251ed05dc5' => 'Fixed aggregate SELECT binds its batch ID.',
+    'tools/reports/report_batch14_ict_by_fund.php:query:7545d429282aee859c702119dd638c435f359df4443ec6d419b8962d7ab7e901' => 'Fixed read-only aggregate SELECT with literal batch and account filters.',
+    'tools/reports/report_rpcppe2025_fund_account_totals.php:prepare:e2b11d76c3675f1e501710fe79c77dc7d34a3937a411ed98e7a55773374f15a6' => 'Fixed aggregate SELECT binds the tag pattern.',
+    'tools/reports/report_rpcppe2025_fund_account_totals_normalized.php:prepare:bad73cf6f705d48895c0f638dfab96eddedeb313800ab90b89f32d01bdff7d46' => 'Fixed normalized aggregate SELECT binds the tag pattern; normalization is an explicit code-authored report rule.',
+    'tools/reports/report_tagged_ict_fund_account_totals.php:prepare:f7cf0466be0f7ed5ff892da2c81593332ccaff71b50d5bab44957684491c42bd' => 'Fixed aggregate SELECT binds the code-authored tag pattern.',
 ];
