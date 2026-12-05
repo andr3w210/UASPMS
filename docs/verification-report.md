@@ -1,0 +1,128 @@
+# Final verification report
+
+**Audit date:** 2026-12-05  
+**Branch reviewed:** `feat/phase-5-ui-pilot` at `285b623`  
+**Scope:** repository evidence and the checks listed below. This is not a deployment, database-migration, COA-compliance, or visual-accessibility certification. No application code or database was changed during this review.
+
+## Commands run and results
+
+| Command | Result |
+|---|---|
+| `C:\xampp\php\php.exe scripts\tests\run.php` | **24 passed; 0 failed.** The output is reproduced below. |
+| `C:\xampp\php\php.exe scripts\check_dynamic_sql.php` | **Exit 1.** 160 unreviewed call sites remain; folder counts below. |
+| `C:\xampp\php\php.exe scripts\check_csrf_coverage.php` | **Exit 0.** `No missing CSRF tokens found in scanned form, fetch, or XMLHttpRequest requests.` |
+| Browser render at desktop/mobile widths; keyboard/contrast audit | **Not run.** No browser rendering was available in this task environment. |
+| MySQL/MariaDB migration, trigger, rollback, and concurrency verification | **Not run.** No disposable schema-only database was used. |
+| State-changing GET action inventory; independent multipart upload inventory | **Not run.** Static CSRF checker covers forms/fetch/XHR but these require separate review. |
+
+Dynamic SQL checker output, grouped as emitted:
+
+```text
+Unreviewed dynamic SQL findings by folder:
+scripts: 14
+spams/modules/receivings: 1
+tools: 3
+tools/analysis: 16
+tools/audits: 16
+tools/backfills: 21
+tools/checks: 17
+tools/reconciliation: 65
+tools/reports: 7
+Reviewed semantic callsites allowlisted: 202
+160 dynamic SQL call(s) require review or allowlisting.
+```
+
+The `spams/` finding is `spams/modules/receivings/correct_receiving.php:254`, a generated `IN` placeholder list whose IDs are bound separately. The current allowlist entry in `scripts/dynamic_sql_allowlist.php:123` uses a different fingerprint, so the scanner reports it. It is not counted as reviewed by the current checker. The remaining folder counts include operational one-off scripts; they were not reviewed individually in this final-verification phase.
+
+Test output:
+
+```text
+PASS depreciation uses 5% residual and starts next month
+PASS depreciation is capped at the residual value
+PASS disposal gain or loss uses carrying value at disposal date
+PASS disposal gain or loss is not computed without required PPE inputs
+PASS nullable decimal preserves entered zero and nulls only absent values
+PASS missing useful life computes no depreciation
+PASS useful life resolution prefers classification then account default
+PASS unit cost classification respects threshold boundaries
+PASS semi-expendable property is not depreciable
+PASS CSRF gate identifies every unsafe request method
+PASS CSRF verifier accepts form/header tokens and rejects missing tokens
+PASS HTTPS detection trusts forwarded proto only when configured
+PASS audit trigger migration runner keeps compound trigger bodies intact
+PASS RPCI computes shortages and overages in quantities and value
+PASS supplies ledger running balances use chronological movements and stored issue cost
+PASS receiving receipt reversal preserves original and restores pre-receipt balance
+PASS receiving reversal rejects non-receipts and empty receipts
+PASS operational status badges use the shared status color map and visible labels
+PASS field error helper escapes messages and handles empty fields
+PASS progress width class clamps values to the accessible chart scale
+PASS inventory report cutoff includes movements on date and excludes later movements
+PASS RPCI cutoff always follows the selected count session
+PASS RPCI signatory settings expose only the three report roles
+PASS dynamic SQL allowlist fingerprint survives line movement and distinguishes duplicate sites
+24 passed; 0 failed.
+```
+
+## Phase 1 — Security hardening
+
+| Task | Status | Evidence and verification |
+|---|---|---|
+| 1.1 Dynamic SQL review/fixes and scanner | **Partial** | The scanner exists and its allowlist has 202 reviewed fingerprints (`scripts/dynamic_sql_allowlist.php`). Required application sites were addressed in earlier work, but the current checker exits 1 with 160 findings. The listed receiving placeholder query is safe by construction but its allowlist fingerprint is stale. The one-off `tools/` findings remain unreviewed. |
+| 1.2 Append-only audit log, migration runner, maintenance route and DBA grants | **Partial** | `database/126_audit_logs_append_only.sql` adds UPDATE/DELETE triggers and a limited activity-maintenance exception; `scripts/apply_migration_126.php` preserves trigger bodies; `docs/audit-log-maintenance.md` and `docs/audit-log-grants.md` document the path and grants. Unit test verifies trigger statement splitting. Applying the migration and testing grants/triggers against MySQL were **not run**. |
+| 1.3 CSRF coverage, GET mutation conversion, upload forms | **Partial** | Central unsafe-method enforcement is in `spams/app/config/init.php:93-113`; the static form/fetch/XHR scan exits 0 with no missing tokens. A separate inventory of mutating GET routes and multipart upload forms was **not run**, so those subrequirements are not certified here. |
+| 1.4 HTTPS option, proxy trust, secure cookies and deployment guide | **Partial** | `spams/app/config/init.php:14-55` uses `FORCE_HTTPS`, `TRUSTED_PROXY`, HTTPS-aware secure cookies, and HSTS; `spams/app/config/constants.php:160-161` defines options; `.env.example:33-36` documents them; `docs/deployment-https.md` gives deployment steps. Live HTTPS/proxy behavior was **not run**. |
+
+## Phase 2 — RPCI and Supplies Ledger Card
+
+| Task | Status | Evidence and verification |
+|---|---|---|
+| Pre-coding data review and layout assumptions | **Done** | `docs/coa-gap-report.md:34-39` records the available count/movement data, assumptions, lot-level presentation, and pending Accounting confirmation. No official template was present in the repository. |
+| 2.1 RPCI and print view | **Partial** | `spams/modules/reports/rpci.php:20-66,89-103` selects a supply count session, uses its `count_date`, recomputes card balance from stock movements, and displays physical count/variance/signatories. The same file handles print output. Test output confirms cutoff and shortage/overage math. Official layout/columns remain “needs human review”; data is per receipt lot and Accounting confirmation is outstanding. |
+| 2.2 Supplies Ledger Card and navigation | **Partial** | `spams/modules/reports/supplies_ledger_card.php:39-64` provides chronological movements, lot cost, correction references, and print audit logging; `spams/modules/property/stock_card.php:241` and `spams/modules/reports/index.php:46` link it. `docs/coa-gap-report.md:10,39` flags per-lot presentation and moving-average policy for Accounting. No costing-policy confirmation or official form review was available. |
+| 2.3 Logic tests, listing, roles and print audit | **Partial** | Tests cover running balances, variance, and cutoff; report menu/link and print audit code are present. DB-backed rendering and permissions were not exercised against a live database. |
+
+## Phase 3 — Disposal chain
+
+| Task | Status | Evidence and verification |
+|---|---|---|
+| Inspect existing disposal flow before changes | **Done** | The implementation and `docs/coa-gap-report.md` describe the flow; disposal data is handled in `spams/modules/disposals/index.php`. This report verifies code presence, not live workflow behavior. |
+| 3.1 Inspection and appraisal | **Partial** | `database/127_disposal_inspection_appraisal_proceeds_wmr.sql` adds nullable fields; `spams/modules/disposals/index.php:66-99,162-184,835-842` validates/captures the required inspection/appraisal fields. Migration application and role behavior were not DB-tested. |
+| 3.2 WMR report and print view | **Partial** | `spams/modules/reports/wmr.php:9-24,59-89,104-107` supports date range, report output, and print audit logging; it shows item, quantity, unit, OR and amount. Layout remains pending Accounting verification as documented in `docs/coa-gap-report.md:15`. DB rendering was not tested. |
+| 3.3 Gain/loss calculation and IIRUP display | **Partial** | Central calculation is `spams/app/helpers/common.php:1035`; disposal capture uses it in `spams/modules/disposals/index.php:397-409`; IIRUP displays values/reasons in `spams/modules/reports/iirup.php:154`. Fixed-number and missing-input tests pass. No journal posting is present. Accounting presentation remains unconfirmed. The IIRUP Excel header at `spams/modules/reports/iirup.php:124` retains its existing 11 fields and does not add proceeds/carrying/gain-loss export columns. |
+| 3.4 Impairment | **Partial** | No computation was invented; blank placeholders remain. `docs/coa-gap-report.md:18` recommends leaving blank pending Accounting’s choice. No decision was recorded in this repository review. |
+| 3.5 COA gap report | **Partial** | `docs/coa-gap-report.md` lists evidence/statuses and consistently marks layout/compliance uncertainties as requiring human review. It is a repository review, not compliance verification. |
+
+## Phase 4 — Receiving correction
+
+| Task | Status | Evidence and verification |
+|---|---|---|
+| Replace movement deletion in line correction and receiving cancellation | **Partial** | `spams/modules/receivings/correct_receiving.php:243-318` and `spams/modules/receivings/index.php:218-287` append linked reversal movements, void stock lots, and write audit records. `database/128_receiving_correction_stock_reversals.sql` adds reversal/void metadata and constraints. Pure tests show original rows remain represented and reversal balances net to zero. Applying the migration and running rollback/concurrency tests on a disposable database were **not run** (`docs/receiving-correction-proposal.md:42-46`). |
+| Preserve ledger visibility in SLC | **Partial** | `spams/modules/reports/supplies_ledger_card.php:39` resolves corrections to the original receipt and includes the reversal line. No live-data verification was run. |
+
+## Phase 5 — UI rollout
+
+| Task | Status | Evidence and verification |
+|---|---|---|
+| 5.1 Shared page header rollout | **Partial** | Standard shell invokes `render_page_header()` in `spams/includes/topbar.php:716`; PO and Receiving set title context in `spams/modules/purchase_orders/index.php:559` and `spams/modules/receivings/index.php:92`. Standard-shell pages were not individually inspected/rendered, so rollout completeness is unverified. |
+| 5.2 Shared status map | **Partial** | Shared label/color/badge functions are in `spams/app/helpers/common.php:663-735`; tests cover representative statuses. A full inventory confirming every requested domain/page uses the helper was not run; remaining custom badge rendering exists. |
+| 5.3 Tables | **Partial** | Purchase Orders and Receiving use compact/sticky patterns; PO empty state uses `render_table_empty_state()` at `spams/modules/purchase_orders/index.php:729`; Receiving uses it at `spams/modules/receivings/index.php:2082`. A count found 63 `scope`/alignment/compact-related occurrences across the two pilot screens, not exhaustive coverage. Applying compact rows, sticky headers, scopes, numeric alignment, one Actions pattern, and shared empty states to every module was not verified. |
+| 5.4 Forms | **Partial** | PO create uses field-specific validation and `render_field_errors()`; Receiving and Distributions retain labels and required-field validation. The repo-wide audit did not verify grouped sections, label associations, and consistent form footers on every form. |
+| 5.5 Dashboard | **Partial** | `spams/dashboard/index.php:647-731,775-849` contains Requesting Officer office-scoped counts/recent distributions and at most four KPI values. The action list does not provide the specified item/office-or-supplier/age-in-days fields; it remains summary queues, not the requested ordered actionable list. For Requesting Officer, the earlier all-office queries execute before their results are reset/replaced, so data minimization is incomplete even though those arrays are not rendered in the requester view. |
+| 5.6 Inline styles | **Partial** | Screen style extraction is in `spams/assets/css/ui-patterns.css`, loaded by `spams/includes/header.php:67`. Counted non-print PHP files under `modules/`, `dashboard/`, and `includes/`, excluding reports and named print templates: **407 attributes at baseline `6b6e959`, 86 now (78.9% reduction)**. Inline `<style>` blocks remained **20 → 20**; some runtime/dynamic style attributes remain. |
+| 5.7 Gradients and `!important` | **Partial** | No `linear-gradient`/`radial-gradient` remain in `spams/assets/css/app.css` or `ua-theme.css`; `!important` count in those stylesheets fell **29 → 20**. Remaining uses include print/responsive overrides and widget/table sizing; each remaining declaration was not individually documented or visually validated. |
+| 5.8 Accessibility and responsive verification | **Not done** | No browser was available. WCAG AA contrast, 360px overflow, focus rings, label/input associations, keyboard interaction for Actions/Select2, and screenshots were **not verified**. CSS/code presence is not equivalent to a rendered accessibility test. |
+
+## Risks and recommended next steps
+
+1. Review/fix or explicitly fingerprint-allowlist the remaining 160 dynamic SQL call sites; first correct the stale receiving-call fingerprint. Prioritize any runtime `spams/` code, then decide on one-off `tools/` scripts individually.
+2. Complete a route inventory for state-changing GET actions and multipart uploads, then exercise CSRF protections in a browser.
+3. Apply migrations 126-128 to a disposable schema-only MariaDB copy; verify triggers, migration re-run behavior, rollback, and correction concurrency before production use.
+4. Obtain Accounting’s decisions/templates for RPCI/SLC lot grouping and costing, WMR, IIRUP/Stock Card layout, proceeds/gain-loss presentation, and impairment.
+5. Complete the dashboard action-list requirements and avoid running all-office data queries for Requesting Officers.
+6. Finish table/form/status rollouts and extract remaining eligible inline `<style>` blocks; preserve print-form layouts.
+7. Perform rendered desktop/mobile and keyboard/contrast checks at 360px and record screenshots/results before calling Phase 5 visually verified.
+
+## Overall result
+
+Phases 2-4 contain substantial implementation and pure-logic test coverage, but database-backed migration verification and Accounting approval remain open. Phase 1 is incomplete because the dynamic SQL checker fails and some static/security inventories were not run. Phase 5 is partial and has not received visual/accessibility verification. The test runner passes; that does not close the remaining audit items.
