@@ -8,14 +8,13 @@ if ($m->connect_error) die("Connection failed\n");
 // - Philippine Consortium ... row
 // - LMS Platform row
 $ids = array_merge(range(18591, 18612), [18613, 18614]);
-$idCsv = implode(',', $ids);
-
-$res = $m->query("SELECT id,
+$stmt = tools_prepare_int_list($m, "SELECT id,
                         ROUND(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1),2) total,
                         LEFT(REPLACE(REPLACE(item_description,'\\r',' '),'\\n',' '),150) item_description
                  FROM rpcppe_batch_items
-                 WHERE batch_id=14 AND id IN ($idCsv)
-                 ORDER BY id");
+                 WHERE batch_id=14 AND id IN (", $ids, ') ORDER BY id');
+$stmt->execute();
+$res = $stmt->get_result();
 
 $sum = 0.0;
 $count = 0;
@@ -24,6 +23,7 @@ while ($r = $res->fetch_assoc()) {
     $sum += (float)$r['total'];
     echo $r['id'] . ' | ' . number_format((float)$r['total'],2) . ' | ' . $r['item_description'] . PHP_EOL;
 }
+$stmt->close();
 
 echo PHP_EOL;
 echo 'List rows: ' . $count . PHP_EOL;
