@@ -47,7 +47,7 @@ $typeStr = str_repeat('i', $idCount);
 
 $query = "UPDATE rpcppe_batch_items 
           SET account_code = '1.06.05.020.00', 
-              account_code_id = ?, 
+              account_code_id = ?,
               account_name = ?, 
               fund_code = ?,
               fund_source = ?,
