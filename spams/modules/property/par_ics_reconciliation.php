@@ -44,6 +44,7 @@ function pr_parse_upload(array $file): array
         return $rows;
     }
     if ($ext !== 'xlsx') throw new RuntimeException('The item list must be CSV or XLSX.');
+    validate_xlsx_archive($filePath);
     if (!class_exists('ZipArchive')) throw new RuntimeException('XLSX requires PHP ZipArchive. Use CSV or enable PHP zip.');
     $zip = new ZipArchive();
     if ($zip->open($filePath) !== true) throw new RuntimeException('Unable to open the XLSX file.');

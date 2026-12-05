@@ -174,6 +174,44 @@ function validate_uploaded_file(array $file, int $maxBytes, string $label = 'Fil
     return $tmpName;
 }
 
+function validate_xlsx_archive(string $filePath, int $maxEntries = 512, int $maxEntryBytes = 20971520, int $maxTotalBytes = 52428800): void
+{
+    if (!class_exists('ZipArchive')) {
+        throw new RuntimeException('XLSX import requires PHP ZipArchive.');
+    }
+
+    $zip = new ZipArchive();
+    if ($zip->open($filePath) !== true) {
+        throw new RuntimeException('Unable to open the XLSX file.');
+    }
+
+    $totalBytes = 0;
+    try {
+        if ($zip->numFiles > $maxEntries) {
+            throw new RuntimeException('XLSX archive contains too many entries.');
+        }
+
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $entry = $zip->statIndex($index);
+            if (!is_array($entry)) {
+                throw new RuntimeException('Unable to inspect XLSX archive contents.');
+            }
+
+            $entryBytes = (int) ($entry['size'] ?? 0);
+            if ($entryBytes > $maxEntryBytes) {
+                throw new RuntimeException('XLSX archive entry exceeds the expanded-size limit.');
+            }
+
+            $totalBytes += $entryBytes;
+            if ($totalBytes > $maxTotalBytes) {
+                throw new RuntimeException('XLSX archive exceeds the expanded-size limit.');
+            }
+        }
+    } finally {
+        $zip->close();
+    }
+}
+
 function store_uploaded_image(array $file, string $relativeDirectory, array &$errors, int $maxBytes = 5242880): ?string
 {
     // Normalize error code to int — sometimes values arrive as strings from multipart implementations.

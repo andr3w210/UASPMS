@@ -302,6 +302,7 @@ function li_parse_csv_file(string $filePath): array
 
 function li_parse_xlsx_file(string $filePath): array
 {
+    validate_xlsx_archive($filePath);
     if (!class_exists('ZipArchive')) {
         throw new RuntimeException('XLSX import requires the PHP zip extension (ZipArchive). Use CSV for now or enable extension=zip in php.ini, then restart Apache.');
     }

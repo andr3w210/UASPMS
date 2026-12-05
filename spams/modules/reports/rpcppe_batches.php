@@ -545,6 +545,12 @@ function rpcppe_extract_property_numbers_from_xlsx(string $filePath): array
         return [[], $stats, ['ZipArchive extension is not available in PHP.']];
     }
 
+    try {
+        validate_xlsx_archive($filePath);
+    } catch (RuntimeException $exception) {
+        return [[], $stats, [$exception->getMessage()]];
+    }
+
     $zip = new ZipArchive();
     if ($zip->open($filePath) !== true) {
         return [[], $stats, ['Unable to open Excel file.']];
@@ -1201,6 +1207,12 @@ function rpcppe_extract_visible_rows_from_xlsx(string $filePath): array
 
     if (!class_exists('ZipArchive')) {
         return [[], $stats, ['ZipArchive extension is not available in PHP.']];
+    }
+
+    try {
+        validate_xlsx_archive($filePath);
+    } catch (RuntimeException $exception) {
+        return [[], $stats, [$exception->getMessage()]];
     }
 
     $zip = new ZipArchive();

@@ -57,6 +57,7 @@ function fr_parse_csv_file(string $filePath): array
 
 function fr_parse_xlsx_file(string $filePath): array
 {
+    validate_xlsx_archive($filePath);
     if (!class_exists('ZipArchive')) {
         throw new RuntimeException('XLSX import requires PHP ZipArchive extension. Use CSV or enable extension=zip.');
     }
