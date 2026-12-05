@@ -1,7 +1,7 @@
 # Final verification report
 
-**Audit date:** 2026-12-05  
-**Branch reviewed:** `feat/phase-5-ui-pilot` at `285b623`  
+**Audit date:** 2026-12-05
+**Branch reviewed:** `feat/phase-5-ui-pilot` at `285b623`
 **Scope:** repository evidence and the checks listed below. This is not a deployment, database-migration, COA-compliance, or visual-accessibility certification. No application code or database was changed during this review.
 
 ## Commands run and results
