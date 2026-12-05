@@ -28,26 +28,32 @@ try {
                 END,
                 submitted_to_accounting_at = NULL,
                 reconciled_at = NULL
-            WHERE batch_id = $batchId";
-    $db->query($sql);
+            WHERE batch_id = ?";
+    $stmt = $db->prepare($sql);
+    $stmt->bind_param('i', $batchId);
+    $stmt->execute();
+    $stmt->close();
     $sqlLog[] = ['sql' => $sql, 'rows' => $db->affected_rows];
 
     $sql = "UPDATE rpcppe_batch_items
             SET reconciliation_status = 'submitted_to_accounting',
                 submitted_to_accounting_at = COALESCE(submitted_to_accounting_at, NOW())
-            WHERE batch_id = $batchId
+            WHERE batch_id = ?
               AND (
                     remarks LIKE '%Marked: RPCPPE 2025 submitted to Accounting%'
                     OR remarks LIKE '%RPCPPE2025-ACCT-SUB%'
                   )";
-    $db->query($sql);
+    $stmt = $db->prepare($sql);
+    $stmt->bind_param('i', $batchId);
+    $stmt->execute();
+    $stmt->close();
     $sqlLog[] = ['sql' => $sql, 'rows' => $db->affected_rows];
 
     $sql = "UPDATE rpcppe_batch_items
             SET reconciliation_status = 'reconciled',
                 submitted_to_accounting_at = COALESCE(submitted_to_accounting_at, NOW()),
                 reconciled_at = COALESCE(reconciled_at, NOW())
-            WHERE batch_id = $batchId
+            WHERE batch_id = ?
               AND (
                     remarks LIKE '%RPCPPE_2025_LIST%'
                     OR remarks LIKE '%RPCPPE_2025_ICT_FUND01_LIST%'
@@ -61,7 +67,10 @@ try {
                         '1.08.01.020.00'
                     ))
                   )";
-    $db->query($sql);
+    $stmt = $db->prepare($sql);
+    $stmt->bind_param('i', $batchId);
+    $stmt->execute();
+    $stmt->close();
     $sqlLog[] = ['sql' => $sql, 'rows' => $db->affected_rows];
 
     $sql = "UPDATE legacy_assets la
@@ -79,15 +88,22 @@ try {
                         THEN COALESCE(la.rpcppe_reconciled_at, bi.reconciled_at, NOW())
                     ELSE NULL
                 END
-            WHERE bi.batch_id = $batchId";
-    $db->query($sql);
+            WHERE bi.batch_id = ?";
+    $stmt = $db->prepare($sql);
+    $stmt->bind_param('i', $batchId);
+    $stmt->execute();
+    $stmt->close();
     $sqlLog[] = ['sql' => $sql, 'rows' => $db->affected_rows];
 
-    $verify = $db->query("SELECT reconciliation_status, COUNT(*) AS row_count
+    $verifyStmt = $db->prepare("SELECT reconciliation_status, COUNT(*) AS row_count
         FROM rpcppe_batch_items
-        WHERE batch_id = $batchId
+        WHERE batch_id = ?
         GROUP BY reconciliation_status
-        ORDER BY reconciliation_status")->fetch_all(MYSQLI_ASSOC);
+        ORDER BY reconciliation_status");
+    $verifyStmt->bind_param('i', $batchId);
+    $verifyStmt->execute();
+    $verify = $verifyStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $verifyStmt->close();
 
     if ($apply) {
         $db->commit();

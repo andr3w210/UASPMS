@@ -11,8 +11,16 @@ $sourceOfficeId = 77;
 $targetOfficeId = 97;
 $mergeAt = '2026-09-23 15:57:33';
 
-$legacy = $db->query("SELECT id FROM legacy_assets WHERE office_id = {$targetOfficeId} AND property_number LIKE '%-CYP'")->fetch_all(MYSQLI_ASSOC);
-$detailRows = $db->query("SELECT did.id, di.distribution_id FROM distribution_item_details did JOIN distribution_items di ON di.id = did.distribution_item_id JOIN distributions d ON d.id = di.distribution_id WHERE d.office_id = {$targetOfficeId} AND did.property_number LIKE '%-CYP'")->fetch_all(MYSQLI_ASSOC);
+$legacyStmt = $db->prepare("SELECT id FROM legacy_assets WHERE office_id = ? AND property_number LIKE '%-CYP'");
+$legacyStmt->bind_param('i', $targetOfficeId);
+$legacyStmt->execute();
+$legacy = $legacyStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$legacyStmt->close();
+$detailStmt = $db->prepare("SELECT did.id, di.distribution_id FROM distribution_item_details did JOIN distribution_items di ON di.id = did.distribution_item_id JOIN distributions d ON d.id = di.distribution_id WHERE d.office_id = ? AND did.property_number LIKE '%-CYP'");
+$detailStmt->bind_param('i', $targetOfficeId);
+$detailStmt->execute();
+$detailRows = $detailStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$detailStmt->close();
 $distributionIds = array_values(array_unique(array_map('intval', array_column($detailRows, 'distribution_id'))));
 
 $summary = [
@@ -23,11 +31,23 @@ $summary = [
     'location_pin' => 0,
     'source_assignment' => 0,
 ];
-$rcCheck = $db->query("SELECT id FROM responsibility_codes WHERE id = 76 AND office_id = {$targetOfficeId} LIMIT 1");
+$rcCheckStmt = $db->prepare("SELECT id FROM responsibility_codes WHERE id = 76 AND office_id = ? LIMIT 1");
+$rcCheckStmt->bind_param('i', $targetOfficeId);
+$rcCheckStmt->execute();
+$rcCheck = $rcCheckStmt->get_result();
+$rcCheckStmt->close();
 $summary['responsibility_code'] = $rcCheck && $rcCheck->num_rows ? 1 : 0;
-$pinCheck = $db->query("SELECT id FROM office_location_pins WHERE id = 18 AND office_id = {$targetOfficeId} LIMIT 1");
+$pinCheckStmt = $db->prepare("SELECT id FROM office_location_pins WHERE id = 18 AND office_id = ? LIMIT 1");
+$pinCheckStmt->bind_param('i', $targetOfficeId);
+$pinCheckStmt->execute();
+$pinCheck = $pinCheckStmt->get_result();
+$pinCheckStmt->close();
 $summary['location_pin'] = $pinCheck && $pinCheck->num_rows ? 1 : 0;
-$assignmentCheck = $db->query("SELECT id FROM employee_assignments WHERE id = 74 AND office_id = {$sourceOfficeId} AND is_active = 0 LIMIT 1");
+$assignmentCheckStmt = $db->prepare("SELECT id FROM employee_assignments WHERE id = 74 AND office_id = ? AND is_active = 0 LIMIT 1");
+$assignmentCheckStmt->bind_param('i', $sourceOfficeId);
+$assignmentCheckStmt->execute();
+$assignmentCheck = $assignmentCheckStmt->get_result();
+$assignmentCheckStmt->close();
 $summary['source_assignment'] = $assignmentCheck && $assignmentCheck->num_rows ? 1 : 0;
 
 echo ($apply ? 'APPLY' : 'DRY-RUN') . " CYP -> TPP rollback" . PHP_EOL;
