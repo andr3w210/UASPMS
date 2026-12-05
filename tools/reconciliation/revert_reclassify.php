@@ -23,11 +23,11 @@ echo "REVERTING reclassification...\n";
 echo "Checking what's in Office Equipment now vs before:\n\n";
 
 // Check account distribution
-$query = "SELECT account_code, COUNT(*) as cnt, SUM(unit_cost * qty_physical_count) as total
-         FROM rpcppe_batch_items 
-         WHERE id IN (" . implode(',', $idsToRevert) . ")
-         GROUP BY account_code";
-$result = $mysqli->query($query);
+$resultStmt = tools_prepare_int_list($mysqli, "SELECT account_code, COUNT(*) as cnt, SUM(unit_cost * qty_physical_count) as total
+         FROM rpcppe_batch_items
+         WHERE id IN (", $idsToRevert, ') GROUP BY account_code');
+$resultStmt->execute();
+$result = $resultStmt->get_result();
 
 echo "Moved items by account:\n";
 $totalMoved = 0;
@@ -35,27 +35,26 @@ while ($row = $result->fetch_assoc()) {
     echo "  {$row['account_code']}: {$row['cnt']} items / " . number_format($row['total'], 2) . " PHP\n";
     $totalMoved += $row['total'];
 }
+$resultStmt->close();
 echo "  Total moved: " . number_format($totalMoved, 2) . " PHP\n\n";
 
 // The issue is that we moved items that are NOW in 1.06.05.020.00
 // We need to move them back to 1.06.05.030.00 (Communications Equipment)
 $mysqli->begin_transaction();
-$query = "UPDATE rpcppe_batch_items 
-          SET account_code = '1.06.05.030.00', 
+try {
+    $updateStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items
+          SET account_code = '1.06.05.030.00',
               account_code_id = 27,
               account_name = 'Communications Equipment',
               fund_code = '1',
               fund_source = '1',
               fund_number = '01',
               updated_at = NOW()
-          WHERE id IN (" . implode(',', $idsToRevert) . ")";
-
-try {
-    if (!$mysqli->query($query)) {
-        throw new RuntimeException("Error reverting: " . $mysqli->error);
-    }
+          WHERE id IN (", $idsToRevert, ')');
+    $updateStmt->execute();
 
     echo ($apply ? "Reverted " : "Would revert ") . $mysqli->affected_rows . " rows back to Communications Equipment (1.06.05.030.00)\n\n";
+    $updateStmt->close();
     
     // Verify
     $verifyQuery = "SELECT COUNT(*) as cnt, SUM(unit_cost * qty_physical_count) as total

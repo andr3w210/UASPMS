@@ -305,4 +305,7 @@ return [
     'tools/reconciliation/tag_ict_fund01_list.php:prepare:174ebc31c4e78906b0cabb6d4001a8f1295ddc78d186ee0bacd20a086ec8b557' => 'Tag values and matched integer row IDs are bound; the IN-list contains only generated placeholders.',
     'tools/reconciliation/tag_ict_fund01_list.php:prepare:a1bb774a4280b7b6162842d68742412a5ad638b0fa748b4099e54b052a69f097' => 'Summary SELECT binds every matched integer row ID through generated placeholders.',
     'tools/reconciliation/tag_ict_fund01_list.php:prepare:dd1c82d4014deda69a8a87f07d5dd5979b14d326050e626780b2df9089e1f0ec' => 'Fixed scope predicate is code-authored; batch ID and tag values are bound.',
+    'tools/reconciliation/revert_reclassify.php:query:006ff4853d6b4340e0f468b0cbc96142aba2adfa0413661d1b02d6290da1d2be' => 'Fixed read-only final verification aggregate with literal account and batch filters.',
+    'tools/reconciliation/apply_classification_duplicate_cleanup.php:query:1ffb99e04e39324620a0ac2e24e594aa88cfc0e54059b290229f25c223e68acf' => 'Fixed read-only classification duplicate audit SELECT with no interpolated values.',
+    'tools/reconciliation/rpcppe_depreciation_diff.php:query:eec0c2a6d54a1d0151dfd8f22176d118fb3c5d7fb0bca141ed002ad6fc98016d' => 'Read-only finalized-batch report SELECT uses optional columns selected only from schema-existence checks.',
 ];
