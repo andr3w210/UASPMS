@@ -261,4 +261,7 @@ return [
     'tools/merge_duplicate_employees.php:prepare:72208dcfaf339d0853848f1ff1780325c9159a26c0cc867ece0b118080f10b8c' => 'The only SQL fragment is a placeholder count derived from a fixed code-authored column list; every column value is bound.',
     'tools/merge_duplicate_employees.php:prepare:5e6627d0e631114ff16806caaf31fa48e15fa5ebca6d37a6892b13f2c17a9fb9' => 'Fixed employee-assignment deduplication DELETE; keeper and duplicate IDs are bound.',
     'tools/merge_duplicate_employees.php:prepare:44fe0861b51fadf4b03b0232efe97f7bb6e0c7e0191bfd067ad7e2f6411293a2' => 'Table and column identifiers originate from INFORMATION_SCHEMA and are escaped; keeper and duplicate IDs are bound.',
+    'tools/reconciliation/fix_comm_equipment_391800.php:prepare:b48744e9139a931481b84333b496285e915757627b94efd6d985812c5650c3a0' => 'The ID placeholder count is derived from a fixed code-authored ID list; account metadata and every ID are bound.',
+    'tools/reconciliation/fix_comm_equipment_391800.php:prepare:30b54994302f26c72b1f7dd802622a0ef81fd004eb805adda2e605e990c14ba3' => 'The ID placeholder count is derived from a fixed code-authored ID list; tag and every ID are bound.',
+    'tools/reconciliation/fix_comm_equipment_391800.php:prepare:48f12710971b3eb56e3a2b5032e554497d9d7c3318f2a307a738aef34c3f9f30' => 'The ID placeholder count is derived from a fixed code-authored ID list and every ID is bound.',
 ];

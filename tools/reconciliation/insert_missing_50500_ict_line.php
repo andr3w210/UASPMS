@@ -11,7 +11,11 @@ if (!$apply) {
 // Insert the one remaining missing line from the provided list
 // Duplicate MSI line with different property number.
 $accountCode = '1.06.05.030.00';
-$acc = $m->query("SELECT id, account_name FROM account_codes WHERE account_code = '$accountCode' LIMIT 1")->fetch_assoc();
+$accStmt = $m->prepare('SELECT id, account_name FROM account_codes WHERE account_code = ? LIMIT 1');
+$accStmt->bind_param('s', $accountCode);
+$accStmt->execute();
+$acc = $accStmt->get_result()->fetch_assoc();
+$accStmt->close();
 $accountId = $acc ? (int)$acc['id'] : null;
 $accountName = $acc ? $acc['account_name'] : 'Information and Communication Technology Equipment';
 
@@ -43,9 +47,13 @@ try {
     $newId = $m->insert_id;
     $stmt->close();
 
-    $sum = $m->query("SELECT COUNT(*) c, ROUND(SUM(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1)),2) t
+    $sumStmt = $m->prepare("SELECT COUNT(*) c, ROUND(SUM(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1)),2) t
                       FROM rpcppe_batch_items
-                      WHERE batch_id=14 AND remarks LIKE '%$tag%'")->fetch_assoc();
+                      WHERE batch_id=14 AND remarks LIKE CONCAT('%', ?, '%')");
+    $sumStmt->bind_param('s', $tag);
+    $sumStmt->execute();
+    $sum = $sumStmt->get_result()->fetch_assoc();
+    $sumStmt->close();
 
     echo ($apply ? "Inserted ID: " : "Would insert ID: ") . "$newId\n";
     echo "Tagged rows: {$sum['c']}\n";

@@ -7,10 +7,15 @@ if ($m->connect_error) {
 
 $tag = 'RCPPEE_2025_COMM_FUND01_LIST';
 $ids = [18576,18577,18578,18579,18580];
-$idCsv = implode(',', $ids);
+$idPlaceholders = implode(',', array_fill(0, count($ids), '?'));
 
 // Resolve account metadata
-$acc = $m->query("SELECT id, account_name FROM account_codes WHERE account_code='1.06.05.070.00' LIMIT 1")->fetch_assoc();
+    $accStmt = $m->prepare('SELECT id, account_name FROM account_codes WHERE account_code = ? LIMIT 1');
+    $accountCode = '1.06.05.070.00';
+    $accStmt->bind_param('s', $accountCode);
+    $accStmt->execute();
+    $acc = $accStmt->get_result()->fetch_assoc();
+    $accStmt->close();
 $accountId = $acc ? (int)$acc['id'] : null;
 $accountName = $acc ? $acc['account_name'] : 'Communication Equipment';
 
@@ -25,21 +30,24 @@ try {
                              fund_source = '01',
                              fund_number = '1',
                              updated_at = NOW()
-                         WHERE id IN ($idCsv)");
-    $stmt->bind_param('is', $accountId, $accountName);
+                         WHERE id IN ($idPlaceholders)");
+    $stmt->bind_param('isiiiii', $accountId, $accountName, $ids[0], $ids[1], $ids[2], $ids[3], $ids[4]);
     $stmt->execute();
     $stmt->close();
 
     // Tag these rows for reporting.
-    $m->query("UPDATE rpcppe_batch_items
+    $tagStmt = $m->prepare("UPDATE rpcppe_batch_items
                SET remarks = CASE
-                    WHEN remarks IS NULL OR remarks = '' THEN '$tag'
-                    WHEN remarks LIKE '%$tag%' THEN remarks
-                    ELSE CONCAT(remarks, ' | $tag')
+                    WHEN remarks IS NULL OR remarks = '' THEN ?
+                    WHEN remarks LIKE CONCAT('%', ?, '%') THEN remarks
+                    ELSE CONCAT(remarks, ' | ', ?)
                END,
                is_included = 1,
                updated_at = NOW()
-               WHERE id IN ($idCsv)");
+               WHERE id IN ($idPlaceholders)");
+    $tagStmt->bind_param('sssiiiii', $tag, $tag, $tag, $ids[0], $ids[1], $ids[2], $ids[3], $ids[4]);
+    $tagStmt->execute();
+    $tagStmt->close();
 
     // Verify Fund 01 Communication Equipment total.
     $r = $m->query("SELECT COUNT(*) c,
@@ -51,10 +59,14 @@ try {
                       AND account_code='1.06.05.070.00'")->fetch_assoc();
 
     // Verify tagged-list subtotal (should be 391,800)
-    $t = $m->query("SELECT COUNT(*) c,
+    $verifyStmt = $m->prepare("SELECT COUNT(*) c,
                            ROUND(SUM(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1)),2) t
                     FROM rpcppe_batch_items
-                    WHERE id IN ($idCsv)")->fetch_assoc();
+                    WHERE id IN ($idPlaceholders)");
+    $verifyStmt->bind_param('iiiii', $ids[0], $ids[1], $ids[2], $ids[3], $ids[4]);
+    $verifyStmt->execute();
+    $t = $verifyStmt->get_result()->fetch_assoc();
+    $verifyStmt->close();
 
     $m->commit();
 
