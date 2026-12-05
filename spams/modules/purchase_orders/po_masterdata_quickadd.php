@@ -28,6 +28,18 @@ if (!csrf_verify()) {
     exit;
 }
 
+request_schema_enforce([
+    'add_account_code' => [
+        'account_code' => ['type' => 'string', 'max' => 50, 'required' => true],
+        'account_name' => ['type' => 'string', 'max' => 255, 'required' => true],
+        'account_group' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'asset'], 'required' => true],
+    ],
+    'add_uom' => [
+        'uom_name' => ['type' => 'string', 'max' => 100, 'required' => true],
+        'abbreviation' => ['type' => 'string', 'max' => 30],
+    ],
+], 'action');
+
 $action  = trim((string) ($_POST['action'] ?? ''));
 $userId  = current_user_id();
 

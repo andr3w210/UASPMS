@@ -77,6 +77,14 @@ if (!$db) {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'purchase_order_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'old_expected_delivery_date' => ['type' => 'date', 'required' => true],
+            'new_expected_delivery_date' => ['type' => 'date', 'required' => true],
+            'requested_extension_days' => ['type' => 'int', 'min' => 0],
+            'reason' => ['type' => 'string', 'max' => 2000, 'required' => true],
+            'remarks' => ['type' => 'string', 'max' => 4000],
+        ]);
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
         } else {

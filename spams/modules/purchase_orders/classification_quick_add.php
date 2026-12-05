@@ -24,6 +24,14 @@ if (!csrf_verify()) {
     exit;
 }
 
+request_schema_enforce([
+    'item_type' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'equipment']],
+    'classification_name' => ['type' => 'string', 'max' => 255, 'required' => true],
+    'account_code_id' => ['type' => 'int', 'min' => 0],
+    'useful_life_years' => ['type' => 'string', 'max' => 10],
+    'description' => ['type' => 'string', 'max' => 2000],
+]);
+
 $itemType = trim((string) ($_POST['item_type'] ?? 'supply'));
 $classificationName = trim((string) ($_POST['classification_name'] ?? ''));
 $accountCodeId = (int) ($_POST['account_code_id'] ?? 0);

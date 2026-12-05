@@ -4,7 +4,7 @@
 
 ## Continuation audit — 2026-12-06
 
-**Revision reviewed:** `5928a1c` plus the current RPCPPE batch request-hardening change.
+**Revision reviewed:** `19dee92` plus the current Purchase Orders request-hardening changes (pending commit).
 
 | Area | Result | Evidence |
 |---|---|---|
@@ -24,6 +24,7 @@
 | RIS issuance POST contract | **Hardened in code** | The issuance header and keyed line-item fields now use a strict request schema with date, office/employee, quantity, remarks, and 500-line bounds. Existing on-hand and transaction checks remain. |
 | Transfer POST contracts | **Hardened in code** | Direct, bulk, searched-asset transfer, and administrator batch-cancellation routes now use action-specific schemas for destination/source accountability, dates, transfer types, and capped asset-key lists. |
 | Return POST contracts | **Hardened in code** | Return creation, supply-pool disposition changes, and cancellation now validate IDs, allowed source/disposition values, dates, bounded text, and capped asset lists. Existing permission, CSRF, duplicate-return, and asset-state checks remain. |
+| Purchase Orders auxiliary POST contracts | **Hardened in code** | Catalog/classification/account-code/UOM quick-add endpoints, demand-letter sent-date tracking, and delivery-extension submissions now reject unknown fields and enforce typed/bounded request data. The large PO create/edit line-item contracts remain to be reviewed separately. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
 

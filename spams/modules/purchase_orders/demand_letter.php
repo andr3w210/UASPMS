@@ -41,6 +41,9 @@ if (!$isOverdue) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'record_sent') {
+    request_schema_enforce(['record_sent' => [
+        'sent_date' => ['type' => 'date', 'required' => true],
+    ]], 'action');
     if (!csrf_verify()) {
         http_response_code(419);
         echo 'Invalid CSRF token.';
