@@ -7,6 +7,18 @@ $db = db();
 $displayName = trim((string) ($_SESSION['user_name'] ?? $_SESSION['full_name'] ?? $_SESSION['username'] ?? 'User'));
 $roleName = trim((string) ($_SESSION['role_name'] ?? $_SESSION['user_role'] ?? 'User'));
 $isAdministrator = $roleName === 'Administrator';
+$isRequestingOfficer = $roleName === 'Requesting Officer';
+$requestingOfficeId = 0;
+if ($isRequestingOfficer && $db && schema_has_column($db, 'users', 'office_id')) {
+    $officeStmt = $db->prepare('SELECT office_id FROM users WHERE id = ? LIMIT 1');
+    if ($officeStmt) {
+        $dashboardUserId = (int) ($_SESSION['user_id'] ?? 0);
+        $officeStmt->bind_param('i', $dashboardUserId);
+        $officeStmt->execute();
+        $requestingOfficeId = (int) ($officeStmt->get_result()->fetch_assoc()['office_id'] ?? 0);
+        $officeStmt->close();
+    }
+}
 $summary = [
     'active_pos' => 0,
     'pending_receivings' => 0,
@@ -624,6 +636,104 @@ $cardVisibleForRole = static function (array $item) use ($roleName): bool {
     return true;
 };
 
+if ($isRequestingOfficer) {
+    // Requesting Officers get a deliberately office-scoped snapshot. Do not
+    // reuse the all-office summary queries above for their visible dashboard.
+    $officeAssets = 0;
+    $officeOpenCounts = 0;
+    $officeFindings = 0;
+    $officeDistributions = 0;
+    $recentDistributions = [];
+    if ($requestingOfficeId > 0 && $db
+        && schema_has_table($db, 'distribution_item_details')
+        && schema_has_table($db, 'distribution_items')
+        && schema_has_table($db, 'distributions')
+        && schema_has_table($db, 'inventory_count_sessions')
+        && schema_has_table($db, 'inventory_count_items')) {
+        try {
+            $officeMetricsStmt = $db->prepare("
+            SELECT
+                (SELECT COUNT(*)
+                 FROM distribution_item_details did
+                 INNER JOIN distribution_items di ON di.id = did.distribution_item_id
+                 INNER JOIN distributions d ON d.id = di.distribution_id
+                 WHERE d.office_id = ?
+                   AND COALESCE(did.is_distributed, 0) = 1
+                   AND COALESCE(did.is_disposed, 0) = 0
+                   AND d.status != 'cancelled') AS active_assets,
+                (SELECT COUNT(*) FROM inventory_count_sessions
+                 WHERE office_id = ? AND status = 'open') AS open_counts,
+                (SELECT COUNT(*) FROM inventory_count_items
+                 WHERE office_id = ?
+                   AND status IN ('missing', 'for_repair', 'for_disposal', 'wrong_office', 'wrong_accountable')
+                   AND resolution_status = 'unresolved') AS unresolved_findings,
+                (SELECT COUNT(*) FROM distributions
+                 WHERE office_id = ? AND status != 'cancelled') AS distributions
+            ");
+        } catch (mysqli_sql_exception $exception) {
+            $officeMetricsStmt = false;
+        }
+        if ($officeMetricsStmt) {
+            $officeMetricsStmt->bind_param('iiii', $requestingOfficeId, $requestingOfficeId, $requestingOfficeId, $requestingOfficeId);
+            $officeMetricsStmt->execute();
+            $officeMetrics = $officeMetricsStmt->get_result()->fetch_assoc() ?: [];
+            $officeAssets = (int) ($officeMetrics['active_assets'] ?? 0);
+            $officeOpenCounts = (int) ($officeMetrics['open_counts'] ?? 0);
+            $officeFindings = (int) ($officeMetrics['unresolved_findings'] ?? 0);
+            $officeDistributions = (int) ($officeMetrics['distributions'] ?? 0);
+            $officeMetricsStmt->close();
+        }
+
+        try {
+            $officeRecentStmt = $db->prepare("
+            SELECT d.document_no, d.document_type, d.distribution_date,
+                   o.office_name,
+                   e.employee_no, e.first_name, e.middle_name, e.last_name, e.suffix_name
+            FROM distributions d
+            LEFT JOIN offices o ON o.id = d.office_id
+            LEFT JOIN employees e ON e.id = d.employee_id
+            WHERE d.office_id = ? AND d.status != 'cancelled'
+            ORDER BY d.distribution_date DESC, d.id DESC
+            LIMIT 5
+            ");
+        } catch (mysqli_sql_exception $exception) {
+            $officeRecentStmt = false;
+        }
+        if ($officeRecentStmt) {
+            $officeRecentStmt->bind_param('i', $requestingOfficeId);
+            $officeRecentStmt->execute();
+            $recentDistributions = $officeRecentStmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $officeRecentStmt->close();
+        }
+    }
+
+    $summary = array_fill_keys(array_keys($summary), 0);
+    $summary['distributed_items'] = $officeAssets;
+    $summary['open_inventory_counts'] = $officeOpenCounts;
+    $summary['unresolved_property_discrepancies'] = $officeFindings;
+    $recentPurchaseOrders = [];
+    $lowStockItems = [];
+    $procurementStatusMix = [];
+    $movementMonthlyTrend = [];
+    $assetLifecycleMix = [];
+    $topAccountableOffices = [];
+    $inventoryExceptionMix = [];
+    $stockRiskSummary = ['total_supply_items' => 0, 'low_stock_items' => 0, 'zero_stock_items' => 0, 'supply_on_hand' => 0];
+    $workQueueCards = [
+        ['label' => 'Active PPE in your office', 'value' => $officeAssets, 'note' => 'Currently assigned assets for your office', 'href' => base_url('modules/property/index.php')],
+        ['label' => 'Open physical counts', 'value' => $officeOpenCounts, 'note' => 'Physical count sessions for your office', 'href' => base_url('modules/property/inventory_counts.php')],
+        ['label' => 'Unresolved count findings', 'value' => $officeFindings, 'note' => 'Findings awaiting resolution in your office', 'href' => base_url('modules/property/inventory_reconciliation.php')],
+        ['label' => 'Recorded distributions', 'value' => $officeDistributions, 'note' => 'Non-cancelled distribution records for your office', 'href' => base_url('modules/distributions/index.php')],
+    ];
+    $inventoryCards = [];
+    $movementCards = [];
+    $analyticsCards = [];
+    $quickLinks = $requestingOfficeId > 0 ? [
+        ['label' => 'Inventory Counts', 'href' => base_url('modules/property/inventory_counts.php'), 'icon' => 'bi-clipboard-check'],
+        ['label' => 'Property Registry', 'href' => base_url('modules/property/index.php'), 'icon' => 'bi-grid-1x2'],
+    ] : [];
+}
+
 $workQueueCards = array_values(array_filter($workQueueCards, $cardVisibleForRole));
 $inventoryCards = array_values(array_filter($inventoryCards, $cardVisibleForRole));
 $movementCards = array_values(array_filter($movementCards, $cardVisibleForRole));
@@ -661,12 +771,21 @@ require_once __DIR__ . '/../includes/topbar.php';
         <h2 id="today-heading" class="visually-hidden">Today</h2>
         <div class="row g-3 mb-4">
             <?php
+                if ($isRequestingOfficer) {
+                $overviewMetrics = [
+                    ['label' => 'Open physical counts', 'value' => $summary['open_inventory_counts'], 'href' => base_url('modules/property/inventory_counts.php')],
+                    ['label' => 'Active PPE in your office', 'value' => $summary['distributed_items'], 'href' => base_url('modules/property/index.php')],
+                    ['label' => 'Unresolved findings', 'value' => $summary['unresolved_property_discrepancies'], 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],
+                    ['label' => 'Office distributions', 'value' => $officeDistributions, 'href' => base_url('modules/distributions/index.php')],
+                ];
+                } else {
                 $overviewMetrics = [
                     ['label' => 'Awaiting receiving', 'value' => $summary['pending_receivings'], 'icon' => 'bi-inbox', 'tone' => 'warning', 'href' => base_url('modules/receivings/index.php')],
                     ['label' => 'Ready to distribute', 'value' => $summary['pending_distribution_units'], 'icon' => 'bi-send-check', 'tone' => 'primary', 'href' => base_url('modules/distributions/index.php')],
                     ['label' => 'Assets in circulation', 'value' => $summary['distributed_items'], 'icon' => 'bi-boxes', 'tone' => 'success', 'href' => base_url('modules/property/index.php')],
                     ['label' => 'Unresolved discrepancies', 'value' => $summary['unresolved_property_discrepancies'], 'icon' => 'bi-exclamation-triangle', 'tone' => 'danger', 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],
                 ];
+            }
             ?>
             <?php foreach ($overviewMetrics as $metric): ?>
                 <?php if ($cardVisibleForRole(['href' => $metric['href']])): ?>
@@ -743,7 +862,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                                 <?php endforeach; ?>
                             </div>
                         <?php else: ?>
-                            <p class="text-secondary mb-0 py-3">No purchase orders yet.</p>
+                            <p class="text-secondary mb-0 py-3"><?php echo $isRequestingOfficer ? 'Purchase order activity is not included in this office-scoped view.' : 'No purchase orders yet.'; ?></p>
                         <?php endif; ?>
                     </div>
                 </article>
@@ -808,7 +927,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                                 <?php endforeach; ?>
                             </div>
                         <?php else: ?>
-                            <div class="alert alert-success mb-0"><i class="bi bi-check-circle me-2"></i>No supplies are below the stock threshold.</div>
+                            <div class="alert alert-light mb-0"><?php echo $isRequestingOfficer ? 'Supply stock totals are not included in this office-scoped view.' : '<i class="bi bi-check-circle me-2"></i>No supplies are below the stock threshold.'; ?></div>
                         <?php endif; ?>
                     </div>
                 </article>
