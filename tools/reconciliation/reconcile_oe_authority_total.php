@@ -95,48 +95,52 @@ if (count($matchedIdList) === 0) {
     die("No rows matched tokens. Aborting.\n");
 }
 
-$idCsv = implode(',', $matchedIdList);
-
-$sumSql = "SELECT COUNT(*) AS cnt, COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) AS total
+$sumStmt = tools_prepare_int_list($mysqli, "SELECT COUNT(*) AS cnt, COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) AS total
            FROM rpcppe_batch_items
-           WHERE id IN ($idCsv)";
-$sumRes = $mysqli->query($sumSql);
+           WHERE id IN (", $matchedIdList, ')');
+$sumStmt->execute();
+$sumRes = $sumStmt->get_result();
 $sumRow = $sumRes->fetch_assoc();
+$sumStmt->close();
 
-$currentOeSql = "SELECT COUNT(*) AS cnt, COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) AS total
+$currentOeStmt = $mysqli->prepare("SELECT COUNT(*) AS cnt, COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) AS total
                  FROM rpcppe_batch_items
-                 WHERE batch_id = $batchId AND account_code = '1.06.05.020.00'";
-$currentOeRes = $mysqli->query($currentOeSql);
+                 WHERE batch_id = ? AND account_code = '1.06.05.020.00'");
+$currentOeStmt->bind_param('i', $batchId);
+$currentOeStmt->execute();
+$currentOeRes = $currentOeStmt->get_result();
 $currentOe = $currentOeRes->fetch_assoc();
+$currentOeStmt->close();
 
-$extraSql = "SELECT id, serial_no, brand, model,
+$extraStmt = tools_prepare_int_list($mysqli, "SELECT id, serial_no, brand, model,
                     (unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)) AS total
              FROM rpcppe_batch_items
-             WHERE batch_id = $batchId
+             WHERE batch_id = 14
                AND account_code = '1.06.05.020.00'
-               AND id NOT IN ($idCsv)
-             ORDER BY id";
-$extraRes = $mysqli->query($extraSql);
+               AND id NOT IN (", $matchedIdList, ') ORDER BY id');
+$extraStmt->execute();
+$extraRes = $extraStmt->get_result();
 $extras = [];
 $extrasTotal = 0.0;
 while ($r = $extraRes->fetch_assoc()) {
     $extras[] = $r;
     $extrasTotal += (float)$r['total'];
 }
+$extraStmt->close();
 
-$missingInOeSql = "SELECT id, account_code, serial_no,
+$missingInOeStmt = tools_prepare_int_list($mysqli, "SELECT id, account_code, serial_no,
                           (unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)) AS total
                    FROM rpcppe_batch_items
-                   WHERE id IN ($idCsv)
-                     AND (account_code IS NULL OR account_code <> '1.06.05.020.00')
-                   ORDER BY id";
-$missingRes = $mysqli->query($missingInOeSql);
+                   WHERE id IN (", $matchedIdList, ") AND (account_code IS NULL OR account_code <> '1.06.05.020.00') ORDER BY id");
+$missingInOeStmt->execute();
+$missingRes = $missingInOeStmt->get_result();
 $toMove = [];
 $toMoveTotal = 0.0;
 while ($r = $missingRes->fetch_assoc()) {
     $toMove[] = $r;
     $toMoveTotal += (float)$r['total'];
 }
+$missingInOeStmt->close();
 
 echo "Matched tokens with at least one row: $tokenHits / " . count($tokens) . "\n";
 echo "Matched unique DB rows: " . count($matchedIdList) . "\n";
@@ -176,8 +180,7 @@ $mysqli->begin_transaction();
 try {
     if (count($extras) > 0) {
         $extraIds = array_map(static fn($x) => (int)$x['id'], $extras);
-        $extraCsv = implode(',', $extraIds);
-        $demoteSql = "UPDATE rpcppe_batch_items
+        $demoteStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items
                       SET account_code = NULL,
                           account_code_id = NULL,
                           account_name = NULL,
@@ -185,14 +188,14 @@ try {
                           fund_source = NULL,
                           fund_number = NULL,
                           updated_at = NOW()
-                      WHERE id IN ($extraCsv)";
-        $mysqli->query($demoteSql);
+                      WHERE id IN (", $extraIds, ')');
+        $demoteStmt->execute();
+        $demoteStmt->close();
     }
 
     if (count($toMove) > 0) {
         $moveIds = array_map(static fn($x) => (int)$x['id'], $toMove);
-        $moveCsv = implode(',', $moveIds);
-        $promoteSql = "UPDATE rpcppe_batch_items
+        $promoteStmt = tools_prepare_int_list($mysqli, "UPDATE rpcppe_batch_items
                        SET account_code = '1.06.05.020.00',
                            account_code_id = 26,
                            account_name = 'Office Equipment',
@@ -200,15 +203,19 @@ try {
                            fund_source = '1',
                            fund_number = '01',
                            updated_at = NOW()
-                       WHERE id IN ($moveCsv)";
-        $mysqli->query($promoteSql);
+                       WHERE id IN (", $moveIds, ')');
+        $promoteStmt->execute();
+        $promoteStmt->close();
     }
 
-    $finalSql = "SELECT COUNT(*) AS cnt, COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) AS total
+    $finalStmt = $mysqli->prepare("SELECT COUNT(*) AS cnt, COALESCE(SUM(unit_cost * COALESCE(NULLIF(qty_physical_count,0),1)),0) AS total
                  FROM rpcppe_batch_items
-                 WHERE batch_id = $batchId AND account_code = '1.06.05.020.00'";
-    $finalRes = $mysqli->query($finalSql);
+                 WHERE batch_id = ? AND account_code = '1.06.05.020.00'");
+    $finalStmt->bind_param('i', $batchId);
+    $finalStmt->execute();
+    $finalRes = $finalStmt->get_result();
     $final = $finalRes->fetch_assoc();
+    $finalStmt->close();
 
     echo "After apply -> OE rows: {$final['cnt']} | total: " . number_format((float)$final['total'], 2) . "\n";
     echo "Expected: " . number_format($expectedTotal, 2) . " | delta: " . number_format((float)$final['total'] - $expectedTotal, 2) . "\n";

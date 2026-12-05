@@ -299,4 +299,5 @@ return [
     'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:ef5695767efb55c8ac41fdabfcfe476084fa5721a2c9bb9aff67bd770022442c' => 'Fixed INSERT template; all inserted row and timestamp values are bound.',
     'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:400735ff1ff3d817cadc6d109caaa47b76b6b4f41a9a69828e5866fd869f2b08' => 'Fixed aggregate SELECT template; batch, fund, account, and prefix values are bound.',
     'tools/reconciliation/finalize_rpcppee_2025_batch14.php:prepare:bfdef93c6b609d9e68396f488722bd084eb46da00ed01de0c4e9bdbc4c833d75' => 'Fixed verification SELECT binds batch ID; fund and status filters are code-authored literals.',
+    'tools/reconciliation/reconcile_oe_authority_total.php:prepare:7fb0b99ac25d1321a89cb57acd9a3d5f6b994311305fafa3b0b3e99677980213' => 'Fixed token-search SELECT; batch ID and every token pattern are supplied through bound parameters.',
 ];
