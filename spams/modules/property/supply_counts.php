@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../app/config/init.php';
 require_role('Administrator', 'Supply Officer');
 
 $db = db();
+$stockVoidFilter = $db && schema_has_column($db, 'stock_items', 'is_voided') ? ' AND si.is_voided = 0' : '';
 $page_title = 'Supply Count Workspace';
 $flash = get_flash();
 $errors = [];
@@ -143,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     LEFT JOIN account_codes ac ON ac.id = si.account_code_id
                     LEFT JOIN unit_of_measures uom ON uom.id = si.unit_of_measure_id
                     WHERE si.item_type = 'supply'
-                      AND si.is_voided = 0
+                      {$stockVoidFilter}
                       AND sc.is_active = 1
                       AND si.quantity_on_hand >= 0
                     ORDER BY sc.item_name ASC, sc.stock_no ASC, si.system_reference ASC

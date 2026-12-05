@@ -3,6 +3,8 @@ require_once __DIR__ . '/../../app/config/init.php';
 require_role('Administrator', 'Supply Officer');
 
 $db = db();
+$stockVoidFilter = $db && schema_has_column($db, 'stock_items', 'is_voided') ? ' AND si.is_voided = 0' : '';
+$stockVoidUpdateGuard = $db && schema_has_column($db, 'stock_items', 'is_voided') ? ' AND is_voided = 0' : '';
 $page_title = 'Stock Adjustments';
 $flash = get_flash();
 $errors = [];
@@ -56,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 WHERE sci.session_id = ?
                   AND sci.id IN ($placeholders)
                   AND sci.count_status IN ('shortage', 'overage', 'not_counted')
-                  AND si.is_voided = 0
+                  {$stockVoidFilter}
             ";
 
             $stmt = $db->prepare($sql);
@@ -205,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stockStmt = $db->prepare("
                     UPDATE stock_items
                     SET quantity_on_hand = ?, updated_by = ?, updated_at = NOW()
-                    WHERE id = ? AND is_voided = 0
+                    WHERE id = ?{$stockVoidUpdateGuard}
                 ");
                 $movementStmt = $db->prepare("
                     INSERT INTO stock_movements

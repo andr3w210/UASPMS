@@ -19,6 +19,9 @@ if (!$db) {
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $asOf) || strtotime($asOf) === false) {
     $errors[] = 'Enter a valid as-of date.';
 }
+if (!schema_has_column($db, 'stock_movements', 'reversal_of_movement_id')) {
+    $errors[] = 'Database schema is outdated: apply migration 128 before opening the Supplies Ledger Card.';
+}
 
 $stockResult = $db->query("SELECT si.id, si.system_reference, si.item_description, si.unit_cost, si.quantity_on_hand, u.abbreviation, u.uom_name FROM stock_items si LEFT JOIN unit_of_measures u ON u.id = si.unit_of_measure_id WHERE si.item_type = 'supply' ORDER BY si.item_description, si.system_reference");
 if ($stockResult instanceof mysqli_result) {

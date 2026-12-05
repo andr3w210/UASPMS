@@ -9,6 +9,11 @@ $errors = [];
 $receiving = null;
 $items = [];
 $receivingId = (int) ($_GET['id'] ?? $_POST['receiving_id'] ?? 0);
+$schemaReady = $db
+    && schema_has_column($db, 'stock_items', 'is_voided')
+    && schema_has_column($db, 'stock_items', 'voided_at')
+    && schema_has_column($db, 'stock_items', 'voided_by')
+    && schema_has_column($db, 'stock_movements', 'reversal_of_movement_id');
 
 if (!$db) {
     set_flash('error', 'Unable to connect to the database.');
@@ -171,6 +176,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_
     ]);
     if (!csrf_verify()) {
         $errors[] = 'Invalid CSRF token.';
+    }
+    if (!$schemaReady) {
+        $errors[] = 'Database schema is outdated: apply migration 128 before correcting receiving lines.';
     }
 
     $itemId = (int) ($_POST['receiving_item_id'] ?? 0);
@@ -411,6 +419,10 @@ require_once __DIR__ . '/../../includes/topbar.php';
         </div>
     <?php endif; ?>
 
+    <?php if (!$schemaReady): ?>
+        <div class="alert alert-warning">Receiving corrections are unavailable until migration 128 is applied. No correction has been made.</div>
+    <?php endif; ?>
+
     <div class="alert alert-warning">
         Use this only for wrong posted lines that should be zero. The action retains the generated stock snapshot as voided, appends a linked receipt reversal, and sets delivered/accepted/rejected to 0.
         Auto-correction is blocked when the line is already used in issuance or distribution.
@@ -435,7 +447,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <tbody>
                     <?php if ($items): ?>
                         <?php foreach ($items as $item): ?>
-                            <?php $canCorrect = ((int) $item['distribution_count'] === 0) && ((float) $item['issued_qty'] <= 0.0001); ?>
+                            <?php $canCorrect = $schemaReady && ((int) $item['distribution_count'] === 0) && ((float) $item['issued_qty'] <= 0.0001); ?>
                             <tr>
                                 <td>
                                     <div class="fw-semibold"><?php echo h($item['item_no'] ?: '-'); ?></div>
@@ -457,6 +469,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <input type="hidden" name="receiving_item_id" value="<?php echo (int) $item['id']; ?>">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Set to 0</button>
                                         </form>
+                                    <?php elseif (!$schemaReady): ?>
+                                        <span class="badge text-bg-warning">Migration 128 required</span>
                                     <?php else: ?>
                                         <span class="badge text-bg-secondary">Locked</span>
                                         <div class="small text-muted mt-1">

@@ -92,6 +92,7 @@ $page_title = 'Receiving';
 $pageTitle = $page_title;
 $flash = get_flash();
 $errors = [];
+$receivingCorrectionSchemaReady = false;
 $receivings = [];
 $purchaseOrders = [];
 $receivingItems = [];
@@ -118,6 +119,10 @@ $form = [
 if (!$db) {
     $errors[] = 'Unable to connect to the database.';
 } else {
+    $receivingCorrectionSchemaReady = schema_has_column($db, 'stock_items', 'is_voided')
+        && schema_has_column($db, 'stock_items', 'voided_at')
+        && schema_has_column($db, 'stock_items', 'voided_by')
+        && schema_has_column($db, 'stock_movements', 'reversal_of_movement_id');
     if (function_exists('ensure_receiving_item_variance_columns')) {
         ensure_receiving_item_variance_columns($db);
     }
@@ -146,6 +151,9 @@ if (!$db) {
         }
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
+        }
+        if (!$receivingCorrectionSchemaReady) {
+            $errors[] = 'Database schema is outdated: apply migration 128 before cancelling receiving records.';
         }
 
         $cancelReceivingId = (int) ($_POST['receiving_id'] ?? 0);
@@ -2058,8 +2066,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <ul class="dropdown-menu dropdown-menu-end">
                                                     <li><a href="<?php echo base_url('modules/receivings/iar.php?id=' . (int) $receiving['id']); ?>" class="dropdown-item" target="_blank"><i class="bi bi-printer me-2"></i>Print IAR</a></li>
                                                     <li><a href="<?php echo base_url('modules/receivings/iar_po.php?po_id=' . (int) $receiving['purchase_order_id']); ?>" class="dropdown-item" target="_blank"><i class="bi bi-file-earmark-text me-2"></i>Final IAR by PO</a></li>
-                                                    <li><a href="<?php echo base_url('modules/receivings/correct_receiving.php?id=' . (int) $receiving['id']); ?>" class="dropdown-item"><i class="bi bi-pencil-square me-2"></i>Correct</a></li>
-                                                    <?php if (receiving_can_cancel()): ?>
+                                                    <?php if ($receivingCorrectionSchemaReady): ?>
+                                                        <li><a href="<?php echo base_url('modules/receivings/correct_receiving.php?id=' . (int) $receiving['id']); ?>" class="dropdown-item"><i class="bi bi-pencil-square me-2"></i>Correct</a></li>
+                                                    <?php else: ?>
+                                                        <li><span class="dropdown-item-text small text-muted">Correction requires migration 128</span></li>
+                                                    <?php endif; ?>
+                                                    <?php if (receiving_can_cancel() && $receivingCorrectionSchemaReady): ?>
                                                         <li><hr class="dropdown-divider"></li>
                                                         <li><form method="post" onsubmit="return confirm('Cancel this receiving record?');">
                                                     <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
@@ -2068,6 +2080,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                     <input type="hidden" name="cancel_reason" value="Admin cancelled receiving from receiving list">
                                                             <button type="submit" class="dropdown-item text-danger"><i class="bi bi-x-circle me-2"></i>Cancel Receiving</button>
                                                         </form></li>
+                                                    <?php elseif (receiving_can_cancel()): ?>
+                                                        <li><span class="dropdown-item-text small text-muted">Cancellation requires migration 128</span></li>
                                                     <?php endif; ?>
                                                 </ul>
                                             </div>

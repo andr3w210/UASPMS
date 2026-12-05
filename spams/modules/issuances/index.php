@@ -29,6 +29,8 @@ $form = [
 if (!$db) {
     $errors[] = 'Unable to connect to the database.';
 } else {
+    $stockVoidFilter = schema_has_column($db, 'stock_items', 'is_voided') ? ' AND si.is_voided = 0' : '';
+    $stockVoidUpdateGuard = schema_has_column($db, 'stock_items', 'is_voided') ? ' AND is_voided = 0' : '';
     $assignmentsEnabled = employee_assignments_enabled($db);
     $selectedPoId = (int) ($_POST['po_id'] ?? ($_GET['po_id'] ?? 0));
     $form['system_reference'] = preview_module_code($db, 'issuances');
@@ -60,7 +62,7 @@ if (!$db) {
         INNER JOIN purchase_orders po ON po.id = poi.purchase_order_id
         LEFT JOIN receivings r ON r.id = si.receiving_id
         WHERE si.item_type = 'supply'
-          AND si.is_voided = 0
+          {$stockVoidFilter}
           AND si.quantity_on_hand > 0
                     AND (si.receiving_id IS NULL OR r.status = 'completed')
         ORDER BY po.po_date DESC, po.id DESC
@@ -80,7 +82,7 @@ if (!$db) {
         LEFT JOIN receivings r ON r.id = si.receiving_id
         LEFT JOIN purchase_order_items poi ON poi.id = si.purchase_order_item_id
         LEFT JOIN purchase_orders po ON po.id = poi.purchase_order_id
-                WHERE si.item_type = 'supply' AND si.is_voided = 0 AND si.quantity_on_hand > 0
+                WHERE si.item_type = 'supply'{$stockVoidFilter} AND si.quantity_on_hand > 0
                     AND (si.receiving_id IS NULL OR r.status = 'completed')
     ";
     $stockTypes = '';
@@ -225,7 +227,7 @@ if (!$db) {
                 $userId = current_user_id();
                 $headerStmt = $db->prepare("INSERT INTO issuances (system_reference, issuance_date, office_id, employee_id, purpose, remarks, status, total_amount, created_by) VALUES (?, ?, ?, NULLIF(?, 0), ?, ?, 'posted', ?, ?)");
                 $itemStmt = $db->prepare("INSERT INTO issuance_items (issuance_id, stock_item_id, quantity_issued, unit_cost, line_total, remarks) VALUES (?, ?, ?, ?, ?, ?)");
-                $stockUpdateStmt = $db->prepare("UPDATE stock_items SET quantity_issued = quantity_issued + ?, quantity_on_hand = quantity_on_hand - ?, updated_by = ?, updated_at = NOW() WHERE id = ? AND is_voided = 0 AND quantity_on_hand >= ?");
+                $stockUpdateStmt = $db->prepare("UPDATE stock_items SET quantity_issued = quantity_issued + ?, quantity_on_hand = quantity_on_hand - ?, updated_by = ?, updated_at = NOW() WHERE id = ?{$stockVoidUpdateGuard} AND quantity_on_hand >= ?");
                 $movementStmt = $db->prepare("INSERT INTO stock_movements (stock_item_id, movement_type, movement_date, reference_type, reference_id, quantity_in, quantity_out, balance_after, remarks, created_by) VALUES (?, 'issue', ?, 'issuance', ?, 0.00, ?, ?, ?, ?)");
                 if (!$headerStmt || !$itemStmt || !$stockUpdateStmt || !$movementStmt) {
                     throw new RuntimeException('Unable to prepare issuance statements.');
