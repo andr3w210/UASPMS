@@ -23,12 +23,10 @@ for ($i = 19395; $i <= 19450; $i++) {
 }
 $ids[] = 19453;
 
-$idCsv = implode(',', $ids);
-
 $m->begin_transaction();
 try {
     // 1) Demote current Fund 01 OME rows not in the authoritative set.
-    $demoteSql = "UPDATE rpcppe_batch_items
+    $demoteStmt = tools_prepare_int_list($m, "UPDATE rpcppe_batch_items
                   SET account_code = NULL,
                       account_code_id = NULL,
                       account_name = NULL,
@@ -40,12 +38,13 @@ try {
                     AND account_code = '1.06.05.990.00'
                     AND fund_source = '01'
                     AND fund_number = '1'
-                    AND id NOT IN ($idCsv)";
-    $m->query($demoteSql);
+                    AND id NOT IN (", $ids, ')');
+    $demoteStmt->execute();
     $demoted = $m->affected_rows;
+    $demoteStmt->close();
 
     // 2) Promote authoritative list rows to Fund 01 OME.
-    $promoteSql = "UPDATE rpcppe_batch_items
+    $promoteStmt = tools_prepare_int_list($m, "UPDATE rpcppe_batch_items
                    SET account_code = '1.06.05.990.00',
                        account_code_id = 30,
                        account_name = 'Other Machinery and Equipment',
@@ -54,9 +53,10 @@ try {
                        fund_number = '1',
                        updated_at = NOW()
                    WHERE batch_id = 14
-                     AND id IN ($idCsv)";
-    $m->query($promoteSql);
+                     AND id IN (", $ids, ')');
+    $promoteStmt->execute();
     $promoted = $m->affected_rows;
+    $promoteStmt->close();
 
     // 3) Verify exact scope total.
     $verify = $m->query("SELECT COUNT(*) cnt,

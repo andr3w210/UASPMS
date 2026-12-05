@@ -50,12 +50,11 @@ $ids[19199] = true; // LED WALL SET-(ABRAM)
 
 $idList = array_keys($ids);
 sort($idList);
-$idCsv = implode(',', $idList);
 
 $m->begin_transaction();
 try {
     // 1) Demote rows currently in OE but not in authoritative set.
-    $demoteSql = "UPDATE rpcppe_batch_items
+    $demoteStmt = tools_prepare_int_list($m, "UPDATE rpcppe_batch_items
                   SET account_code = NULL,
                       account_code_id = NULL,
                       account_name = NULL,
@@ -65,12 +64,13 @@ try {
                       updated_at = NOW()
                   WHERE batch_id = 14
                     AND account_code = '1.06.05.020.00'
-                    AND id NOT IN ($idCsv)";
-    $m->query($demoteSql);
+                    AND id NOT IN (", $idList, ')');
+    $demoteStmt->execute();
     $demoted = $m->affected_rows;
+    $demoteStmt->close();
 
     // 2) Promote authoritative rows to OE.
-    $promoteSql = "UPDATE rpcppe_batch_items
+    $promoteStmt = tools_prepare_int_list($m, "UPDATE rpcppe_batch_items
                    SET account_code = '1.06.05.020.00',
                        account_code_id = 26,
                        account_name = 'Office Equipment',
@@ -79,9 +79,10 @@ try {
                        fund_number = '01',
                        updated_at = NOW()
                    WHERE batch_id = 14
-                     AND id IN ($idCsv)";
-    $m->query($promoteSql);
+                     AND id IN (", $idList, ')');
+    $promoteStmt->execute();
     $promoted = $m->affected_rows;
+    $promoteStmt->close();
 
     // 3) Correct overcounted quantity for Samsung 2.5HP line to match the provided list total.
     $m->query("UPDATE rpcppe_batch_items

@@ -18,12 +18,10 @@ $ids = [
     19825,19831,19834,19835,19836,19841
 ];
 
-$idCsv = implode(',', $ids);
-
 $m->begin_transaction();
 try {
     // 1) Demote current Fund 01 Technical & Scientific rows not in the authoritative set.
-    $demoteSql = "UPDATE rpcppe_batch_items
+    $demoteStmt = tools_prepare_int_list($m, "UPDATE rpcppe_batch_items
                   SET account_code = NULL,
                       account_code_id = NULL,
                       account_name = NULL,
@@ -35,12 +33,13 @@ try {
                     AND account_code = '1.06.05.140.00'
                     AND fund_source = '01'
                     AND fund_number = '1'
-                    AND id NOT IN ($idCsv)";
-    $m->query($demoteSql);
+                    AND id NOT IN (", $ids, ')');
+    $demoteStmt->execute();
     $demoted = $m->affected_rows;
+    $demoteStmt->close();
 
     // 2) Promote authoritative rows to Fund 01 Technical & Scientific.
-    $promoteSql = "UPDATE rpcppe_batch_items
+    $promoteStmt = tools_prepare_int_list($m, "UPDATE rpcppe_batch_items
                    SET account_code = '1.06.05.140.00',
                        account_code_id = 62,
                        account_name = 'Technical and Scientific Equipment',
@@ -49,9 +48,10 @@ try {
                        fund_number = '1',
                        updated_at = NOW()
                    WHERE batch_id = 14
-                     AND id IN ($idCsv)";
-    $m->query($promoteSql);
+                     AND id IN (", $ids, ')');
+    $promoteStmt->execute();
     $promoted = $m->affected_rows;
+    $promoteStmt->close();
 
     // 3) Correct incubator quantity to match the authoritative line item count.
     $fixQtySql = "UPDATE rpcppe_batch_items

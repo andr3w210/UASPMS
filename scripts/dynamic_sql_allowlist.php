@@ -264,4 +264,5 @@ return [
     'tools/reconciliation/fix_comm_equipment_391800.php:prepare:b48744e9139a931481b84333b496285e915757627b94efd6d985812c5650c3a0' => 'The ID placeholder count is derived from a fixed code-authored ID list; account metadata and every ID are bound.',
     'tools/reconciliation/fix_comm_equipment_391800.php:prepare:30b54994302f26c72b1f7dd802622a0ef81fd004eb805adda2e605e990c14ba3' => 'The ID placeholder count is derived from a fixed code-authored ID list; tag and every ID are bound.',
     'tools/reconciliation/fix_comm_equipment_391800.php:prepare:48f12710971b3eb56e3a2b5032e554497d9d7c3318f2a307a738aef34c3f9f30' => 'The ID placeholder count is derived from a fixed code-authored ID list and every ID is bound.',
+    'tools/reconciliation/apply_exact_techsci_fund01.php:query:ed89a5d1110c301d74b0749e636ce1f3422a1a3aea9cb568269fec2b4c449df4' => 'Fixed update targets the code-authored quantity correction for one known row.',
 ];
