@@ -296,6 +296,16 @@ if ($db) {
     if ($isAjaxScan) {
         header('Content-Type: application/json; charset=utf-8');
 
+        $idRule = ['type' => 'int', 'min' => 1, 'required' => true];
+        request_schema_enforce([
+            'scan_asset' => [
+                'session_id' => $idRule,
+                'scan_value' => ['type' => 'string', 'max' => 255, 'required' => true],
+                'expected_updated_at' => ['type' => 'string', 'max' => 40],
+            ],
+            'undo_scan_asset' => ['session_id' => $idRule, 'item_id' => $idRule],
+        ], 'action', true);
+
         if (!csrf_verify()) {
             echo json_encode(['success' => false, 'error' => 'Invalid CSRF token.']);
             exit;
@@ -524,6 +534,36 @@ if ($db) {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = trim((string) ($_POST['action'] ?? ''));
+        $idRule = ['type' => 'int', 'min' => 1, 'required' => true];
+        request_schema_enforce([
+            'quick_add_location' => [
+                'location_name' => ['type' => 'string', 'max' => 180, 'required' => true],
+                'description' => ['type' => 'string', 'max' => 1000],
+            ],
+            'create_session' => [
+                'count_type' => ['type' => 'enum', 'enum' => array_keys($countTypes), 'required' => true],
+                'office_id' => $idRule,
+                'count_date' => ['type' => 'date', 'required' => true],
+                'notes' => ['type' => 'string', 'max' => 4000],
+            ],
+            'update_item_status' => [
+                'session_id' => $idRule,
+                'item_id' => $idRule,
+                'count_status' => ['type' => 'enum', 'enum' => array_keys($statusLabels), 'required' => true],
+                'remarks' => ['type' => 'string', 'max' => 1000],
+                'location_id' => ['type' => 'int', 'min' => 0],
+            ],
+            'bulk_mark_found' => [
+                'session_id' => $idRule,
+                'item_ids' => ['type' => 'list', 'items' => ['type' => 'int', 'min' => 1], 'max_items' => 500],
+            ],
+            'scan_asset' => [
+                'session_id' => $idRule,
+                'scan_value' => ['type' => 'string', 'max' => 255, 'required' => true],
+            ],
+            'close_session' => ['session_id' => $idRule],
+            'delete_session' => ['session_id' => $idRule],
+        ], 'action');
 
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
@@ -804,7 +844,7 @@ if ($db) {
         if (empty($errors) && $action === 'update_item_status') {
             $sessionId = (int) ($_POST['session_id'] ?? 0);
             $itemId = (int) ($_POST['item_id'] ?? 0);
-            $newStatus = normalize_inventory_count_status((string) ($_POST['status'] ?? 'pending'));
+            $newStatus = normalize_inventory_count_status((string) ($_POST['count_status'] ?? 'pending'));
             $remarks = trim((string) ($_POST['remarks'] ?? ''));
             $locationIdInput = (int) ($_POST['location_id'] ?? 0);
             $manualLocation = '';
@@ -1898,7 +1938,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                         <input type="hidden" name="session_id" value="<?php echo (int) $selectedSession['id']; ?>">
                                                         <input type="hidden" name="item_id" value="<?php echo (int) $item['id']; ?>">
                                                         <div class="col-md-5">
-                                                            <select class="form-select form-select-sm" name="status">
+                                                            <select class="form-select form-select-sm" name="count_status">
                                                                 <?php foreach ($statusLabels as $value => $label): ?>
                                                                     <option value="<?php echo h($value); ?>" <?php echo $statusKey === $value ? 'selected' : ''; ?>>
                                                                         <?php echo h($label); ?>

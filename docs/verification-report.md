@@ -19,6 +19,7 @@
 | RPCPPE batch POST contract | **Hardened in code** | All batch actions now use strict action-specific request schemas, including IDs, date/year, tracking enum, and workbook path. Workbook paths use a normalized directory-boundary check instead of a raw string prefix. PHP lint and both static security scanners pass. |
 | Stock adjustment and inventory reconciliation POST contracts | **Hardened in code** | Action-specific schemas now enforce IDs, dates, allowed resolution statuses/actions, text bounds, and a 500-item cap for batch stock adjustment submissions. Existing CSRF and role checks remain in place. |
 | Maintenance workflow dispatch | **Fixed in code** | Corrected a database guard that had placed the maintenance handlers and list-loading logic on the no-database branch; strict save/cancel/complete request schemas were added. Database-backed browser verification remains pending. |
+| Inventory count POST/AJAX contracts | **Hardened in code** | Session/item IDs, statuses, dates, scan values, location fields, and bulk item lists now use action-specific schemas; AJAX scan and undo endpoints validate JSON request bodies. Existing CSRF and role checks remain. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.
 
