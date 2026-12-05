@@ -59,10 +59,14 @@ try {
     $fixed990 = $stmt990->affected_rows;
     $stmt990->close();
 
-    $left = $m->query("SELECT COUNT(*) c FROM rpcppe_batch_items
-                       WHERE batch_id = $batchId
+    $leftStmt = $m->prepare("SELECT COUNT(*) c FROM rpcppe_batch_items
+                       WHERE batch_id = ?
                          AND source_type = 'legacy'
-                         AND (account_code = '' OR account_name = '' OR fund_code = '' OR fund_source = '' OR fund_number = '')")->fetch_assoc();
+                         AND (account_code = '' OR account_name = '' OR fund_code = '' OR fund_source = '' OR fund_number = '')");
+    $leftStmt->bind_param('i', $batchId);
+    $leftStmt->execute();
+    $left = $leftStmt->get_result()->fetch_assoc();
+    $leftStmt->close();
 
     if ($apply) {
         $m->commit();
@@ -79,16 +83,20 @@ try {
 }
 
 // Verify row snapshots for the repaired 206xx series.
-$res = $m->query("SELECT id, property_number, account_code, fund_code, fund_source, fund_number,
+$snapshotStmt = $m->prepare("SELECT id, property_number, account_code, fund_code, fund_source, fund_number,
                         ROUND(unit_cost*COALESCE(NULLIF(qty_physical_count,0),1),2) total,
                         LEFT(REPLACE(REPLACE(item_description,'\\r',' '),'\\n',' '),90) item_description
                  FROM rpcppe_batch_items
-                 WHERE batch_id = $batchId
+                 WHERE batch_id = ?
                    AND id BETWEEN 20600 AND 20625
                  ORDER BY id");
+$snapshotStmt->bind_param('i', $batchId);
+$snapshotStmt->execute();
+$res = $snapshotStmt->get_result();
 while($r = $res->fetch_assoc()) {
     echo $r['id'] . ' | ' . $r['account_code'] . ' | ' . $r['fund_code'] . '/' . $r['fund_source'] . '/' . $r['fund_number']
         . ' | ' . number_format((float)$r['total'],2) . ' | ' . $r['item_description'] . PHP_EOL;
 }
+$snapshotStmt->close();
 
 $m->close();
