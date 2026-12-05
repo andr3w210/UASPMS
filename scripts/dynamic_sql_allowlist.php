@@ -258,4 +258,7 @@ return [
     'tools/reports/report_rpcppe2025_fund_account_totals.php:prepare:e2b11d76c3675f1e501710fe79c77dc7d34a3937a411ed98e7a55773374f15a6' => 'Fixed aggregate SELECT binds the tag pattern.',
     'tools/reports/report_rpcppe2025_fund_account_totals_normalized.php:prepare:bad73cf6f705d48895c0f638dfab96eddedeb313800ab90b89f32d01bdff7d46' => 'Fixed normalized aggregate SELECT binds the tag pattern; normalization is an explicit code-authored report rule.',
     'tools/reports/report_tagged_ict_fund_account_totals.php:prepare:f7cf0466be0f7ed5ff892da2c81593332ccaff71b50d5bab44957684491c42bd' => 'Fixed aggregate SELECT binds the code-authored tag pattern.',
+    'tools/merge_duplicate_employees.php:prepare:72208dcfaf339d0853848f1ff1780325c9159a26c0cc867ece0b118080f10b8c' => 'The only SQL fragment is a placeholder count derived from a fixed code-authored column list; every column value is bound.',
+    'tools/merge_duplicate_employees.php:prepare:5e6627d0e631114ff16806caaf31fa48e15fa5ebca6d37a6892b13f2c17a9fb9' => 'Fixed employee-assignment deduplication DELETE; keeper and duplicate IDs are bound.',
+    'tools/merge_duplicate_employees.php:prepare:44fe0861b51fadf4b03b0232efe97f7bb6e0c7e0191bfd067ad7e2f6411293a2' => 'Table and column identifiers originate from INFORMATION_SCHEMA and are escaped; keeper and duplicate IDs are bound.',
 ];

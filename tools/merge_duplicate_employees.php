@@ -78,12 +78,19 @@ $targetColumns = [
     'driver_employee_id',
 ];
 
-$in = implode("','", array_map(static fn($c) => $db->real_escape_string($c), $targetColumns));
 $refSql = "SELECT TABLE_NAME, COLUMN_NAME
            FROM information_schema.COLUMNS
-           WHERE TABLE_SCHEMA = DATABASE()
-             AND COLUMN_NAME IN ('{$in}')";
-$refRes = $db->query($refSql);
+           WHERE TABLE_SCHEMA = DATABASE()";
+$refSql .= ' AND COLUMN_NAME IN (' . implode(',', array_fill(0, count($targetColumns), '?')) . ')';
+$refStmt = $db->prepare($refSql);
+$refParams = [str_repeat('s', count($targetColumns))];
+foreach ($targetColumns as &$targetColumn) {
+    $refParams[] = &$targetColumn;
+}
+unset($targetColumn);
+call_user_func_array([$refStmt, 'bind_param'], $refParams);
+$refStmt->execute();
+$refRes = $refStmt->get_result();
 if ($refRes instanceof mysqli_result) {
     while ($r = $refRes->fetch_assoc()) {
         $table = (string) ($r['TABLE_NAME'] ?? '');
@@ -95,6 +102,7 @@ if ($refRes instanceof mysqli_result) {
     }
     $refRes->free();
 }
+$refStmt->close();
 
 $empRes = $db->query("SELECT id, employee_no, name_prefix, first_name, middle_name, last_name, suffix_name, email, office_id, responsibility_code_id, position_title, is_active FROM employees ORDER BY id ASC");
 if (!$empRes instanceof mysqli_result) {
