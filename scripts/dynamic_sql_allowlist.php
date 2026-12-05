@@ -291,4 +291,6 @@ return [
     'tools/backfills/sync_property_numbers_all_tables.php:query:947bb297df479b2de7d8db2b6d7262541ac28772ccd7dd20dc79875b551bb677' => 'Table identifiers are iterated from a fixed code-authored allowlist.',
     'tools/reconciliation/retag_rpcppe2025_unique.php:prepare:ebab0a5c4c3d69fe6b7745db971409f93b8b897165308937a41b338f44cb9197' => 'Tag text and batch ID are bound; the only SQL fragment is a placeholder list generated from validated integer row IDs.',
     'tools/reconciliation/create_rpcppee_2025_final_batch.php:prepare:aeb6b74c7cf3f7b6550d482a585a31a8bf67e9b155af0dfcd3549bdea70ebbe2' => 'Target/source batch IDs and eligible fund values are bound; the IN-list consists only of a placeholder count derived from the fixed eligible-fund list.',
+    'tools/reconciliation/reclassify_to_oe.php:prepare:b81831217d1b9b2d3c2ba18ce90624afdca71bda751f85ef17028464c8201944' => 'Account metadata and every row ID are bound; the IN-list consists only of a placeholder count derived from a fixed integer list.',
+    'tools/reconciliation/reclassify_to_oe.php:query:c40cbecaf9384f16521e2c092cdd81f3d4350110f7a0a495c475a6df8ad18140' => 'Fixed read-only Office Equipment verification aggregate with no interpolated values.',
 ];

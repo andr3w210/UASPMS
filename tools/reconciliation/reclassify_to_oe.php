@@ -26,12 +26,16 @@ echo "Reclassifying " . count($idsToMove) . " items to Office Equipment (1.06.05
 echo str_repeat("=", 100) . "\n\n";
 
 // First verify the target account exists
-$query = "SELECT * FROM account_codes WHERE account_code = '1.06.05.020.00'";
-$result = $mysqli->query($query);
+$targetAccountCode = '1.06.05.020.00';
+$accountStmt = $mysqli->prepare('SELECT * FROM account_codes WHERE account_code = ?');
+$accountStmt->bind_param('s', $targetAccountCode);
+$accountStmt->execute();
+$result = $accountStmt->get_result();
 if ($result->num_rows === 0) {
     die("ERROR: Office Equipment account code 1.06.05.020.00 not found!\n");
 }
 $acct = $result->fetch_assoc();
+$accountStmt->close();
 $acct_id = $acct['id'];
 echo "Target Account: {$acct['account_code']} ({$acct['account_name']}) - ID: $acct_id\n\n";
 
@@ -43,7 +47,7 @@ $typeStr = str_repeat('i', $idCount);
 
 $query = "UPDATE rpcppe_batch_items 
           SET account_code = '1.06.05.020.00', 
-              account_code_id = $acct_id, 
+              account_code_id = ?, 
               account_name = ?, 
               fund_code = ?,
               fund_source = ?,
@@ -61,14 +65,19 @@ $acctName = $acct['account_name'] ?? 'Office Equipment';
 $fundCode = '1';
 $fundSource = '1';
 $fundNumber = '01';
-$params = [$acctName, $fundCode, $fundSource, $fundNumber];
+$params = [$acct_id, $acctName, $fundCode, $fundSource, $fundNumber];
 foreach ($idsToMove as $id) {
     $params[] = $id;
 }
 
 // Bind parameters dynamically
-$types = 'ssss' . $typeStr;
-$stmt->bind_param($types, ...$params);
+$types = 'issss' . $typeStr;
+$bindParams = [$types];
+foreach ($params as &$param) {
+    $bindParams[] = &$param;
+}
+unset($param);
+call_user_func_array([$stmt, 'bind_param'], $bindParams);
 $result = $stmt->execute();
 
 try {
