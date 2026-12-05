@@ -148,15 +148,15 @@ while ($acct = $acctRes->fetch_assoc()) {
 }
 
 $ids = array_keys($rows);
-$idCsv = implode(',', array_map('intval', $ids));
-$clsSql = '
+$classStmt = tools_prepare_int_list($db, '
     SELECT id, classification_name, classification_group, account_code_id, is_active
     FROM classifications
-    WHERE id IN (' . $idCsv . ')
-';
-$clsRes = $db->query($clsSql);
+    WHERE id IN (', array_map('intval', $ids), ')');
+$classStmt->execute();
+$clsRes = $classStmt->get_result();
 if (!($clsRes instanceof mysqli_result)) {
     fwrite(STDERR, 'Failed to load classifications: ' . $db->error . PHP_EOL);
+    $classStmt->close();
     $db->close();
     exit(1);
 }
@@ -165,6 +165,7 @@ $classById = [];
 while ($cls = $clsRes->fetch_assoc()) {
     $classById[(int) ($cls['id'] ?? 0)] = $cls;
 }
+$classStmt->close();
 
 $missingClassIds = [];
 $unknownAccountCodes = [];
