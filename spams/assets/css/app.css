@@ -4016,6 +4016,10 @@ body.module-master-data .master-data-table-scroll {
     overflow: auto;
 }
 
+body.module-master-data .master-data-actions-menu.show {
+    display: grid;
+}
+
 body.module-master-data .form-label {
     color: #334155;
     font-size: 0.78rem;
