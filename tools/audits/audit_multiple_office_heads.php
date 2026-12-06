@@ -1,7 +1,7 @@
 <?php
 /**
  * Read-only audit: list offices with more than one active unit-head assignment.
- * Each conflict must be resolved manually via Settings > Assignment Cleanup,
+ * Each conflict must be reviewed manually in employee assignment management,
  * since choosing which person keeps headship is a business decision.
  */
 
@@ -40,5 +40,5 @@ foreach ($rows as $row) {
     echo "  - assignment #{$row['assignment_id']}: {$row['first_name']} {$row['last_name']} ({$row['role_title']}){$flag}" . PHP_EOL;
 }
 
-echo PHP_EOL . 'Resolve each via Settings > Assignment Cleanup: pick the assignment that should' . PHP_EOL
-    . 'remain head and click "Keep as Unit Head"; it automatically clears the others.' . PHP_EOL;
+echo PHP_EOL . 'Resolve each in Employee assignment management by selecting the active' . PHP_EOL
+    . 'unit head; confirm that only the intended assignment remains marked as head.' . PHP_EOL;

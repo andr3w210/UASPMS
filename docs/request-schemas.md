@@ -46,7 +46,6 @@ The server derives these. They are rejected on every enforced route and must nev
 | `settings/university_president.php` | name, title, appointment date |
 | `settings/upload_storage.php` | form_action, upload root and photo root paths, copy/move flags |
 | `settings/purchase_order_notifications.php` | `save_settings`, `send_overdue_sms`, `send_email_test` (each with its own fields) |
-| `settings/assignment_cleanup.php` | `set_primary`, `set_unit_head`, `deactivate_assignment`, `sync_office_head` (assignment_id, employee_id, office_id) |
 | `settings/database_tools.php` | `create_backup`, `upload_restore`, `save_auto_backup_settings`, `run_auto_backup_test`, `validate_auto_backup_path` |
 | `users/index.php` | `save`, `ensure_employee_role`, `delete`, `reactivate`, `hard_delete`, `reset_password` (the admin may set `role_id`; never role name or flags) |
 | `messages/send.php` (JSON) | recipient_user_id, channel_key, subject, message_body, related_table, related_id |

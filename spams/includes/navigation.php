@@ -171,7 +171,6 @@ $menuGroups = [
             ['label' => 'Employees', 'path' => 'modules/employees/index.php', 'needle' => '/employees/', 'icon' => 'bi bi-person-badge', 'roles' => ['Administrator', 'Transport Officer']],
             ['label' => 'Audit Log', 'path' => 'modules/audit_log/index.php', 'needle' => '/audit_log/', 'icon' => 'bi bi-file-earmark-text', 'roles' => ['Administrator']],
             ['label' => 'Settings', 'path' => 'modules/settings/index.php', 'needle' => '/settings/', 'icon' => 'bi bi-gear', 'roles' => ['Administrator']],
-            ['label' => 'Assignment Cleanup', 'path' => 'modules/settings/assignment_cleanup.php', 'needle' => '/settings/assignment_cleanup', 'icon' => 'bi bi-person-lines-fill', 'roles' => ['Administrator']],
             ['label' => 'Database Tools', 'path' => 'modules/settings/database_tools.php', 'needle' => '/settings/database_tools', 'icon' => 'bi bi-hdd-stack', 'roles' => ['Administrator']],
         ],
     ],
