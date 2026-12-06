@@ -121,6 +121,38 @@ if (!$db) {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'save' => [
+                'po_number' => ['type' => 'string', 'max' => 100],
+                'po_date' => ['type' => 'date'],
+                'supplier_id' => ['type' => 'int', 'min' => 1],
+                'fund_id' => ['type' => 'int', 'min' => 1],
+                'supplier_address' => ['type' => 'string', 'max' => 255],
+                'mode_of_procurement_id' => ['type' => 'int', 'min' => 1],
+                'place_of_delivery' => ['type' => 'string', 'max' => 255],
+                'delivery_term_days' => ['type' => 'int', 'min' => 0, 'max' => 2147483647],
+                'expected_delivery_date' => ['type' => 'date'],
+                'items' => [
+                    'type' => 'rows',
+                    'max_items' => 500,
+                    'required' => true,
+                    'items' => [
+                        'item_type' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'equipment'], 'required' => true],
+                        'stock_catalog_id' => ['type' => 'int', 'min' => 0],
+                        'account_code_id' => ['type' => 'int', 'min' => 1],
+                        'classification_id' => ['type' => 'int', 'min' => 0],
+                        'item_description' => ['type' => 'string', 'max' => 255],
+                        'quantity' => ['type' => 'float', 'max' => 999999999999.99],
+                        'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
+                        'unit_cost' => ['type' => 'float', 'max' => 999999999999.99],
+                    ],
+                ],
+            ],
+            'cancel_po' => [
+                'cancel_id' => ['type' => 'int', 'min' => 1],
+                'cancel_reason' => ['type' => 'string', 'max' => 1000],
+            ],
+        ], 'action', false, 'save');
         $action = $_POST['action'] ?? 'save';
         if (!csrf_verify()) {
             set_flash('error', 'Invalid CSRF token.');

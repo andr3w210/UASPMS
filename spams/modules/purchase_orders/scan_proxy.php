@@ -23,27 +23,29 @@ if (!csrf_verify()) {
 }
 
 $file = $_FILES['po_image'] ?? null;
-if (!$file || $file['error'] !== UPLOAD_ERR_OK) {
+if (!is_array($file)) {
     http_response_code(400);
     echo json_encode(['error' => 'No file uploaded']);
     exit;
 }
 
-if ($file['size'] > 5 * 1024 * 1024) {
+try {
+    $tmpName = validate_uploaded_file($file, 5 * 1024 * 1024, 'PO image');
+} catch (Throwable $e) {
     http_response_code(400);
-    echo json_encode(['error' => 'File too large. Maximum 5MB.']);
+    echo json_encode(['error' => $e->getMessage()]);
     exit;
 }
 
 $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
-$mediaType = mime_content_type($file['tmp_name']);
+$mediaType = mime_content_type($tmpName);
 if (!in_array($mediaType, $allowedTypes, true)) {
     http_response_code(400);
     echo json_encode(['error' => 'Invalid file type. Use JPG, PNG, GIF, WEBP, or PDF.']);
     exit;
 }
 
-$base64Data = base64_encode(file_get_contents($file['tmp_name']));
+$base64Data = base64_encode(file_get_contents($tmpName));
 
 $prompt = 'You are reading a Philippine government Purchase Order (PO) document.\nExtract all data and return ONLY a valid JSON object with no markdown, no explanation.\n\nJSON structure:\n{\n  "po_number": "",\n  "po_date": "YYYY-MM-DD or empty",\n  "supplier_name": "",\n  "supplier_address": "",\n  "place_of_delivery": "",\n  "delivery_term_days": "",\n  "mode_of_procurement": "",\n  "fund": "",\n  "document_total_amount": "",\n  "items": [\n    {\n      "item_description": "",\n      "quantity": "",\n      "unit": "",\n      "unit_cost": "",\n      "line_total": ""\n    }\n  ]\n}\n\nRules:\n- Extract unit_cost as a numeric amount, without currency symbols or thousands separators, or empty if unclear\n- Dates in YYYY-MM-DD format\n- document_total_amount should be the printed grand total from the PO, numeric only, or empty if unclear\n- Empty string if field not visible or unclear\n- Return ONLY the JSON object, nothing else';
 

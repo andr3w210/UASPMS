@@ -197,7 +197,41 @@ if (!$db) {
             $itemRows[] = ['id' => '', 'item_type' => 'supply', 'semi_expendable_type' => '', 'stock_catalog_id' => '', 'account_code_id' => '', 'classification_id' => '', 'item_description' => '', 'quantity' => '1', 'unit_of_measure_id' => '', 'unit_cost' => '0.00', 'line_total' => '0.00', 'is_existing' => false];
         }
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && (($_POST['action'] ?? '') === 'update')) {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            request_schema_enforce([
+                'update' => [
+                    'po_number' => ['type' => 'string', 'max' => 100],
+                    'po_date' => ['type' => 'date'],
+                    'supplier_id' => ['type' => 'int', 'min' => 1],
+                    'fund_id' => ['type' => 'int', 'min' => 1],
+                    'supplier_address' => ['type' => 'string', 'max' => 255],
+                    'mode_of_procurement_id' => ['type' => 'int', 'min' => 1],
+                    'place_of_delivery' => ['type' => 'string', 'max' => 255],
+                    'delivery_term_days' => ['type' => 'int', 'min' => 0, 'max' => 2147483647],
+                    'expected_delivery_date' => ['type' => 'date'],
+                    'document_total_amount' => ['type' => 'float', 'min' => 0, 'max' => 999999999999.99],
+                    'po_entry_status' => ['type' => 'enum', 'enum' => ['full', 'partial', 'property_items_complete']],
+                    'is_partial_entry' => ['type' => 'bool'],
+                    'items' => [
+                        'type' => 'rows',
+                        'max_items' => 500,
+                        'required' => true,
+                        'items' => [
+                            'id' => ['type' => 'int', 'min' => 0],
+                            'item_type' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'equipment'], 'required' => true],
+                            'semi_expendable_type' => ['type' => 'enum', 'enum' => ['', 'high_value', 'low_value']],
+                            'stock_catalog_id' => ['type' => 'int', 'min' => 0],
+                            'account_code_id' => ['type' => 'int', 'min' => 1],
+                            'classification_id' => ['type' => 'int', 'min' => 0],
+                            'item_description' => ['type' => 'string', 'max' => 255],
+                            'quantity' => ['type' => 'float', 'max' => 999999999999.99],
+                            'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
+                            'unit_cost' => ['type' => 'float', 'max' => 999999999999.99],
+                            'is_existing' => ['type' => 'bool'],
+                        ],
+                    ],
+                ],
+            ], 'action');
             if (!csrf_verify()) {
                 $errors[] = 'Invalid CSRF token.';
             }
@@ -316,6 +350,51 @@ if (!$db) {
                 if ($accountCodeId === '') $errors[] = 'Account code is required on line ' . $lineNo . '.';
                 if ($unitOfMeasureId === '') $errors[] = 'Unit is required on line ' . $lineNo . '.';
                 if ($unitCost < 0) $errors[] = 'Unit cost cannot be negative on line ' . $lineNo . '.';
+
+                $selectedAccountCode = null;
+                foreach ($accountCodes as $accountCode) {
+                    if ((int) ($accountCode['id'] ?? 0) === (int) $accountCodeId) {
+                        $selectedAccountCode = $accountCode;
+                        break;
+                    }
+                }
+                if ($accountCodeId !== '' && !$selectedAccountCode) {
+                    $errors[] = 'Selected account code is invalid on line ' . $lineNo . '.';
+                } elseif ($selectedAccountCode) {
+                    $expectedGroup = $itemType === 'equipment' ? 'asset' : $itemType;
+                    if (($selectedAccountCode['account_group'] ?? '') !== $expectedGroup) {
+                        $errors[] = 'Account code does not match item type on line ' . $lineNo . '.';
+                    }
+                }
+
+                if ($unitOfMeasureId !== '') {
+                    $unitValid = false;
+                    foreach ($unitOfMeasures as $unitOfMeasure) {
+                        if ((int) ($unitOfMeasure['id'] ?? 0) === (int) $unitOfMeasureId) {
+                            $unitValid = true;
+                            break;
+                        }
+                    }
+                    if (!$unitValid) $errors[] = 'Selected unit is invalid on line ' . $lineNo . '.';
+                }
+
+                if ($classificationId !== '') {
+                    $matchedClassification = null;
+                    foreach ($classifications as $classification) {
+                        if ((int) ($classification['id'] ?? 0) === (int) $classificationId) {
+                            $matchedClassification = $classification;
+                            break;
+                        }
+                    }
+                    $expectedGroup = $itemType === 'equipment' ? 'asset' : $itemType;
+                    if (!$matchedClassification) {
+                        $errors[] = 'Selected classification is invalid on line ' . $lineNo . '.';
+                    } elseif (($matchedClassification['classification_group'] ?? '') !== $expectedGroup) {
+                        $errors[] = 'Classification does not match item type on line ' . $lineNo . '.';
+                    } elseif ((int) ($matchedClassification['account_code_id'] ?? 0) > 0 && (int) $matchedClassification['account_code_id'] !== (int) $accountCodeId) {
+                        $errors[] = 'Classification does not match account code on line ' . $lineNo . '.';
+                    }
+                }
 
                 if ($itemType === 'semi_expendable') {
                     $semiExpendableType = classify_unit_cost($unitCost, $db) === 'semi_high_value'

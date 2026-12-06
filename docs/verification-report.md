@@ -4,7 +4,7 @@
 
 ## Continuation audit — 2026-12-06
 
-**Revision reviewed:** `19dee92` plus the current Purchase Orders request-hardening changes (pending commit).
+**Revision reviewed:** `e9fbf66` plus the current PO encoding remediation changes (pending commit).
 
 | Area | Result | Evidence |
 |---|---|---|
@@ -24,7 +24,8 @@
 | RIS issuance POST contract | **Hardened in code** | The issuance header and keyed line-item fields now use a strict request schema with date, office/employee, quantity, remarks, and 500-line bounds. Existing on-hand and transaction checks remain. |
 | Transfer POST contracts | **Hardened in code** | Direct, bulk, searched-asset transfer, and administrator batch-cancellation routes now use action-specific schemas for destination/source accountability, dates, transfer types, and capped asset-key lists. |
 | Return POST contracts | **Hardened in code** | Return creation, supply-pool disposition changes, and cancellation now validate IDs, allowed source/disposition values, dates, bounded text, and capped asset lists. Existing permission, CSRF, duplicate-return, and asset-state checks remain. |
-| Purchase Orders auxiliary POST contracts | **Hardened in code** | Catalog/classification/account-code/UOM quick-add endpoints, demand-letter sent-date tracking, and delivery-extension submissions now reject unknown fields and enforce typed/bounded request data. The large PO create/edit line-item contracts remain to be reviewed separately. |
+| Purchase Orders auxiliary POST contracts | **Hardened in code** | Catalog/classification/account-code/UOM quick-add endpoints, demand-letter sent-date tracking, and delivery-extension submissions reject unknown fields and enforce typed/bounded request data. |
+| PO encoding and editing request contracts | **Hardened in code; database verification pending** | Main create/edit and list POST paths now declare bounded typed header/line schemas; negative unit costs are rejected and active account group, classification mapping, and UOM selections are checked server-side. The optional AI scan verifies upload provenance/actual size and discloses that images are sent to Google Gemini. PHP lint/static scans pass; no database writes or end-to-end save were run. |
 | Assignment Cleanup module | **Removed from code/UI** | Removed the unused settings page, Settings card, and navigation entry; updated the request-schema inventory and multiple-office-head audit guidance. Employee designation management and assignment data/schema remain intact. |
 
 No operational database, deployment, credentials, or production data were accessed or changed. Tests and browser-based UI/accessibility checks were not run.

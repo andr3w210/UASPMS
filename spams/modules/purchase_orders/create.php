@@ -111,6 +111,38 @@ if ($db) {
 
     // load any posted rows (server-side processing remains unchanged)
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'save' => [
+                'po_number' => ['type' => 'string', 'max' => 100],
+                'po_date' => ['type' => 'date'],
+                'supplier_id' => ['type' => 'int', 'min' => 1],
+                'fund_id' => ['type' => 'int', 'min' => 1],
+                'supplier_address' => ['type' => 'string', 'max' => 255],
+                'mode_of_procurement_id' => ['type' => 'int', 'min' => 1],
+                'place_of_delivery' => ['type' => 'string', 'max' => 255],
+                'delivery_term_days' => ['type' => 'int', 'min' => 0, 'max' => 2147483647],
+                'expected_delivery_date' => ['type' => 'date'],
+                'document_total_amount' => ['type' => 'float', 'min' => 0, 'max' => 999999999999.99],
+                'po_entry_status' => ['type' => 'enum', 'enum' => ['full', 'partial', 'property_items_complete']],
+                'is_partial_entry' => ['type' => 'bool'],
+                'items' => [
+                    'type' => 'rows',
+                    'max_items' => 500,
+                    'required' => true,
+                    'items' => [
+                        'item_type' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'equipment'], 'required' => true],
+                        'semi_expendable_type' => ['type' => 'enum', 'enum' => ['', 'high_value', 'low_value']],
+                        'stock_catalog_id' => ['type' => 'int', 'min' => 0],
+                        'account_code_id' => ['type' => 'int', 'min' => 1],
+                        'classification_id' => ['type' => 'int', 'min' => 0],
+                        'item_description' => ['type' => 'string', 'max' => 255],
+                        'quantity' => ['type' => 'float', 'max' => 999999999999.99],
+                        'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
+                        'unit_cost' => ['type' => 'float', 'max' => 999999999999.99],
+                    ],
+                ],
+            ],
+        ], 'action', false, 'save');
         $action = $_POST['action'] ?? 'save';
         if ($action === 'save') {
             if (!csrf_verify()) {
@@ -280,6 +312,11 @@ if ($db) {
                                         if ($description === '') {
                                             $description = trim((string) ($catalogRow['item_name'] ?? ''));
                                         }
+                                        $accountCodeId = (string) ($catalogRow['account_code_id'] ?? '');
+                                        $unitOfMeasureId = (string) ($catalogRow['unit_of_measure_id'] ?? '');
+                                        if ($classificationId === '') {
+                                            $classificationId = (string) ($catalogRow['classification_id'] ?? '');
+                                        }
                                     }
                                 }
                             } else {
@@ -288,11 +325,59 @@ if ($db) {
                             if ($quantity <= 0) {
                                 add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[quantity]', 'Quantity must be greater than zero on line ' . $lineNo . '.');
                             }
+                            if ($unitCost < 0) {
+                                add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[unit_cost]', 'Unit cost cannot be negative on line ' . $lineNo . '.');
+                            }
                             if ($accountCodeId === '') {
                                 add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[account_code_id]', 'Account code is required on line ' . $lineNo . '.');
+                            } else {
+                                $selectedAccountCode = null;
+                                foreach ($accountCodes as $accountCode) {
+                                    if ((int) ($accountCode['id'] ?? 0) === (int) $accountCodeId) {
+                                        $selectedAccountCode = $accountCode;
+                                        break;
+                                    }
+                                }
+                                if (!$selectedAccountCode) {
+                                    add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[account_code_id]', 'Selected account code is invalid on line ' . $lineNo . '.');
+                                } else {
+                                    $expectedGroup = $itemType === 'equipment' ? 'asset' : $itemType;
+                                    if (($selectedAccountCode['account_group'] ?? '') !== $expectedGroup) {
+                                        add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[account_code_id]', 'Account code does not match item type on line ' . $lineNo . '.');
+                                    }
+                                }
                             }
                             if ($unitOfMeasureId === '') {
                                 add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[unit_of_measure_id]', 'Unit is required on line ' . $lineNo . '.');
+                            } else {
+                                $unitValid = false;
+                                foreach ($unitOfMeasures as $unitOfMeasure) {
+                                    if ((int) ($unitOfMeasure['id'] ?? 0) === (int) $unitOfMeasureId) {
+                                        $unitValid = true;
+                                        break;
+                                    }
+                                }
+                                if (!$unitValid) {
+                                    add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[unit_of_measure_id]', 'Selected unit is invalid on line ' . $lineNo . '.');
+                                }
+                            }
+
+                            if ($classificationId !== '') {
+                                $matchedClassification = null;
+                                foreach ($classifications as $classification) {
+                                    if ((int) ($classification['id'] ?? 0) === (int) $classificationId) {
+                                        $matchedClassification = $classification;
+                                        break;
+                                    }
+                                }
+                                $expectedGroup = $itemType === 'equipment' ? 'asset' : $itemType;
+                                if (!$matchedClassification) {
+                                    add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[classification_id]', 'Selected classification is invalid on line ' . $lineNo . '.');
+                                } elseif (($matchedClassification['classification_group'] ?? '') !== $expectedGroup) {
+                                    add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[classification_id]', 'Classification does not match item type on line ' . $lineNo . '.');
+                                } elseif ((int) ($matchedClassification['account_code_id'] ?? 0) > 0 && (int) $matchedClassification['account_code_id'] !== (int) $accountCodeId) {
+                                    add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[classification_id]', 'Classification does not match account code on line ' . $lineNo . '.');
+                                }
                             }
 
                             if ($itemType === 'semi_expendable') {
@@ -559,7 +644,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <div class="workspace-header">
                                                     <div class="ua-style-flex-1-min-width-200px-fa67ab6">
                                                         <div class="fw-semibold mb-1 ua-style-font-size-13px-9e6595f">Scan Hard Copy PO</div>
-                                                        <div class="text-muted ua-style-font-size-12px-line-height-1-5-aeb07de">Upload a clear photo of your physical PO. The system will read it and fill in the form automatically. Always review before saving.</div>
+                                                        <div class="text-muted ua-style-font-size-12px-line-height-1-5-aeb07de">Optional AI scan: the selected image is sent to Google Gemini to extract PO details. Do not upload documents restricted from external processing. Always review the extracted fields before saving.</div>
                                                     </div>
                                                     <div class="workspace-actions ua-style-flex-shrink-0-f38a951">
                                                         <input type="file" id="poScanFile" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm ua-style-max-width-220px-font-size-12px-e53a84f">
