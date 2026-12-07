@@ -1008,21 +1008,21 @@ require_once __DIR__ . '/../includes/topbar.php';
                                     <table class="table table-sm align-middle mb-0">
                                         <thead>
                                             <tr>
+                                                <th scope="col" class="text-nowrap">Action</th>
                                                 <th scope="col">Queue</th>
                                                 <th scope="col">Item</th>
                                                 <th scope="col">Office / supplier / details</th>
                                                 <th scope="col" class="text-nowrap">Age</th>
-                                                <th scope="col" class="text-end">Action</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             <?php foreach ($actionableQueueItems as $queueItem): ?>
                                                 <tr>
+                                                    <td><a class="btn btn-sm btn-outline-primary" href="<?php echo h((string) $queueItem['action_url']); ?>">Open</a></td>
                                                     <td><span class="badge text-bg-<?php echo h((string) $queueItem['tone']); ?>"><?php echo h((string) $queueItem['queue_label']); ?></span></td>
                                                     <td class="fw-semibold"><?php echo h((string) $queueItem['item_name']); ?></td>
                                                     <td class="text-secondary"><?php echo h((string) $queueItem['context_name']); ?></td>
                                                     <td class="text-nowrap"><?php echo number_format((int) $queueItem['age_days']); ?> days</td>
-                                                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="<?php echo h((string) $queueItem['action_url']); ?>">Open</a></td>
                                                 </tr>
                                             <?php endforeach; ?>
                                         </tbody>

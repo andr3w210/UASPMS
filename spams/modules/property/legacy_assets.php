@@ -269,56 +269,6 @@ $prevUrl = base_url('modules/property/legacy_assets.php?' . http_build_query(arr
 $nextUrl = base_url('modules/property/legacy_assets.php?' . http_build_query(array_merge($pageBaseParams, ['page' => min($totalPages, $page + 1)])));
 $exportUrl = base_url('modules/property/legacy_assets.php?' . http_build_query(array_merge($pageBaseParams, ['export' => 'csv'])));
 ?>
-<style>
-    .legacy-assets-table {
-        min-width: 1180px;
-    }
-    .legacy-assets-table th,
-    .legacy-assets-table td {
-        vertical-align: middle;
-    }
-    .legacy-assets-table .legacy-actions-col {
-        position: sticky;
-        left: 0;
-        z-index: 3;
-        width: 190px;
-        min-width: 190px;
-        background: var(--bs-body-bg);
-        box-shadow: 1px 0 0 var(--bs-border-color);
-    }
-    .legacy-assets-table thead .legacy-actions-col {
-        z-index: 4;
-        background: var(--bs-tertiary-bg, var(--bs-body-bg));
-    }
-    .legacy-assets-table .legacy-description-col {
-        min-width: 260px;
-        max-width: 380px;
-    }
-    .legacy-assets-table .legacy-description-text {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-    }
-    .legacy-assets-table .legacy-rpcppe-col {
-        min-width: 190px;
-    }
-    .legacy-row-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        white-space: nowrap;
-    }
-    .legacy-row-actions .btn {
-        min-width: 78px;
-        height: 32px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        padding: 0 10px;
-    }
-</style>
 <section class="page-section">
 <div class="row g-4">
     <div class="col-12">
