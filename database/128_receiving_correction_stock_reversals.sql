@@ -1,8 +1,35 @@
-﻿-- Append-only receiving correction ledger support. Safe to run against the selected database.
+-- Append-only receiving correction ledger support. Safe to run against the selected database.
 ALTER TABLE stock_items
     ADD COLUMN IF NOT EXISTS is_voided TINYINT(1) NOT NULL DEFAULT 0,
     ADD COLUMN IF NOT EXISTS voided_at DATETIME NULL,
     ADD COLUMN IF NOT EXISTS voided_by BIGINT UNSIGNED NULL;
+
+SET @users_id_type := (
+    SELECT COLUMN_TYPE
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'id'
+    LIMIT 1
+);
+SET @voided_by_type := (
+    SELECT COLUMN_TYPE
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'stock_items' AND COLUMN_NAME = 'voided_by'
+    LIMIT 1
+);
+SET @voided_by_nullable := (
+    SELECT IS_NULLABLE
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'stock_items' AND COLUMN_NAME = 'voided_by'
+    LIMIT 1
+);
+SET @ddl := IF(
+    @users_id_type IS NULL OR (@voided_by_type = @users_id_type AND @voided_by_nullable = 'YES'),
+    'SELECT 1',
+    CONCAT('ALTER TABLE stock_items MODIFY COLUMN voided_by ', @users_id_type, ' NULL')
+);
+PREPARE receiving_reversal_stmt FROM @ddl;
+EXECUTE receiving_reversal_stmt;
+DEALLOCATE PREPARE receiving_reversal_stmt;
 
 SET @db_name := DATABASE();
 SET @fk_name := (
@@ -38,6 +65,33 @@ DEALLOCATE PREPARE receiving_reversal_stmt;
 
 ALTER TABLE stock_movements
     ADD COLUMN IF NOT EXISTS reversal_of_movement_id BIGINT UNSIGNED NULL;
+
+SET @stock_movement_id_type := (
+    SELECT COLUMN_TYPE
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'stock_movements' AND COLUMN_NAME = 'id'
+    LIMIT 1
+);
+SET @reversal_id_type := (
+    SELECT COLUMN_TYPE
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'stock_movements' AND COLUMN_NAME = 'reversal_of_movement_id'
+    LIMIT 1
+);
+SET @reversal_id_nullable := (
+    SELECT IS_NULLABLE
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'stock_movements' AND COLUMN_NAME = 'reversal_of_movement_id'
+    LIMIT 1
+);
+SET @ddl := IF(
+    @stock_movement_id_type IS NULL OR (@reversal_id_type = @stock_movement_id_type AND @reversal_id_nullable = 'YES'),
+    'SELECT 1',
+    CONCAT('ALTER TABLE stock_movements MODIFY COLUMN reversal_of_movement_id ', @stock_movement_id_type, ' NULL')
+);
+PREPARE receiving_reversal_stmt FROM @ddl;
+EXECUTE receiving_reversal_stmt;
+DEALLOCATE PREPARE receiving_reversal_stmt;
 
 SET @has_reversal_index := (
     SELECT COUNT(*) FROM information_schema.STATISTICS
