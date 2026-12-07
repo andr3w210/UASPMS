@@ -1775,6 +1775,7 @@ render_page_header($page_title, [
                         <p class="text-muted mb-0">Review posted accountability documents and correct the header details when the assigned office, employee, or notes were entered incorrectly.</p>
                     </div>
                     <div class="workspace-actions">
+                        <a href="<?php echo h(base_url('modules/distributions/print_history.php')); ?>" class="btn btn-sm btn-outline-primary">Print History</a>
                         <a href="<?php echo h(base_url('modules/distributions/index.php?' . http_build_query(array_merge($_GET, ['export' => 'csv'])))); ?>" class="btn btn-sm btn-outline-success">Export CSV</a>
                         <a href="<?php echo base_url('modules/distributions/par_office.php'); ?>" class="btn btn-sm btn-outline-primary" target="_blank">PAR by Office</a>
                         <a href="<?php echo base_url('modules/distributions/ics_office.php'); ?>" class="btn btn-sm btn-outline-success" target="_blank">ICS by Office</a>
@@ -2001,12 +2002,19 @@ render_page_header($page_title, [
                             <option value="short">Short</option>
                         </select>
                     </div>
+                    <div>
+                        <label for="consolidated_output_document" class="form-label small mb-1">Print document</label>
+                        <select class="form-select form-select-sm" id="consolidated_output_document" name="output_document">
+                            <option value="source">PAR / ICS</option>
+                            <option value="acknowledgment_receipt">Acknowledgment Receipt</option>
+                        </select>
+                    </div>
                     <div id="consolidated_copies_wrap" class="d-none">
                         <label for="consolidated_copies" class="form-label small mb-1">Copies on sheet</label>
                         <input type="number" class="form-control form-control-sm ua-style-width-100px-af1d164" id="consolidated_copies" name="copies" value="1" min="1" max="20" step="1">
                     </div>
                     <button type="submit" class="btn btn-sm btn-primary">
-                        Print Selected Acceptance
+                        Print Selected Distributions
                     </button>
                     <div class="small text-muted">
                         Select posted distributions from the same PO, office, employee, supplier, fund, and document type.
@@ -2071,8 +2079,10 @@ render_page_header($page_title, [
                                                     <li><hr class="dropdown-divider"></li>
                                                     <?php if (($distribution['document_type'] ?? '') === 'par'): ?>
                                                         <li><a class="dropdown-item" href="<?php echo base_url('modules/distributions/par.php?id=' . (int)$distribution['id']); ?>" target="_blank">Print PAR</a></li>
+                                                        <li><a class="dropdown-item" href="<?php echo base_url('modules/distributions/acknowledgment_receipt.php?id=' . (int)$distribution['id']); ?>" target="_blank">Print Acknowledgment Receipt</a></li>
                                                     <?php else: ?>
                                                         <li><a class="dropdown-item" href="<?php echo base_url('modules/distributions/ics.php?id=' . (int) $distribution['id']); ?>" target="_blank">Print ICS</a></li>
+                                                        <li><a class="dropdown-item" href="<?php echo base_url('modules/distributions/acknowledgment_receipt.php?id=' . (int) $distribution['id']); ?>" target="_blank">Print Acknowledgment Receipt</a></li>
                                                     <?php endif; ?>
                                                     <li><a class="dropdown-item" href="<?php echo base_url('modules/property/tags.php?distribution_id=' . (int) $distribution['id']); ?>" target="_blank">QR Tags</a></li>
                                                 </ul>

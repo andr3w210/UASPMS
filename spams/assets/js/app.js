@@ -1,6 +1,38 @@
 window.__spamsPendingInitDataTables = window.__spamsPendingInitDataTables || [];
 window.__spamsPendingMasterDataLists = window.__spamsPendingMasterDataLists || [];
 
+(function () {
+    var portaledDropdownMenus = new WeakMap();
+
+    document.addEventListener('show.bs.dropdown', function (event) {
+        var toggle = event.target;
+        if (!toggle.matches || !toggle.matches('[data-bs-toggle="dropdown"]') || !toggle.closest('.table-responsive')) {
+            return;
+        }
+
+        var dropdown = toggle.closest('.dropdown');
+        var menu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
+        if (!menu) {
+            return;
+        }
+
+        portaledDropdownMenus.set(toggle, { menu: menu, parent: menu.parentNode });
+        toggle.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
+        document.body.appendChild(menu);
+    });
+
+    document.addEventListener('hidden.bs.dropdown', function (event) {
+        var toggle = event.target;
+        var portal = portaledDropdownMenus.get(toggle);
+        if (!portal) {
+            return;
+        }
+
+        portal.parent.appendChild(portal.menu);
+        portaledDropdownMenus.delete(toggle);
+    });
+})();
+
 function normalizeToastType(type) {
     var value = (type || 'info').toString().toLowerCase();
     if (value === 'error') {

@@ -66,6 +66,18 @@ if ((!empty($header['document_type']) && $header['document_type'] === 'par') || 
     exit;
 }
 
+write_audit_log($db, [
+    'action' => 'access',
+    'table_name' => 'distributions',
+    'record_id' => $distributionId,
+    'module_name' => 'distributions',
+    'record_type' => 'distribution_print',
+    'action_name' => 'print_ics',
+    'description' => 'Opened ICS print page for ' . (string) ($header['document_no'] ?: $header['system_reference']) . '.',
+    'new_values' => ['print_format' => $printFormat, 'detail_id' => $detailId ?: null],
+    'route_path' => 'modules/distributions/ics.php',
+]);
+
 $officeId = (int) ($header['office_id'] ?? 0);
 
 $resolveOfficeHead = static function (mysqli $db, int $officeId): array {

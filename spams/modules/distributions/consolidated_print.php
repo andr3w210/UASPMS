@@ -14,6 +14,10 @@ $documentType = strtolower(trim((string) ($_GET['document_type'] ?? '')));
 if (!in_array($documentType, ['ics', 'par'], true)) {
     $documentType = '';
 }
+$outputDocument = strtolower(trim((string) ($_GET['output_document'] ?? 'source')));
+if (!in_array($outputDocument, ['source', 'acknowledgment_receipt'], true)) {
+    $outputDocument = 'source';
+}
 $poId = (int) ($_GET['po_id'] ?? 0);
 $officeId = (int) ($_GET['office_id'] ?? 0);
 $employeeId = (int) ($_GET['employee_id'] ?? 0);
@@ -339,8 +343,9 @@ if (!$selectionMode && !$errors) {
 
 $docType = strtolower((string) ($header['document_type'] ?? ($documentType ?: 'ics')));
 $isPar = $docType === 'par';
-$docLabel = $isPar ? 'PAR' : 'ICS';
-$docTitle = $isPar ? 'Property Acknowledgment Receipt' : 'Inventory Custodian Slip';
+$isAcknowledgment = $outputDocument === 'acknowledgment_receipt';
+$docLabel = $isAcknowledgment ? 'Acknowledgment Receipt' : ($isPar ? 'PAR' : 'ICS');
+$docTitle = $isAcknowledgment ? 'Acknowledgement Receipt' : ($isPar ? 'Property Acknowledgment Receipt' : 'Inventory Custodian Slip');
 $documentNoDisplay = implode(', ', array_values(array_unique($documentNumbers)));
 $sourceRefDisplay = implode(', ', array_values(array_unique($sourceReferences)));
 $fundCluster = trim((string) ($header['fund_source'] ?? ''));
@@ -361,6 +366,29 @@ $recipientOfficeName = trim((string) ($header['office_name'] ?? ''));
 $supplyName = $supplyHead ? consolidated_signatory_name($supplyHead) : '';
 $supplyTitle = trim((string) ($supplyHead['position_title'] ?? ''));
 $supplyOfficeName = trim((string) ($supplyHead['office_name'] ?? 'Supply Office'));
+
+if (!$selectionMode && !$errors && $isAcknowledgment) {
+    $printedDistributionIds = array_values(array_unique(array_map(static fn($row) => (int) $row['distribution_id'], $rows)));
+    $printedDetailIds = array_values(array_unique(array_map(static fn($row) => (int) $row['detail_id'], $rows)));
+    foreach ($printedDistributionIds as $printedDistributionId) {
+        write_audit_log($db, [
+            'action' => 'access',
+            'table_name' => 'distributions',
+            'record_id' => $printedDistributionId,
+            'module_name' => 'distributions',
+            'record_type' => 'distribution_print',
+            'action_name' => 'print_acknowledgment_receipt',
+            'description' => 'Opened consolidated acknowledgment receipt print page for distribution ' . $printedDistributionId . '.',
+            'new_values' => [
+                'print_format' => $printFormat,
+                'consolidated' => true,
+                'distribution_ids' => $printedDistributionIds,
+                'detail_ids' => $printedDetailIds,
+            ],
+            'route_path' => 'modules/distributions/consolidated_print.php',
+        ]);
+    }
+}
 
 $identityLines = static function (array $item): array {
     $lines = [];
@@ -430,6 +458,30 @@ $identityLines = static function (array $item): array {
         .short-copies .sign .sign-name { font-size:12px; margin-top:13px; }
         .short-copies .sign .meta-box { height:38px; padding-top:3px; }
         .short-copies .sign .meta-value { margin-top:6px; font-size:10px; }
+        .ack-form { font:12px Arial,sans-serif; border:1px solid #111; }
+        .ack-form .letterhead { text-align:center; line-height:1.2; padding:3px; border-bottom:1px solid #111; }
+        .ack-form .letterhead img { display:block; width:.5in; height:.5in; object-fit:contain; margin:0 auto 2px; }
+        .ack-form .control-no { text-align:right; padding:4px 8px; }
+        .ack-form h2 { font:bold 16px "Times New Roman",serif; text-align:center; margin:0; padding:4px; border-block:2px solid #111; }
+        .ack-form .ack-intro { margin:0; padding:6px 3px; text-align:center; border-bottom:1px solid #111; }
+        .ack-form .ack-items,.ack-form .ack-sign { width:100%; border-collapse:collapse; table-layout:fixed; }
+        .ack-form .ack-items th,.ack-form .ack-items td,.ack-form .ack-sign td { border:1px solid #111; padding:3px 4px; vertical-align:middle; }
+        .ack-form .ack-items th { text-align:center; font-weight:400; height:.36in; }
+        .ack-form .ack-items tbody tr { height:.25in; }
+        .ack-form .ack-sign td:first-child { width:18%; }
+        .ack-form .ack-sign td:nth-child(2),.ack-form .ack-sign td:nth-child(3) { width:41%; }
+        .ack-form .ack-sign tr:first-child td:not(:first-child) { font-weight:bold; }
+        .ack-form .ack-sign tr:nth-child(2) { height:.44in; }
+        .ack-form .ack-sign .issued-value { text-align:center; }
+        .short-copies .ack-form .letterhead img { width:.34in; height:.34in; }
+        .short-copies .ack-form .letterhead { padding:1px; }
+        .short-copies .ack-form .control-no { padding:2px 5px; }
+        .short-copies .ack-form h2 { font-size:13px; padding:2px; }
+        .short-copies .ack-form .ack-intro { padding:3px; }
+        .short-copies .ack-form .ack-items th { height:.27in; padding:2px; }
+        .short-copies .ack-form .ack-items tbody tr { height:.18in; }
+        .short-copies .ack-form .ack-items td,.short-copies .ack-form .ack-sign td { padding:2px 3px; }
+        .short-copies .ack-form .ack-sign tr:nth-child(2) { height:.3in; }
         @media print {
             .no-print,.no-print *,.screen { display:none !important; }
             thead { display:table-header-group; }
@@ -444,7 +496,7 @@ $identityLines = static function (array $item): array {
 <?php if ($selectionMode): ?>
     <div class="screen">
         <h2>Consolidated Acceptance Print</h2>
-        <p class="muted">Choose a PO and select the already distributed asset/item rows to include in one combined ICS/PAR print.</p>
+        <p class="muted">Choose a PO and select already distributed rows to combine into a PAR, ICS, or acknowledgment receipt.</p>
         <?php if ($errors): ?><div class="notice"><?php foreach ($errors as $error): ?><div><?php echo h($error); ?></div><?php endforeach; ?></div><?php endif; ?>
         <form method="get" class="toolbar">
             <div class="field">
@@ -497,6 +549,13 @@ $identityLines = static function (array $item): array {
                 <input type="hidden" name="print_date" value="<?php echo h($printDate); ?>">
                 <div class="toolbar">
                     <div class="field">
+                        <label for="output_document">Print document</label>
+                        <select id="output_document" name="output_document">
+                            <option value="source">PAR / ICS</option>
+                            <option value="acknowledgment_receipt" <?php echo $outputDocument === 'acknowledgment_receipt' ? 'selected' : ''; ?>>Acknowledgment Receipt</option>
+                        </select>
+                    </div>
+                    <div class="field">
                         <label for="print_format">Print format</label>
                         <select id="print_format" name="print_format" onchange="document.getElementById('selection_copies_field').style.display = this.value === 'short' ? 'flex' : 'none';">
                             <option value="long" <?php echo !$isShort ? 'selected' : ''; ?>>Long</option>
@@ -512,7 +571,7 @@ $identityLines = static function (array $item): array {
                         <input type="number" id="extra_rows" name="extra_rows" value="<?php echo (int) $extraRows; ?>" min="0" max="35" step="1" style="width:110px;">
                     </div>
                     <button type="submit" class="btn-primary">Print Selected Items</button>
-                    <span class="muted">Selections must still have the same document type, office, employee, PO, supplier, and fund.</span>
+                    <span class="muted">Selections must still have the same source document type, office, employee, PO, supplier, and fund.</span>
                 </div>
                 <table class="table">
                     <thead>
@@ -560,13 +619,14 @@ $identityLines = static function (array $item): array {
     <div class="toolbar no-print">
         <a href="<?php echo h(base_url('modules/distributions/consolidated_print.php?po_id=' . (int) ($header['purchase_order_id'] ?? 0) . '&document_type=' . urlencode($docType) . '&office_id=' . (int) ($header['office_id'] ?? 0) . '&employee_id=' . (int) ($header['employee_id'] ?? 0) . '&print_date=' . urlencode($printDate))); ?>">Back</a>
         <button type="button" onclick="window.print()">Print</button>
-        <a href="<?php echo h(base_url('modules/distributions/consolidated_print.php?' . http_build_query(['detail_ids' => $detailIds, 'distribution_ids' => $distributionIds, 'print_date' => $printDate, 'extra_rows' => $extraRows, 'print_format' => 'short', 'copies' => $copyCount]))); ?>" class="<?php echo $isShort ? 'btn-primary' : ''; ?>">Short</a>
-        <a href="<?php echo h(base_url('modules/distributions/consolidated_print.php?' . http_build_query(['detail_ids' => $detailIds, 'distribution_ids' => $distributionIds, 'print_date' => $printDate, 'extra_rows' => $extraRows, 'print_format' => 'long']))); ?>" class="<?php echo !$isShort ? 'btn-primary' : ''; ?>">Long</a>
+        <a href="<?php echo h(base_url('modules/distributions/consolidated_print.php?' . http_build_query(['detail_ids' => $detailIds, 'distribution_ids' => $distributionIds, 'print_date' => $printDate, 'extra_rows' => $extraRows, 'print_format' => 'short', 'copies' => $copyCount, 'output_document' => $outputDocument]))); ?>" class="<?php echo $isShort ? 'btn-primary' : ''; ?>">Short</a>
+        <a href="<?php echo h(base_url('modules/distributions/consolidated_print.php?' . http_build_query(['detail_ids' => $detailIds, 'distribution_ids' => $distributionIds, 'print_date' => $printDate, 'extra_rows' => $extraRows, 'print_format' => 'long', 'output_document' => $outputDocument]))); ?>" class="<?php echo !$isShort ? 'btn-primary' : ''; ?>">Long</a>
         <form method="get" class="toolbar" style="margin:0;">
             <?php foreach ($detailIds as $detailId): ?><input type="hidden" name="detail_ids[]" value="<?php echo (int) $detailId; ?>"><?php endforeach; ?>
             <?php foreach ($distributionIds as $distributionId): ?><input type="hidden" name="distribution_ids[]" value="<?php echo (int) $distributionId; ?>"><?php endforeach; ?>
             <input type="hidden" name="print_date" value="<?php echo h($printDate); ?>">
             <input type="hidden" name="print_format" value="<?php echo h($printFormat); ?>">
+            <input type="hidden" name="output_document" value="<?php echo h($outputDocument); ?>">
             <div class="field">
                 <label for="extra_rows_print">Add blank rows</label>
                 <input type="number" id="extra_rows_print" name="extra_rows" value="<?php echo (int) $extraRows; ?>" min="0" max="35" step="1" style="width:100px;">
@@ -577,16 +637,43 @@ $identityLines = static function (array $item): array {
         <form method="get" class="toolbar" style="margin:0;">
             <?php foreach ($detailIds as $detailId): ?><input type="hidden" name="detail_ids[]" value="<?php echo (int) $detailId; ?>"><?php endforeach; ?>
             <?php foreach ($distributionIds as $distributionId): ?><input type="hidden" name="distribution_ids[]" value="<?php echo (int) $distributionId; ?>"><?php endforeach; ?>
-            <input type="hidden" name="print_date" value="<?php echo h($printDate); ?>"><input type="hidden" name="extra_rows" value="<?php echo (int) $extraRows; ?>"><input type="hidden" name="print_format" value="short">
+            <input type="hidden" name="print_date" value="<?php echo h($printDate); ?>"><input type="hidden" name="extra_rows" value="<?php echo (int) $extraRows; ?>"><input type="hidden" name="print_format" value="short"><input type="hidden" name="output_document" value="<?php echo h($outputDocument); ?>">
             <div class="field"><label for="copies">Copies on sheet</label><input type="number" id="copies" name="copies" value="<?php echo (int) $copyCount; ?>" min="1" max="20" step="1" style="width:100px;"></div>
             <button type="submit">Apply Copies</button>
         </form>
         <?php endif; ?>
     </div>
-    <div class="notice no-print">Consolidated acceptance print only. Original receiving and distribution records remain unchanged. Source documents: <?php echo h($documentNoDisplay); ?></div>
+    <div class="notice no-print">Consolidated <?php echo h($docLabel); ?> print only. Original receiving and distribution records remain unchanged. Source documents: <?php echo h($documentNoDisplay); ?></div>
     <?php if ($isShort): ?><div class="short-copies"><?php endif; ?>
     <?php for ($copyIndex = 0; $copyIndex < ($isShort ? $copyCount : 1); $copyIndex++): ?>
     <div class="form-wrap">
+        <?php if ($isAcknowledgment): ?>
+        <div class="ack-form">
+            <header class="letterhead"><img src="<?php echo h(LOGO_PATH); ?>" alt="University of Antique seal"><div>Republic of the Philippines</div><strong>UNIVERSITY OF ANTIQUE</strong><div>Sibalom, Antique</div></header>
+            <div class="control-no">Control No.: <span class="line-value"><?php echo h($documentNoDisplay); ?></span></div>
+            <h2>ACKNOWLEDGEMENT RECEIPT</h2>
+            <p class="ack-intro">This is to acknowledge the receipt of the following item/s listed below:</p>
+            <table class="ack-items">
+                <thead><tr><th style="width:8%">Item<br>No.</th><th style="width:10%">Qnty.</th><th style="width:10%">Unit</th><th style="width:50%">Description</th><th style="width:22%">Remarks</th></tr></thead>
+                <tbody>
+                <?php foreach ($printItems as $itemIndex => $item):
+                    $description = trim(trim((string) ($item['classification_name'] ?? '')) . ' - ' . trim((string) ($item['item_description'] ?? '')), ' -');
+                ?>
+                    <tr><td><?php echo $itemIndex + 1; ?></td><td><?php echo h(format_quantity((float) ($item['quantity_distributed'] ?? 0))); ?></td><td><?php echo h(trim((string) ($item['abbreviation'] ?: $item['uom_name']))); ?></td><td><?php echo h($description); ?><?php foreach ($identityLines($item) as $line): ?><small><?php echo h($line); ?></small><?php endforeach; ?></td><td><?php echo h((string) ($item['property_number_range'] ?? '')); ?></td></tr>
+                <?php endforeach; ?>
+                <?php for ($i = 0; $i < $extraRows; $i++): ?><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr><?php endfor; ?>
+                </tbody>
+            </table>
+            <table class="ack-sign">
+                <tr><td></td><td>Received by:</td><td>Issued by:</td></tr>
+                <tr><td>Signature</td><td></td><td></td></tr>
+                <tr><td>Printed Name</td><td></td><td class="issued-value"><?php echo h($supplyName); ?></td></tr>
+                <tr><td>Designation</td><td></td><td class="issued-value"><?php echo h($supplyTitle); ?></td></tr>
+                <tr><td>Date</td><td></td><td></td></tr>
+                <tr><td>College/Office</td><td><?php echo h($recipientOfficeName); ?></td><td class="issued-value">Name and Signature of Authorized Representative</td></tr>
+            </table>
+        </div>
+        <?php else: ?>
         <div class="appendix"><?php echo $isPar ? 'Appendix 71' : 'Annex A.3'; ?></div>
         <div class="title"><?php echo h($docTitle); ?></div>
         <table class="meta">
@@ -640,6 +727,7 @@ $identityLines = static function (array $item): array {
             <tr><?php if ($isPar): ?><td class="meta-box"><div class="meta-value"><span class="underlined-value"><?php echo h(trim($recipientTitle . ($recipientOfficeName !== '' ? ' / ' . $recipientOfficeName : ''))); ?></span></div><div class="meta-caption">Designation/Office</div></td><td class="meta-box"><div class="meta-value"><span class="underlined-value"><?php echo h(trim($supplyTitle . ($supplyOfficeName !== '' ? ' / ' . $supplyOfficeName : ''))); ?></span></div><div class="meta-caption">Designation/Office</div></td><?php else: ?><td class="meta-box"><div class="meta-value"><span class="underlined-value"><?php echo h(trim($supplyTitle . ($supplyOfficeName !== '' ? ' / ' . $supplyOfficeName : ''))); ?></span></div><div class="meta-caption">Designation/Office</div></td><td class="meta-box"><div class="meta-value"><span class="underlined-value"><?php echo h(trim($recipientTitle . ($recipientOfficeName !== '' ? ' / ' . $recipientOfficeName : ''))); ?></span></div><div class="meta-caption">Designation/Office</div></td><?php endif; ?></tr>
             <tr><td class="meta-box"><div class="meta-value"><span class="underlined-value"><?php echo h(format_date($printDate, 'm/d/Y')); ?></span></div><div class="meta-caption">Date</div></td><td class="meta-box"><div class="meta-value"><span class="underlined-value"><?php echo h(format_date($printDate, 'm/d/Y')); ?></span></div><div class="meta-caption">Date</div></td></tr>
         </table>
+        <?php endif; ?>
     </div>
     <?php endfor; ?>
     <?php if ($isShort): ?></div><?php endif; ?>

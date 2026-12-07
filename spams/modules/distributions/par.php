@@ -77,6 +77,18 @@ if (!empty($header['document_type']) && $header['document_type'] === 'ics') {
     exit;
 }
 
+write_audit_log($db, [
+    'action' => 'access',
+    'table_name' => 'distributions',
+    'record_id' => $distributionId,
+    'module_name' => 'distributions',
+    'record_type' => 'distribution_print',
+    'action_name' => 'print_par',
+    'description' => 'Opened PAR print page for ' . (string) ($header['document_no'] ?: $header['system_reference']) . '.',
+    'new_values' => ['print_format' => $printFormat, 'detail_id' => $detailId ?: null],
+    'route_path' => 'modules/distributions/par.php',
+]);
+
 // ITEMS QUERY (may return multiple rows per di.id due to receiving_item_details)
 $detailFilterSql = $detailId > 0 ? ' AND did.id = ?' : '';
     $itemStmt = $db->prepare(
