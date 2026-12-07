@@ -429,6 +429,11 @@ if (!$db) {
     foreach ($responsibilityCodes as $r) $maps['rc'][li_norm($r['code'])] = $r;
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'preview' => [],
+            'clear_preview' => [],
+            'import' => [],
+        ], 'action', false, 'preview');
         $action = $_POST['action'] ?? 'preview';
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
