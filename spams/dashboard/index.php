@@ -1005,7 +1005,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                             <div class="mt-4">
                                 <h3 class="h6 fw-bold mb-3">Oldest actionable items</h3>
                                 <div class="table-responsive">
-                                    <table class="table table-sm align-middle mb-0" data-no-table-search>
+                                    <table class="table table-sm align-middle mb-0 dashboard-actionable-table" data-no-table-search>
                                         <thead>
                                             <tr>
                                                 <th scope="col" class="text-nowrap">Action</th>
