@@ -985,17 +985,5 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<style>
-.inventory-camera-panel video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.inventory-camera-reader {
-    width: 100%;
-    min-height: 240px;
-}
-</style>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
 
