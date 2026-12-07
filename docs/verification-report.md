@@ -11,13 +11,13 @@
 | Dynamic SQL and CSRF static scans | **Pass** | Latest `check_dynamic_sql.php` reports no unreviewed dynamic SQL arguments; `check_csrf_coverage.php` reports no missing tokens in scanned forms/fetch/XHR. These scans do not replace route-level or runtime testing. |
 | Module layout inventory | **Pass (static)** | `tools/audits/audit_module_layout.php` reports no files needing review. Rendered UI and accessibility remain unchecked. |
 | Dashboard | **Implemented in code** | Actionable items now include an action, item, context, and age, sorted oldest first and capped at eight. Requesting Officer all-role queries are skipped and their branch uses office-scoped prepared queries. Role-by-role DB-backed rendering remains unverified. |
-| Migrations 126–128 | **Code-reviewed; DB verification pending** | Migration 128 includes a schema-compatibility update. No migration has been applied or tested against disposable MariaDB; trigger/constraint behavior, re-run safety, rollback/recovery, and concurrency remain open. |
+| Migrations 126–128 | **Applied to home-PC local DB; metadata verification passed** | Connected to loopback MariaDB 10.11.19 (`spamsdb`); signature objects for 126–128 were absent before application. Verified both 126 triggers, all 16 migration-127 columns and index, migration-128 columns/index/FKs, and zero orphan stock movements afterward. No business rows were rewritten. Re-run, rollback/recovery, and receiving-correction concurrency checks remain open. Work-PC application is user-reported, not independently checked. |
 | PO encoding/editing | **Hardened in code; DB verification pending** | Strict bounded request schemas and active account/classification/UOM checks are present. No DB-backed save or full PO-to-receiving flow was run. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
 | Deployment and UI/accessibility | **Not verified** | No work-server deployment/HTTPS test or rendered desktop/mobile, keyboard, focus, contrast, and 360px overflow audit was run. |
 
-**Checks run for this continuation:** dynamic SQL scanner, CSRF coverage scanner, and module layout audit passed. No application tests, browser-based workflow checks, live database access, or deployment actions were performed.
+**Checks run for this continuation:** dynamic SQL scanner, CSRF coverage scanner, module layout audit, and local MariaDB migration metadata checks passed. Migrations changed the home-PC local schema only; no business rows were rewritten. No application tests, browser-based workflow checks, work-server/production database access, or deployment actions were performed.
 
 ## Previous continuation audit — 2026-12-06
 
@@ -164,7 +164,7 @@ PASS dynamic SQL allowlist fingerprint survives line movement and distinguishes 
 
 1. Review/fix or explicitly fingerprint-allowlist the remaining 160 dynamic SQL call sites; first correct the stale receiving-call fingerprint. Prioritize any runtime `spams/` code, then decide on one-off `tools/` scripts individually.
 2. Complete a route inventory for state-changing GET actions and multipart uploads, then exercise CSRF protections in a browser.
-3. Apply migrations 126-128 to a disposable schema-only MariaDB copy; verify triggers, migration re-run behavior, rollback, and correction concurrency before production use.
+3. Verify migration re-run/rollback recovery and receiving-correction concurrency against a disposable MariaDB schema. The home-PC local schema is already migrated and its metadata was checked, but no trigger write test or row-level correction test was run; the work-PC state is user-reported, not independently checked.
 4. Obtain Accounting’s decisions/templates for RPCI/SLC lot grouping and costing, WMR, IIRUP/Stock Card layout, proceeds/gain-loss presentation, and impairment.
 5. Complete the dashboard action-list requirements and avoid running all-office data queries for Requesting Officers.
 6. Finish table/form/status rollouts and extract remaining eligible inline `<style>` blocks; preserve print-form layouts.
