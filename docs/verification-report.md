@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-07
 
-**Revision reviewed:** `6e07ee6` on `main`, plus the pending UI corrections below.
+**Application revision reviewed:** `b53354f` on `main`.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -13,11 +13,12 @@
 | Dashboard | **Rendered; mobile overflow fixed** | Authenticated dashboard shows the actionable queue and summary sections. A 4px page-level overflow at phone widths was traced to Bootstrap row margins and fixed with `mx-0`; at 360px, 390px, and desktop viewport there is no page-level horizontal overflow. Role-by-role DB rendering remains unverified. |
 | Migrations 126–128 | **Applied to home-PC local DB; metadata spot-check passed** | Connected to loopback MariaDB 10.11.19 (`spamsdb`); signature objects for 126–128 were absent before application. Verified both 126 triggers, all 16 migration-127 columns and index, migration-128 columns/index/FKs, and zero orphan stock movements afterward. No business rows were rewritten. Full behavioral DB verification (rerun, rollback/recovery, correction concurrency) is deferred to the work PC per user direction. Work-PC migration status is user-reported, not independently checked. |
 | PO encoding/editing | **Rendered; mobile overflow and labels fixed; DB verification pending** | Authenticated create form was inspected without submitting. Adding an Equipment line and switching Previous/Next between the in-memory Supply and Equipment lines worked. Its outer row had the same 4px phone-width overflow and is fixed; corrupted navigation glyphs now read “Previous/Next.” At 360px, 390px, and desktop viewport there is no page-level horizontal overflow. No PO save or PO-to-receiving flow was run. |
+| Receiving list/detail | **Rendered; responsive table behavior confirmed; no records changed** | The list and read-only detail page were inspected. At 360px the detail table scrolls inside its own wrapper with no page-level overflow; the list’s large table is likewise contained in a responsive wrapper. The detail page exposes Print IAR for a completed record, consistent with the `completed`/`partial` status gate in `view.php`; cancellation and correction controls were not invoked. No receiving was created, edited, corrected, cancelled, or printed. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
 | Deployment and UI/accessibility | **Partially verified** | Dashboard and PO create pages were rendered at 360px, 390px, and desktop viewport; both now have no page-level horizontal overflow. Other modules, keyboard/focus behavior, contrast, and work-server deployment/HTTPS remain unchecked. |
 
-**Checks run for this continuation:** dynamic SQL scanner, CSRF coverage scanner, module layout audit, local MariaDB migration metadata spot-check, PHP lint for the two changed pages, and authenticated dashboard/PO browser checks passed. Migrations changed the home-PC local schema only; no business rows were rewritten. The PO line controls were exercised only with unsaved in-memory data; no form was submitted. No application test suite, full authenticated workflows, work-server/production database access, or deployment actions were performed. Full DB behavior verification is deferred to the work PC.
+**Checks run for this continuation:** dynamic SQL scanner, CSRF coverage scanner, module layout audit, local MariaDB migration metadata spot-check, PHP lint for the two changed pages, and authenticated dashboard/PO/Receiving browser checks passed. Migrations changed the home-PC local schema only; no business rows were rewritten. PO line controls were exercised only with unsaved in-memory data; no form was submitted. Receiving inspection was read-only; its responsive list/detail layouts were checked at desktop and 360px widths, and no state-changing action was invoked. No application test suite, full authenticated workflows, work-server/production database access, or deployment actions were performed. Full DB behavior verification is deferred to the work PC.
 
 ## Previous continuation audit — 2026-12-06
 
