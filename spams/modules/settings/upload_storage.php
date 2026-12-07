@@ -193,6 +193,46 @@ function delete_directory_contents_recursive(string $path): bool
     return true;
 }
 
+function upload_paths_overlap(string $firstPath, string $secondPath): bool
+{
+    $resolve = static function (string $path): ?string {
+        $path = rtrim($path, "\\/");
+        $suffix = [];
+        while (!file_exists($path) && !is_link($path)) {
+            $parent = dirname($path);
+            if ($parent === $path) {
+                return null;
+            }
+            array_unshift($suffix, basename($path));
+            $path = $parent;
+        }
+
+        $resolved = realpath($path);
+        if ($resolved === false) {
+            return null;
+        }
+
+        return rtrim($resolved, "\\/") . ($suffix ? DIRECTORY_SEPARATOR . implode(DIRECTORY_SEPARATOR, $suffix) : '');
+    };
+
+    $first = $resolve($firstPath);
+    $second = $resolve($secondPath);
+    if ($first === null || $second === null) {
+        return true;
+    }
+
+    $first = rtrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $first), DIRECTORY_SEPARATOR);
+    $second = rtrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $second), DIRECTORY_SEPARATOR);
+    if (DIRECTORY_SEPARATOR === '\\') {
+        $first = strtolower($first);
+        $second = strtolower($second);
+    }
+
+    return $first === $second
+        || strpos($first, $second . DIRECTORY_SEPARATOR) === 0
+        || strpos($second, $first . DIRECTORY_SEPARATOR) === 0;
+}
+
 $uploadsRootMode = normalize_upload_mode($uploadsRootMode);
 $uploadsRoot = normalize_relative_folder($uploadsRoot, 'uploads');
 $uploadsRootAbsolute = normalize_absolute_folder($uploadsRootAbsolute);
@@ -261,23 +301,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             && rtrim($oldAbsoluteRoot, "\\/") !== rtrim($newAbsoluteRoot, "\\/");
 
         if ($formAction === 'save' && empty($errors) && $uploadsRootChanged && $copyExistingUploads) {
-            if (!is_dir($oldAbsoluteRoot)) {
+            if (upload_paths_overlap($oldAbsoluteRoot, $newAbsoluteRoot)) {
+                $errors[] = 'Copy or move aborted because old and new uploads folders are the same or nested.';
+            } elseif (!is_dir($oldAbsoluteRoot)) {
                 $errors[] = 'Current uploads folder was not found for copy: ' . $oldAbsoluteRoot;
             } elseif (!copy_directory_recursive($oldAbsoluteRoot, $newAbsoluteRoot)) {
                 $errors[] = 'Unable to copy files from old uploads folder to new uploads folder.';
-            } elseif ($moveExistingUploads) {
-                $oldReal = realpath($oldAbsoluteRoot);
-                $newReal = realpath($newAbsoluteRoot);
-
-                if ($oldReal === false || $newReal === false) {
-                    $errors[] = 'Unable to verify old/new uploads paths for move operation.';
-                } elseif ($oldReal === $newReal) {
-                    $errors[] = 'Old and new uploads folders resolve to the same path. Move was skipped.';
-                } elseif (strpos($newReal, $oldReal . DIRECTORY_SEPARATOR) === 0 || strpos($oldReal, $newReal . DIRECTORY_SEPARATOR) === 0) {
-                    $errors[] = 'Move aborted because one uploads path is nested inside the other.';
-                } elseif (!delete_directory_contents_recursive($oldAbsoluteRoot)) {
-                    $errors[] = 'Copied files, but unable to clear old uploads folder contents.';
-                }
             }
         }
 
@@ -354,6 +383,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt->close();
 
                 if ($savedAll) {
+                    $moveCleanupFailed = $moveExistingUploads
+                        && $uploadsRootChanged
+                        && $copyExistingUploads
+                        && !delete_directory_contents_recursive($oldAbsoluteRoot);
                     if (function_exists('spams_cache_forget_prefix')) {
                         spams_cache_forget_prefix('system_setting:');
                     }
@@ -376,7 +409,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             ],
                         ]);
                     }
-                    set_flash('success', 'Upload storage settings saved successfully.');
+                    set_flash('success', $moveCleanupFailed
+                        ? 'Upload storage settings saved, but the old folder could not be fully cleared; its files remain there.'
+                        : 'Upload storage settings saved successfully.');
                     redirect('modules/settings/upload_storage.php');
                 } else {
                     $errors[] = 'Database error while saving upload storage settings.';
