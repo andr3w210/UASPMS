@@ -35,6 +35,7 @@ $summary = [
 ];
 $recentPurchaseOrders = [];
 $recentDistributions = [];
+$actionableQueueItems = [];
 $lowStockItems = [];
 $procurementStatusMix = [];
 $movementMonthlyTrend = [];
@@ -431,6 +432,176 @@ if ($db && !$isRequestingOfficer) {
             $summary['missing_qr_tags'] = (int) ($missingQrRows[0]['total'] ?? 0);
         }
     }
+
+    // Keep these detail rows aligned with the same role scopes as their queue cards.
+    $queueDefinitions = [
+        'receiving' => [
+            'roles' => ['Administrator', 'Supply Officer'],
+            'tables' => ['purchase_orders', 'purchase_order_items', 'receiving_items', 'receivings', 'suppliers'],
+            'sql' => "
+                SELECT COALESCE(NULLIF(TRIM(poi.item_description), ''), CONCAT('PO line ', poi.line_no)) AS item_name,
+                       CONCAT(COALESCE(s.supplier_name, 'No supplier'), ' · PO ', po.po_number) AS context_name,
+                       GREATEST(DATEDIFF(CURDATE(), po.po_date), 0) AS age_days,
+                       'POs Awaiting Receiving' AS queue_label,
+                       'warning' AS tone,
+                       ? AS action_url
+                FROM purchase_orders po
+                INNER JOIN purchase_order_items poi ON poi.purchase_order_id = po.id
+                LEFT JOIN suppliers s ON s.id = po.supplier_id
+                LEFT JOIN (
+                    SELECT ri.purchase_order_item_id, SUM(COALESCE(ri.quantity_accepted, 0)) AS received_qty
+                    FROM receiving_items ri
+                    INNER JOIN receivings r ON r.id = ri.receiving_id
+                    WHERE r.status != 'cancelled'
+                    GROUP BY ri.purchase_order_item_id
+                ) received ON received.purchase_order_item_id = poi.id
+                WHERE po.status != 'cancelled'
+                  AND poi.quantity > COALESCE(received.received_qty, 0)
+                ORDER BY po.po_date ASC, po.id ASC, poi.line_no ASC
+                LIMIT 5
+            ",
+            'url' => 'modules/receivings/index.php',
+        ],
+        'distribution' => [
+            'roles' => ['Administrator', 'Supply Officer', 'Property Officer'],
+            'tables' => ['receiving_item_details', 'receiving_items', 'receivings', 'purchase_order_items', 'purchase_orders', 'suppliers'],
+            'sql' => "
+                SELECT COALESCE(NULLIF(TRIM(poi.item_description), ''), 'Received property unit') AS item_name,
+                       CONCAT(COALESCE(s.supplier_name, 'No supplier'), ' · PO ', po.po_number) AS context_name,
+                       GREATEST(DATEDIFF(CURDATE(), r.received_date), 0) AS age_days,
+                       'Received Units For Distribution' AS queue_label,
+                       'primary' AS tone,
+                       ? AS action_url
+                FROM receiving_item_details rid
+                INNER JOIN receiving_items ri ON ri.id = rid.receiving_item_id
+                INNER JOIN receivings r ON r.id = ri.receiving_id
+                INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
+                INNER JOIN purchase_orders po ON po.id = r.purchase_order_id
+                LEFT JOIN suppliers s ON s.id = po.supplier_id
+                WHERE r.status != 'cancelled'
+                  AND poi.item_type IN ('semi_expendable', 'equipment')
+                  AND rid.is_distributed = 0
+                  AND {$receivingDetailDisposedCondition}
+                ORDER BY r.received_date ASC, rid.id ASC
+                LIMIT 5
+            ",
+            'url' => 'modules/distributions/index.php',
+        ],
+        'reconciliation' => [
+            'roles' => ['Administrator', 'Property Officer'],
+            'tables' => ['inventory_count_items', 'inventory_count_sessions', 'offices'],
+            'sql' => "
+                SELECT COALESCE(NULLIF(TRIM(ici.item_description), ''), ici.property_number) AS item_name,
+                       CONCAT(COALESCE(o.office_name, 'Unassigned office'), ' · ', ici.property_number) AS context_name,
+                       GREATEST(DATEDIFF(CURDATE(), ics.count_date), 0) AS age_days,
+                       'Inventory Discrepancies' AS queue_label,
+                       'danger' AS tone,
+                       ? AS action_url
+                FROM inventory_count_items ici
+                INNER JOIN inventory_count_sessions ics ON ics.id = ici.session_id
+                LEFT JOIN offices o ON o.id = COALESCE(ici.office_id, ics.office_id)
+                WHERE ici.status IN ('missing', 'for_repair', 'for_disposal', 'wrong_office', 'wrong_accountable')
+                  AND ici.resolution_status = 'unresolved'
+                ORDER BY ics.count_date ASC, ici.id ASC
+                LIMIT 5
+            ",
+            'url' => 'modules/property/inventory_reconciliation.php?resolution=unresolved',
+        ],
+        'unserviceable' => [
+            'roles' => ['Administrator', 'Property Officer'],
+            'tables' => ['inventory_count_items', 'inventory_count_sessions', 'offices'],
+            'sql' => "
+                SELECT COALESCE(NULLIF(TRIM(ici.item_description), ''), ici.property_number) AS item_name,
+                       CONCAT(COALESCE(o.office_name, 'Unassigned office'), ' · ', ici.property_number) AS context_name,
+                       GREATEST(DATEDIFF(CURDATE(), ics.count_date), 0) AS age_days,
+                       'Unserviceable Items' AS queue_label,
+                       'dark' AS tone,
+                       ? AS action_url
+                FROM inventory_count_items ici
+                INNER JOIN inventory_count_sessions ics ON ics.id = ici.session_id
+                LEFT JOIN offices o ON o.id = COALESCE(ici.office_id, ics.office_id)
+                WHERE ici.status IN ('for_repair', 'for_disposal')
+                ORDER BY ics.count_date ASC, ici.id ASC
+                LIMIT 5
+            ",
+            'url' => 'modules/property/unserviceable_review.php',
+        ],
+    ];
+    if (in_array($roleName, ['Administrator', 'Supply Officer', 'Property Officer'], true)) {
+        $queueDefinitions['qr_tags'] = [
+            'roles' => ['Administrator', 'Supply Officer', 'Property Officer'],
+            'tables' => ['distribution_item_details', 'distribution_items', 'distributions', 'receiving_items', 'receivings', 'purchase_order_items', 'offices'],
+            'sql' => "
+                SELECT COALESCE(NULLIF(TRIM(poi.item_description), ''), 'Accountable asset') AS item_name,
+                       CONCAT(COALESCE(o.office_name, 'Unassigned office'), ' · ', COALESCE(did.property_number, 'No property number')) AS context_name,
+                       GREATEST(DATEDIFF(CURDATE(), d.distribution_date), 0) AS age_days,
+                       'QR Tags Needed' AS queue_label,
+                       'info' AS tone,
+                       ? AS action_url
+                FROM distribution_item_details did
+                INNER JOIN distribution_items di ON di.id = did.distribution_item_id
+                INNER JOIN distributions d ON d.id = di.distribution_id
+                INNER JOIN receiving_items ri ON ri.id = di.receiving_item_id
+                INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
+                LEFT JOIN offices o ON o.id = d.office_id
+                WHERE COALESCE(did.is_distributed, 0) = 1
+                  AND COALESCE(did.is_disposed, 0) = 0
+                  AND (did.qr_tag_code IS NULL OR TRIM(did.qr_tag_code) = '')
+                  AND d.status != 'cancelled'
+                ORDER BY d.distribution_date ASC, did.id ASC
+                LIMIT 5
+            ",
+            'url' => 'modules/reports/qr_printing.php',
+        ];
+    }
+    if ($roleName === 'Administrator') {
+        $queueDefinitions['low_stock'] = [
+            'roles' => ['Administrator'],
+            'tables' => ['stock_items'],
+            'sql' => "
+                SELECT COALESCE(NULLIF(TRIM(item_description), ''), 'Supply item') AS item_name,
+                       CONCAT('On hand: ', FORMAT(quantity_on_hand, 2)) AS context_name,
+                       GREATEST(DATEDIFF(CURDATE(), COALESCE(updated_at, created_at)), 0) AS age_days,
+                       'Low Stock Supplies' AS queue_label,
+                       'warning' AS tone,
+                       ? AS action_url
+                FROM stock_items
+                WHERE item_type = 'supply' AND quantity_on_hand <= ?
+                ORDER BY quantity_on_hand ASC, created_at ASC, id ASC
+                LIMIT 5
+            ",
+            'url' => 'modules/stock_catalog/index.php',
+            'types' => 'i',
+            'params' => [$lowStockThreshold],
+        ];
+    }
+
+    foreach ($queueDefinitions as $definition) {
+        if (!in_array($roleName, $definition['roles'], true)) {
+            continue;
+        }
+        foreach ($definition['tables'] as $requiredTable) {
+            if (!$tableExists($db, $requiredTable)) {
+                continue 2;
+            }
+        }
+        if ($definition['url'] === 'modules/reports/qr_printing.php'
+            && !$columnExists($db, 'distribution_item_details', 'qr_tag_code')) {
+            continue;
+        }
+        $rows = $fetchRows(
+            $db,
+            $definition['sql'],
+            's' . ($definition['types'] ?? ''),
+            array_merge([base_url($definition['url'])], $definition['params'] ?? [])
+        );
+        foreach ($rows as $row) {
+            $row['age_days'] = (int) ($row['age_days'] ?? 0);
+            $actionableQueueItems[] = $row;
+        }
+    }
+    usort($actionableQueueItems, static fn (array $left, array $right): int => $right['age_days'] <=> $left['age_days']);
+    $actionableQueueItems = array_slice($actionableQueueItems, 0, 15);
 }
 
 $inventoryCards = [
@@ -712,6 +883,7 @@ if ($isRequestingOfficer) {
     $summary['open_inventory_counts'] = $officeOpenCounts;
     $summary['unresolved_property_discrepancies'] = $officeFindings;
     $recentPurchaseOrders = [];
+    $actionableQueueItems = [];
     $lowStockItems = [];
     $procurementStatusMix = [];
     $movementMonthlyTrend = [];
@@ -828,6 +1000,35 @@ require_once __DIR__ . '/../includes/topbar.php';
                             </div>
                         <?php else: ?>
                             <div class="alert alert-success mb-0"><i class="bi bi-check-circle me-2"></i>No pending work is assigned to your role.</div>
+                        <?php endif; ?>
+                        <?php if ($actionableQueueItems): ?>
+                            <div class="mt-4">
+                                <h3 class="h6 fw-bold mb-3">Oldest actionable items</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Queue</th>
+                                                <th scope="col">Item</th>
+                                                <th scope="col">Office / supplier / details</th>
+                                                <th scope="col" class="text-nowrap">Age</th>
+                                                <th scope="col" class="text-end">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($actionableQueueItems as $queueItem): ?>
+                                                <tr>
+                                                    <td><span class="badge text-bg-<?php echo h((string) $queueItem['tone']); ?>"><?php echo h((string) $queueItem['queue_label']); ?></span></td>
+                                                    <td class="fw-semibold"><?php echo h((string) $queueItem['item_name']); ?></td>
+                                                    <td class="text-secondary"><?php echo h((string) $queueItem['context_name']); ?></td>
+                                                    <td class="text-nowrap"><?php echo number_format((int) $queueItem['age_days']); ?> days</td>
+                                                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="<?php echo h((string) $queueItem['action_url']); ?>">Open</a></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         <?php endif; ?>
                     </div>
                 </article>
