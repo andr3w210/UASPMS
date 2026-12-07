@@ -308,4 +308,7 @@ return [
     'tools/reconciliation/revert_reclassify.php:query:006ff4853d6b4340e0f468b0cbc96142aba2adfa0413661d1b02d6290da1d2be' => 'Fixed read-only final verification aggregate with literal account and batch filters.',
     'tools/reconciliation/apply_classification_duplicate_cleanup.php:query:1ffb99e04e39324620a0ac2e24e594aa88cfc0e54059b290229f25c223e68acf' => 'Fixed read-only classification duplicate audit SELECT with no interpolated values.',
     'tools/reconciliation/rpcppe_depreciation_diff.php:query:eec0c2a6d54a1d0151dfd8f22176d118fb3c5d7fb0bca141ed002ad6fc98016d' => 'Read-only finalized-batch report SELECT uses optional columns selected only from schema-existence checks.',
+    'spams/modules/distributions/acknowledgment_receipt.php:prepare:3aef44b33a9ecc8d51589992d9e92c0dae43d62d96f903c96adf9c535dca743d' => 'The optional detail predicate is selected from a fixed SQL literal based on a validated integer ID; the ID itself is bound.',
+    'spams/modules/distributions/print_history.php:prepare:cb054e1c0b906c56dd2870e8924e9c8e79b5a3cabc7535351c9ec0b7f0837772' => 'The count query predicate is selected from fixed code-authored clauses; filter and route values are bound.',
+    'spams/modules/distributions/print_history.php:prepare:04b06087f00aa1f9717035f5e29d3c72cc60c664c2f067dd6501d28a8dee7423' => 'The history query uses fixed code-authored predicate alternatives; filter, route, limit, and offset values are bound.',
 ];
