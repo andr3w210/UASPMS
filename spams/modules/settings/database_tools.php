@@ -833,50 +833,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'upload_restore') {
         $file = $_FILES['sql_dump'] ?? null;
-        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
             $errors[] = 'Choose a SQL dump file to upload.';
-        } elseif (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-            $errors[] = 'Upload failed. Please try again.';
-        } elseif (($file['size'] ?? 0) > $maxUploadBytes) {
-            $errors[] = 'SQL dump exceeds the 50 MB upload limit.';
         } else {
-            $originalName = trim((string) ($file['name'] ?? 'database.sql'));
-            $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-            if ($extension !== 'sql') {
-                $errors[] = 'Only .sql files can be uploaded.';
-            } else {
-                $baseName = pathinfo($originalName, PATHINFO_FILENAME);
-                $safeName = preg_replace('/[^A-Za-z0-9._-]+/', '_', $baseName);
-                $safeName = trim((string) $safeName, '._-');
-                if ($safeName === '') {
-                    $safeName = 'database_dump';
-                }
+            try {
+                $tmpName = validate_uploaded_file($file, $maxUploadBytes, 'SQL dump');
+            } catch (Throwable $e) {
+                $errors[] = $e->getMessage();
+            }
 
-                $storedName = $safeName . '_' . date('Y-m-d_H-i-s') . '.sql';
-                $storedPath = db_tools_uploaded_dir() . DIRECTORY_SEPARATOR . $storedName;
-
-                if (!move_uploaded_file((string) $file['tmp_name'], $storedPath)) {
-                    $errors[] = 'Unable to save the uploaded SQL file.';
-                } elseif (db_tools_restore_from_file($storedPath, $errors)) {
-                    $auditDb = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
-                    if (!$auditDb->connect_errno) {
-                        write_audit_log($auditDb, [
-                            'action' => 'update',
-                            'table_name' => 'database_backups',
-                            'record_id' => $storedName,
-                            'module_name' => 'settings',
-                            'record_type' => 'database_restore',
-                            'action_name' => 'upload_restore_database',
-                            'new_values' => [
-                                'source_file' => $storedName,
-                            ],
-                            'description' => 'Restored the database from an uploaded SQL dump.',
-                        ]);
-                        $auditDb->close();
+            if (!$errors) {
+                $originalName = trim((string) ($file['name'] ?? 'database.sql'));
+                $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+                if ($extension !== 'sql') {
+                    $errors[] = 'Only .sql files can be uploaded.';
+                } else {
+                    $baseName = pathinfo($originalName, PATHINFO_FILENAME);
+                    $safeName = preg_replace('/[^A-Za-z0-9._-]+/', '_', $baseName);
+                    $safeName = trim((string) $safeName, '._-');
+                    if ($safeName === '') {
+                        $safeName = 'database_dump';
                     }
 
-                    set_flash('success', 'Database restored successfully from uploaded file: ' . $storedName);
-                    redirect('modules/settings/database_tools.php');
+                    $storedName = $safeName . '_' . date('Y-m-d_H-i-s') . '.sql';
+                    $storedPath = db_tools_uploaded_dir() . DIRECTORY_SEPARATOR . $storedName;
+
+                    if (!move_uploaded_file($tmpName, $storedPath)) {
+                        $errors[] = 'Unable to save the uploaded SQL file.';
+                    } elseif (db_tools_restore_from_file($storedPath, $errors)) {
+                        $auditDb = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+                        if (!$auditDb->connect_errno) {
+                            write_audit_log($auditDb, [
+                                'action' => 'update',
+                                'table_name' => 'database_backups',
+                                'record_id' => $storedName,
+                                'module_name' => 'settings',
+                                'record_type' => 'database_restore',
+                                'action_name' => 'upload_restore_database',
+                                'new_values' => [
+                                    'source_file' => $storedName,
+                                ],
+                                'description' => 'Restored the database from an uploaded SQL dump.',
+                            ]);
+                            $auditDb->close();
+                        }
+
+                        set_flash('success', 'Database restored successfully from uploaded file: ' . $storedName);
+                        redirect('modules/settings/database_tools.php');
+                    }
                 }
             }
         }
