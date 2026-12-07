@@ -731,11 +731,11 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="master-data-toolbar mb-3">
                     <div class="row g-3 align-items-end">
                         <div class="col-lg-5">
-                            <label class="form-label">Search</label>
+                            <label class="form-label" for="tableSearch">Search</label>
                             <input type="search" id="tableSearch" class="form-control" placeholder="Search maintenance logs...">
                         </div>
                         <div class="col-sm-6 col-lg-2">
-                            <label class="form-label">Rows Per Page</label>
+                            <label class="form-label" for="perPageSelect">Rows Per Page</label>
                             <select id="perPageSelect" class="form-select">
                                 <option value="25" selected>25 rows</option>
                                 <option value="50">50 rows</option>
@@ -747,7 +747,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <button class="btn btn-outline-secondary" type="button" id="clearFilters"><i class="bi bi-arrow-counterclockwise me-1"></i>Clear</button>
                         </div>
                         <div class="col-sm-6 col-lg-3">
-                            <label class="form-label">Asset Type</label>
+                            <label class="form-label" for="typeFilter">Asset Type</label>
                             <select id="typeFilter" class="form-select">
                                 <option value="">All asset types</option>
                                 <option value="equipment">Equipment</option>
@@ -755,7 +755,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </select>
                         </div>
                         <div class="col-sm-6 col-lg-4">
-                            <label class="form-label">Office</label>
+                            <label class="form-label" for="officeFilter">Office</label>
                             <select id="officeFilter" class="form-select">
                                 <option value="">All offices</option>
                                 <?php
@@ -772,7 +772,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </select>
                         </div>
                         <div class="col-sm-6 col-lg-3">
-                            <label class="form-label">Status</label>
+                            <label class="form-label" for="statusFilter">Status</label>
                             <select id="statusFilter" class="form-select">
                                 <option value="">All statuses</option>
                                 <option value="posted">Posted</option>
