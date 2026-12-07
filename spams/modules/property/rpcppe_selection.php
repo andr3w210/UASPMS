@@ -76,7 +76,17 @@ if ($db) {
         $offices = $officeResult->fetch_all(MYSQLI_ASSOC);
     }
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') === 'bulk_update') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'bulk_update' => [
+                'asset_keys' => [
+                    'type' => 'list',
+                    'max_items' => 500,
+                    'items' => ['type' => 'string', 'max' => 20, 'pattern' => '/^(?:system|legacy):[1-9][0-9]{0,9}$/'],
+                ],
+                'rpcppe_status' => ['type' => 'enum', 'enum' => array_keys(rpcppe_status_options())],
+            ],
+        ], 'action');
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
         } else {

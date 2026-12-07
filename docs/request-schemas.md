@@ -58,6 +58,9 @@ The server derives these. They are rejected on every enforced route and must nev
 | `disposals/index.php` | source_type (system/legacy), return_id, return_ids[], legacy_asset_id, disposal_date, reason, approved_by, remarks |
 | `distributions/index.php` | `post_distribution` (document_type, semi_type, receiving_id, office_id, employee_id, distribution_date, purpose, remarks, units[id], unit_remarks[id]); `update_distribution` (edit_id, office_id, employee_id, distribution_date, purpose, remarks, quantity_distributed[id], line_remarks[id], detail_property_number[id], detail_brand[id], detail_model[id], detail_serial_no[id], detail_remarks[id]) |
 | `distributions/view.php` | `cancel_distribution` (cancel_reason); `correct_distribution_unit` (detail_id, next_status, reason, remarks) |
+| `property/legacy_assets.php` | `update_rpcppe_tracking` (asset_id, candidate flag, RPCPPE status) |
+| `property/rpcppe_selection.php` | `bulk_update` (capped asset key list, RPCPPE status) |
+| `property/unserviceable_review.php` | `endorse_item` (item ID, allowed resolution action, bounded notes) |
 
 ## Remaining write routes (not yet enforced)
 
@@ -77,15 +80,12 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `property/encode_legacy_asset` | action, bulk_* fields |
 | `property/inventory_counts` | action, count_date, count_type, description, expected_updated_at, item_id, item_ids, location_id, location_name, notes, office_id, remarks, scan_value, session_id, status |
 | `property/inventory_reconciliation` | action, item_id, resolution_action, resolution_notes, resolution_status, session_id |
-| `property/legacy_assets` | action, asset_id, is_rpcppe_candidate, rpcppe_status |
 | `property/legacy_assets_quickadd` | action, account/brand/model/classification/office/employee/supplier quick-add fields |
 | `property/legacy_import` | action (+ file upload) |
 | `property/par_ics_reconciliation` | action, employee and responsibility-code fields, hardcopy_*, item_id, notes, resolution |
-| `property/rpcppe_selection` | action, asset_keys, rpcppe_status |
 | `property/scan` | action, condition_status, description, employee_id, location_id, location_name, mobile_note, office_id |
 | `property/stock_adjustments` | action, adjustment_date, adjustment_id, cancel_reason, items, remarks, session_id |
 | `property/supply_counts` | action, count_date, count_type, counted_quantity, item_id, notes, remarks, scan_increment, scan_value, session_id |
-| `property/unserviceable_review` | action, item_id, resolution_action, resolution_notes |
 | `property/view` | action and the item edit fields (item_description, item_type, brand, model, serial_no, unit_cost, quantity, ids, condition_status, remarks, photo_id, **property_number**) |
 | `purchase_orders/create`, `edit`, `index`, `extensions` | action, items (rows), is_partial_entry, cancel_id, cancel_reason, header fields |
 | `purchase_orders/catalog_quick_add`, `classification_quick_add`, `po_masterdata_quickadd`, `demand_letter` | quick-add fields, action, sent_date |

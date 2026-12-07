@@ -26,6 +26,13 @@ $resolutionActions = [
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    request_schema_enforce([
+        'endorse_item' => [
+            'item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'resolution_action' => ['type' => 'enum', 'enum' => array_keys($resolutionActions), 'required' => true],
+            'resolution_notes' => ['type' => 'string', 'max' => 4000],
+        ],
+    ], 'action');
     $action = trim((string) ($_POST['action'] ?? ''));
     if (!csrf_verify()) {
         $errors[] = 'Invalid CSRF token.';
