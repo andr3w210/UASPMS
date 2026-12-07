@@ -74,6 +74,31 @@ if (!$db) {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'create' => [
+                'id' => ['type' => 'int', 'min' => 0, 'required' => true],
+                'barcode' => ['type' => 'string', 'max' => 120],
+                'item_name' => ['type' => 'string', 'max' => 255],
+                'item_description' => ['type' => 'string', 'max' => 65535],
+                'item_type' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'equipment']],
+                'classification_id' => ['type' => 'int', 'min' => 1],
+                'account_code_id' => ['type' => 'int', 'min' => 1],
+                'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
+                'is_active' => ['type' => 'bool'],
+            ],
+            'update' => [
+                'id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'barcode' => ['type' => 'string', 'max' => 120],
+                'item_name' => ['type' => 'string', 'max' => 255],
+                'item_description' => ['type' => 'string', 'max' => 65535],
+                'item_type' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'equipment']],
+                'classification_id' => ['type' => 'int', 'min' => 1],
+                'account_code_id' => ['type' => 'int', 'min' => 1],
+                'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
+                'is_active' => ['type' => 'bool'],
+            ],
+            'toggle' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+        ], 'action', false, 'create');
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
         } else {
