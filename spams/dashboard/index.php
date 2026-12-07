@@ -439,7 +439,7 @@ if ($db && !$isRequestingOfficer) {
             'roles' => ['Administrator', 'Supply Officer'],
             'tables' => ['purchase_orders', 'purchase_order_items', 'receiving_items', 'receivings', 'suppliers'],
             'sql' => "
-                SELECT COALESCE(NULLIF(TRIM(poi.item_description), ''), CONCAT('PO line ', poi.line_no)) AS item_name,
+                SELECT LEFT(COALESCE(NULLIF(TRIM(poi.item_description), ''), CONCAT('PO line ', poi.line_no)), 72) AS item_name,
                        CONCAT(COALESCE(s.supplier_name, 'No supplier'), ' · PO ', po.po_number) AS context_name,
                        GREATEST(DATEDIFF(CURDATE(), po.po_date), 0) AS age_days,
                        'POs Awaiting Receiving' AS queue_label,
@@ -458,7 +458,7 @@ if ($db && !$isRequestingOfficer) {
                 WHERE po.status != 'cancelled'
                   AND poi.quantity > COALESCE(received.received_qty, 0)
                 ORDER BY po.po_date ASC, po.id ASC, poi.line_no ASC
-                LIMIT 5
+                LIMIT 3
             ",
             'url' => 'modules/receivings/index.php',
         ],
@@ -466,7 +466,7 @@ if ($db && !$isRequestingOfficer) {
             'roles' => ['Administrator', 'Supply Officer', 'Property Officer'],
             'tables' => ['receiving_item_details', 'receiving_items', 'receivings', 'purchase_order_items', 'purchase_orders', 'suppliers'],
             'sql' => "
-                SELECT COALESCE(NULLIF(TRIM(poi.item_description), ''), 'Received property unit') AS item_name,
+                SELECT LEFT(COALESCE(NULLIF(TRIM(poi.item_description), ''), 'Received property unit'), 72) AS item_name,
                        CONCAT(COALESCE(s.supplier_name, 'No supplier'), ' · PO ', po.po_number) AS context_name,
                        GREATEST(DATEDIFF(CURDATE(), r.received_date), 0) AS age_days,
                        'Received Units For Distribution' AS queue_label,
@@ -483,7 +483,7 @@ if ($db && !$isRequestingOfficer) {
                   AND rid.is_distributed = 0
                   AND {$receivingDetailDisposedCondition}
                 ORDER BY r.received_date ASC, rid.id ASC
-                LIMIT 5
+                LIMIT 3
             ",
             'url' => 'modules/distributions/index.php',
         ],
@@ -491,7 +491,7 @@ if ($db && !$isRequestingOfficer) {
             'roles' => ['Administrator', 'Property Officer'],
             'tables' => ['inventory_count_items', 'inventory_count_sessions', 'offices'],
             'sql' => "
-                SELECT COALESCE(NULLIF(TRIM(ici.item_description), ''), ici.property_number) AS item_name,
+                SELECT LEFT(COALESCE(NULLIF(TRIM(ici.item_description), ''), ici.property_number), 72) AS item_name,
                        CONCAT(COALESCE(o.office_name, 'Unassigned office'), ' · ', ici.property_number) AS context_name,
                        GREATEST(DATEDIFF(CURDATE(), ics.count_date), 0) AS age_days,
                        'Inventory Discrepancies' AS queue_label,
@@ -503,7 +503,7 @@ if ($db && !$isRequestingOfficer) {
                 WHERE ici.status IN ('missing', 'for_repair', 'for_disposal', 'wrong_office', 'wrong_accountable')
                   AND ici.resolution_status = 'unresolved'
                 ORDER BY ics.count_date ASC, ici.id ASC
-                LIMIT 5
+                LIMIT 3
             ",
             'url' => 'modules/property/inventory_reconciliation.php?resolution=unresolved',
         ],
@@ -511,7 +511,7 @@ if ($db && !$isRequestingOfficer) {
             'roles' => ['Administrator', 'Property Officer'],
             'tables' => ['inventory_count_items', 'inventory_count_sessions', 'offices'],
             'sql' => "
-                SELECT COALESCE(NULLIF(TRIM(ici.item_description), ''), ici.property_number) AS item_name,
+                SELECT LEFT(COALESCE(NULLIF(TRIM(ici.item_description), ''), ici.property_number), 72) AS item_name,
                        CONCAT(COALESCE(o.office_name, 'Unassigned office'), ' · ', ici.property_number) AS context_name,
                        GREATEST(DATEDIFF(CURDATE(), ics.count_date), 0) AS age_days,
                        'Unserviceable Items' AS queue_label,
@@ -522,7 +522,7 @@ if ($db && !$isRequestingOfficer) {
                 LEFT JOIN offices o ON o.id = COALESCE(ici.office_id, ics.office_id)
                 WHERE ici.status IN ('for_repair', 'for_disposal')
                 ORDER BY ics.count_date ASC, ici.id ASC
-                LIMIT 5
+                LIMIT 3
             ",
             'url' => 'modules/property/unserviceable_review.php',
         ],
@@ -532,7 +532,7 @@ if ($db && !$isRequestingOfficer) {
             'roles' => ['Administrator', 'Supply Officer', 'Property Officer'],
             'tables' => ['distribution_item_details', 'distribution_items', 'distributions', 'receiving_items', 'receivings', 'purchase_order_items', 'offices'],
             'sql' => "
-                SELECT COALESCE(NULLIF(TRIM(poi.item_description), ''), 'Accountable asset') AS item_name,
+                SELECT LEFT(COALESCE(NULLIF(TRIM(poi.item_description), ''), 'Accountable asset'), 72) AS item_name,
                        CONCAT(COALESCE(o.office_name, 'Unassigned office'), ' · ', COALESCE(did.property_number, 'No property number')) AS context_name,
                        GREATEST(DATEDIFF(CURDATE(), d.distribution_date), 0) AS age_days,
                        'QR Tags Needed' AS queue_label,
@@ -549,7 +549,7 @@ if ($db && !$isRequestingOfficer) {
                   AND (did.qr_tag_code IS NULL OR TRIM(did.qr_tag_code) = '')
                   AND d.status != 'cancelled'
                 ORDER BY d.distribution_date ASC, did.id ASC
-                LIMIT 5
+                LIMIT 3
             ",
             'url' => 'modules/reports/qr_printing.php',
         ];
@@ -559,7 +559,7 @@ if ($db && !$isRequestingOfficer) {
             'roles' => ['Administrator'],
             'tables' => ['stock_items'],
             'sql' => "
-                SELECT COALESCE(NULLIF(TRIM(item_description), ''), 'Supply item') AS item_name,
+                SELECT LEFT(COALESCE(NULLIF(TRIM(item_description), ''), 'Supply item'), 72) AS item_name,
                        CONCAT('On hand: ', FORMAT(quantity_on_hand, 2)) AS context_name,
                        GREATEST(DATEDIFF(CURDATE(), COALESCE(updated_at, created_at)), 0) AS age_days,
                        'Low Stock Supplies' AS queue_label,
@@ -568,7 +568,7 @@ if ($db && !$isRequestingOfficer) {
                 FROM stock_items
                 WHERE item_type = 'supply' AND quantity_on_hand <= ?
                 ORDER BY quantity_on_hand ASC, created_at ASC, id ASC
-                LIMIT 5
+                LIMIT 3
             ",
             'url' => 'modules/stock_catalog/index.php',
             'types' => 'i',
@@ -601,7 +601,7 @@ if ($db && !$isRequestingOfficer) {
         }
     }
     usort($actionableQueueItems, static fn (array $left, array $right): int => $right['age_days'] <=> $left['age_days']);
-    $actionableQueueItems = array_slice($actionableQueueItems, 0, 15);
+    $actionableQueueItems = array_slice($actionableQueueItems, 0, 8);
 }
 
 $inventoryCards = [
@@ -1005,7 +1005,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                             <div class="mt-4">
                                 <h3 class="h6 fw-bold mb-3">Oldest actionable items</h3>
                                 <div class="table-responsive">
-                                    <table class="table table-sm align-middle mb-0">
+                                    <table class="table table-sm align-middle mb-0" data-no-table-search>
                                         <thead>
                                             <tr>
                                                 <th scope="col" class="text-nowrap">Action</th>
