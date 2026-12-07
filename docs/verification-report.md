@@ -2,7 +2,24 @@
 
 > **Historical snapshot:** the results below describe the repository at `285b623` on 2026-12-05. The continuation audit at the top records newer results and supersedes stale security-check claims in this snapshot.
 
-## Continuation audit — 2026-12-06
+## Current continuation audit — 2026-12-07
+
+**Revision reviewed:** `0795583` on `main`.
+
+| Area | Current result | Remaining verification |
+|---|---|---|
+| Dynamic SQL and CSRF static scans | **Pass** | Latest `check_dynamic_sql.php` reports no unreviewed dynamic SQL arguments; `check_csrf_coverage.php` reports no missing tokens in scanned forms/fetch/XHR. These scans do not replace route-level or runtime testing. |
+| Module layout inventory | **Pass (static)** | `tools/audits/audit_module_layout.php` reports no files needing review. Rendered UI and accessibility remain unchecked. |
+| Dashboard | **Implemented in code** | Actionable items now include an action, item, context, and age, sorted oldest first and capped at eight. Requesting Officer all-role queries are skipped and their branch uses office-scoped prepared queries. Role-by-role DB-backed rendering remains unverified. |
+| Migrations 126–128 | **Code-reviewed; DB verification pending** | Migration 128 includes a schema-compatibility update. No migration has been applied or tested against disposable MariaDB; trigger/constraint behavior, re-run safety, rollback/recovery, and concurrency remain open. |
+| PO encoding/editing | **Hardened in code; DB verification pending** | Strict bounded request schemas and active account/classification/UOM checks are present. No DB-backed save or full PO-to-receiving flow was run. |
+| PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
+| COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
+| Deployment and UI/accessibility | **Not verified** | No work-server deployment/HTTPS test or rendered desktop/mobile, keyboard, focus, contrast, and 360px overflow audit was run. |
+
+**Checks run for this continuation:** dynamic SQL scanner, CSRF coverage scanner, and module layout audit passed. No application tests, browser-based workflow checks, live database access, or deployment actions were performed.
+
+## Previous continuation audit — 2026-12-06
 
 **Revision reviewed:** `e9fbf66` plus the current PO encoding remediation changes (pending commit).
 
