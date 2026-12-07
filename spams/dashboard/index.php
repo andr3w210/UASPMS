@@ -975,7 +975,7 @@ require_once __DIR__ . '/../includes/topbar.php';
             <?php endforeach; ?>
         </div>
 
-        <div class="row g-4">
+        <div class="row g-4 mx-0">
             <div class="col-12 col-xl-7">
                 <article class="card h-100 border-0 shadow-sm">
                     <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-start gap-3">

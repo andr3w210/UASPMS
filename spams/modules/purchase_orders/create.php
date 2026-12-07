@@ -616,7 +616,7 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 
-<section class="row g-4 page-section">
+<section class="row g-4 page-section mx-0">
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
@@ -885,9 +885,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <div class="progress-bar ua-style-width-0-transition-width-3s-936be17" id="editorProgress"></div>
                                             </div>
                                             <div class="workspace-actions workspace-toolbar-cluster align-items-center">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorPrev">â† Prev</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorPrev">Previous</button>
                                                 <div class="flex-fill text-center small text-muted" id="editorProgressLabel">0 / 0 completed</div>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorNext">Next â†’</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorNext">Next</button>
                                                 <button type="button" class="btn btn-sm btn-outline-danger" id="editorDeleteLine">Remove</button>
                                             </div>
                                         </div>
