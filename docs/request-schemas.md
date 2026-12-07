@@ -61,6 +61,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/legacy_assets.php` | `update_rpcppe_tracking` (asset_id, candidate flag, RPCPPE status) |
 | `property/rpcppe_selection.php` | `bulk_update` (capped asset key list, RPCPPE status) |
 | `property/unserviceable_review.php` | `endorse_item` (item ID, allowed resolution action, bounded notes) |
+| `property/legacy_assets_quickadd.php` (JSON) | `add_classification`, `add_account_code`, `add_brand`, `add_model`, `add_supplier`, `add_office`, `add_employee` (per-action bounded fields) |
 
 ## Remaining write routes (not yet enforced)
 
@@ -80,7 +81,6 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `property/encode_legacy_asset` | action, bulk_* fields |
 | `property/inventory_counts` | action, count_date, count_type, description, expected_updated_at, item_id, item_ids, location_id, location_name, notes, office_id, remarks, scan_value, session_id, status |
 | `property/inventory_reconciliation` | action, item_id, resolution_action, resolution_notes, resolution_status, session_id |
-| `property/legacy_assets_quickadd` | action, account/brand/model/classification/office/employee/supplier quick-add fields |
 | `property/legacy_import` | action (+ file upload) |
 | `property/par_ics_reconciliation` | action, employee and responsibility-code fields, hardcopy_*, item_id, notes, resolution |
 | `property/scan` | action, condition_status, description, employee_id, location_id, location_name, mobile_note, office_id |

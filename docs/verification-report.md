@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `f282d41` on `main`; this phase records Property RPCPPE/unserviceable request-contract hardening.
+**Application code baseline:** `1b996ac` on `main`; this phase records Property quick-add request-contract hardening.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -27,6 +27,7 @@
 | Stock Catalog | **Strict POST schemas added** | The list/edit route previously used CSRF but accepted undeclared/unbounded POST fields. Create, update, and toggle now reject unknown fields and validate IDs, item type, barcode, names, description, and optional catalog references against schema/table bounds. Existing account-group/classification checks, CSRF, role gates, and audit logging remain. PHP lint and both static security scanners pass; no catalog record was modified. |
 | Categories, Search, Audit Log, and Transport routes | **Static code review** | Categories is a role-gated compatibility redirect to Inventory Classes. Global Search is read-only and uses prepared values for user search terms. Audit Log is Administrator-only, read-only, filtered/paginated, and supports a CSV export; export/query behavior was not browser-exercised. Transport write endpoints for tickets, fuel RIS, vehicles, and SMS queue operations are role-gated and use strict schemas/CSRF; database interactions remain unverified because Transport uses a separate trip database and home-PC DB verification is deferred. |
 | Property RPCPPE tracking and unserviceable endorsements | **Strict POST schemas added** | Legacy-asset tracking, bulk RPCPPE status changes, and unserviceable review endorsement previously relied on CSRF plus handler-level checks without strict request schemas. They now validate action, IDs, status/action enums, bounded notes, and a capped/typed asset-key list. Existing role checks, CSRF, and business validation remain. PHP lint and static security scans pass; no property or inventory-count records were changed. |
+| Legacy Asset quick-add | **Strict JSON POST schemas added** | The AJAX endpoint previously relied on CSRF and per-action checks but accepted undeclared/unbounded fields. Each classification/account-code/brand/model/supplier/office/employee action now has a strict, table-bounded schema. COA helper-derived group/useful-life behavior is unchanged; no master data or accounting values were changed. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
