@@ -63,6 +63,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/unserviceable_review.php` | `endorse_item` (item ID, allowed resolution action, bounded notes) |
 | `property/legacy_assets_quickadd.php` (JSON) | `add_classification`, `add_account_code`, `add_brand`, `add_model`, `add_supplier`, `add_office`, `add_employee` (per-action bounded fields) |
 | `property/legacy_import.php` | `preview`, `clear_preview`, `import` (no undeclared POST fields; upload validated separately) |
+| `property/scan.php` | `quick_add_location`, `update_asset_profile` (bounded location/accountability fields), `mark_found` (upload validated separately) |
 
 ## Remaining write routes (not yet enforced)
 
@@ -83,7 +84,6 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `property/inventory_counts` | action, count_date, count_type, description, expected_updated_at, item_id, item_ids, location_id, location_name, notes, office_id, remarks, scan_value, session_id, status |
 | `property/inventory_reconciliation` | action, item_id, resolution_action, resolution_notes, resolution_status, session_id |
 | `property/par_ics_reconciliation` | action, employee and responsibility-code fields, hardcopy_*, item_id, notes, resolution |
-| `property/scan` | action, condition_status, description, employee_id, location_id, location_name, mobile_note, office_id |
 | `property/stock_adjustments` | action, adjustment_date, adjustment_id, cancel_reason, items, remarks, session_id |
 | `property/supply_counts` | action, count_date, count_type, counted_quantity, item_id, notes, remarks, scan_increment, scan_value, session_id |
 | `property/view` | action and the item edit fields (item_description, item_type, brand, model, serial_no, unit_cost, quantity, ids, condition_status, remarks, photo_id, **property_number**) |

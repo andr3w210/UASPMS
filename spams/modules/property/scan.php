@@ -28,6 +28,22 @@ if ($propertyScanDebugLoggingEnabled) {
 }
 
 $ref = trim((string) ($_GET['ref'] ?? ''));
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    request_schema_enforce([
+        'quick_add_location' => [
+            'location_name' => ['type' => 'string', 'max' => 180],
+            'description' => ['type' => 'string', 'max' => 2000],
+        ],
+        'update_asset_profile' => [
+            'office_id' => ['type' => 'int', 'min' => 0],
+            'employee_id' => ['type' => 'int', 'min' => 0],
+            'location_id' => ['type' => 'int', 'min' => 0],
+            'condition_status' => ['type' => 'enum', 'enum' => ['good', 'fair', 'needs_repair', 'unserviceable', 'disposed']],
+            'mobile_note' => ['type' => 'string', 'max' => 2000],
+        ],
+        'mark_found' => [],
+    ], 'action');
+}
 // If no ref provided, show a small manual lookup form so users can enter a serial/property number.
 if ($ref === '') {
     ?><!doctype html>
