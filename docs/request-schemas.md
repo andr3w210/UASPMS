@@ -71,29 +71,11 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/inventory_reconciliation.php` | `mark_for_reconciliation` and `resolve_item` (per-action item/session IDs, status/action enums, bounded notes) |
 | `property/stock_adjustments.php` | `post_adjustment` (session/date/remarks and up to 500 selected item IDs, each checkbox value must be `1`); `approve_adjustment` (ID); `cancel_adjustment` (ID and required reason) |
 | `property/supply_counts.php` | `create_session`, `update_item`, `scan_item`, and `close_session` (typed IDs, quantities, scan fields, dates, and bounded notes) |
+| `receivings/index.php` | `save` (header, confirmation flags, up to 500 PO line rows with typed delivery quantities and nested bounded identity details); `cancel_receiving` (Administrator-only ID and reason) |
+| `receivings/correct_receiving.php` | `zero_line` (receiving and line IDs) |
 
-## Remaining write routes (not yet enforced)
+## Remaining write routes
 
-The keys below were extracted from the code. Where a route also reads fields through a helper such as `old($_POST, ...)`, the
-extraction can miss some, so confirm against the handler before turning on enforcement. These routes still rely on CSRF, role
-checks and per-route validation. This inventory is not a strict schema and does not satisfy all-route coverage yet.
-
-| Route | Fields read |
-|---|---|
-| `account_codes`, `classifications`, `departments`, `funds`, `mode_of_procurements`, `responsibility_codes`, `suppliers`, `unit_of_measures`, `offices` | action, id, is_active, plus master-data columns (offices also target_office_id) |
-| `brands` | action, id, brand_id, model_name, description, is_active |
-| `models` | action, id, brand_name, description, is_active |
-| `locations` | action, id, location_name, description, is_active |
-| `employees` | action, id, assignments, assignment_primary_index, existing_photo_path, is_active, is_driver, is_unit_head, remove_photo, source_employee_id, target_employee_id (+ profile columns) |
-| `issuances` | po_id, items |
-| `maintenance` | action, id, inventory_status_target |
-| `purchase_orders/create`, `edit`, `index`, `extensions` | Strict schemas cover PO header/line rows, cancellation, extensions, and the supported save actions. Item-editor-only account/classification selectors are not submitted; line values travel in the bounded `items` rows. |
-| `purchase_orders/catalog_quick_add`, `classification_quick_add`, `po_masterdata_quickadd`, `demand_letter` | quick-add fields, action, sent_date |
-| `receivings/index` | action, purchase_order_id, receiving_id, items, cancel_reason, confirm_physical_receipt(+_checked) |
-| `receivings/correct_receiving` | action, receiving_id, receiving_item_id |
-| `reports/rpcppe_batches` | action, as_of_date, batch_id, batch_name, batch_year, excel_path, include_value, is_included, item_id, notes, reconciliation_status, source_batch_id |
-| `returns/index` | action, disposition_status, distribution_item_detail_id(s), legacy_asset_id(s), reason, remarks, return_date, return_id, source_type |
-| `transfers/index`, `transfers/view` | action, asset_keys, mode |
-
-Highest-value next candidates: `property/view` (it takes `property_number`, a never-set field), `purchase_orders/*`,
-`receivings/index`, `returns/index`, `employees/index` and `transfers/*`.
+All routes in the previously extracted candidate inventory now have strict request schemas in code. This is not a claim that
+every write-capable endpoint in the entire application has been discovered; continue the route census and add newly found
+endpoints here until coverage is established across all modules.

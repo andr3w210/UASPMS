@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `7738489` on `main`; this phase records the Purchase Orders request-contract review.
+**Application code baseline:** `cf89f5c` on `main`; this phase records Receiving request validation.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -38,6 +38,7 @@
 | Stock Adjustments | **Checkbox selection contract hardened** | Existing schemas allowed false-like checkbox values even though the handler selected discrepancy IDs solely from array keys. Checkbox values now must be `1`, and every keyed ID must be a positive integer before use. Approval remains Administrator-only and cancellation requires a reason. Lint and both static security scanners pass; no stock quantity or adjustment was changed. |
 | Supply Counts | **Existing strict POST schemas verified** | Static review confirmed typed action-specific schemas for session creation, counted quantity/remarks updates, scan input/increment, and session closure. Existing role checks and CSRF handling remain. PHP lint and both security scanners pass; no count session, scan, or stock quantity was changed. |
 | Purchase Orders | **Unused form fields removed** | Create/edit strict schemas cover PO header values and up to 500 typed line-item rows. The account-code and classification selectors in the line editor were named controls but not server inputs; browsers submitted them outside the schema, causing valid saves to be rejected. Their names were removed because JS already serializes selected values into the declared `items` rows. Cancel and extension actions retain their own schema/CSRF checks. Syntax/security scans pass; no PO was saved or changed. |
+| Receiving | **Main save contract hardened** | Cancellation and zero-line correction already used strict schemas, but the main receiving save only checked CSRF. It now validates header fields, confirmation flags, up to 500 typed PO lines and nested brand/model/serial detail rows, and positive numeric line keys. The read-only generated RIS number no longer submits. Existing role/CSRF checks and transaction/posting logic are unchanged. Syntax/security scans pass; no receipt was posted or corrected. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
