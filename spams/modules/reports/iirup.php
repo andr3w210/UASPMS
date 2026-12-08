@@ -94,18 +94,22 @@ foreach ($rows as $index => $row) {
         $row['account_default_useful_life_years'] ?? null
     );
 
+    $disposalDate = trim((string) ($row['disposal_date'] ?? ''));
     $depreciation = calculate_accumulated_depreciation(
         (float) ($row['acquisition_cost'] ?? 0),
         (string) ($row['date_acquired'] ?? ''),
         $usefulLifeYears,
-        $asOf
+        $disposalDate !== '' ? $disposalDate : $asOf
     );
+    $carryingAmount = is_numeric($row['carrying_amount_at_disposal'] ?? null)
+        ? (float) $row['carrying_amount_at_disposal']
+        : (float) $depreciation['carrying_amount'];
 
     $rows[$index]['fund_number'] = iirup_fund_number($row['fund_code'] ?? '', $row['fund_source'] ?? '');
     $rows[$index]['effective_useful_life_years'] = $usefulLifeYears;
     $rows[$index]['accumulated_depreciation'] = $depreciation['accumulated_depreciation'];
-    $rows[$index]['carrying_amount'] = $depreciation['carrying_amount'];
-    $totalCarryingAmount += (float) $depreciation['carrying_amount'];
+    $rows[$index]['carrying_amount'] = $carryingAmount;
+    $totalCarryingAmount += $carryingAmount;
 }
 
 if ($isExport && $schemaReady) {
