@@ -73,6 +73,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/supply_counts.php` | `create_session`, `update_item`, `scan_item`, and `close_session` (typed IDs, quantities, scan fields, dates, and bounded notes) |
 | `receivings/index.php` | `save` (header, confirmation flags, up to 500 PO line rows with typed delivery quantities and nested bounded identity details); `cancel_receiving` (Administrator-only ID and reason) |
 | `receivings/correct_receiving.php` | `zero_line` (receiving and line IDs) |
+| `issuances/index.php` | Header fields and up to 500 typed stock issue rows; stock lot IDs are resolved against server-loaded available stock before posting |
 
 ## Remaining write routes
 
