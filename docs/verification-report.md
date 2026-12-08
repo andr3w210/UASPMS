@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `d1b9f8f` on `main`; this phase records the Issuances downstream workflow review.
+**Application code baseline:** `7b07bb0` on `main`; this phase records the Maintenance lifecycle review.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -40,6 +40,7 @@
 | Purchase Orders | **Unused form fields removed** | Create/edit strict schemas cover PO header values and up to 500 typed line-item rows. The account-code and classification selectors in the line editor were named controls but not server inputs; browsers submitted them outside the schema, causing valid saves to be rejected. Their names were removed because JS already serializes selected values into the declared `items` rows. Cancel and extension actions retain their own schema/CSRF checks. Syntax/security scans pass; no PO was saved or changed. |
 | Receiving | **Main save contract hardened** | Cancellation and zero-line correction already used strict schemas, but the main receiving save only checked CSRF. It now validates header fields, confirmation flags, up to 500 typed PO lines and nested brand/model/serial detail rows, and positive numeric line keys. The read-only generated RIS number no longer submits. Existing role/CSRF checks and transaction/posting logic are unchanged. Syntax/security scans pass; no receipt was posted or corrected. |
 | Issuances | **Existing strict schema and posting flow reviewed** | Header and stock issue fields have strict typed validation; server resolves submitted stock-lot keys against the currently available supply set, then checks quantities against on-hand. Posting updates stock, writes movement rows, and audit data in one transaction; role and CSRF checks are present. PHP lint and static scans pass; no issuance or stock balance changed. |
+| Maintenance | **Cancellation result/audit made atomic** | Completion already transacts maintenance and linked inventory status changes. Cancellation previously logged success even when its conditional update affected no row, and wrote the audit separately. It now requires one affected row and commits the cancellation with its audit log, otherwise rolls back and reports failure. Lint and static scans pass; no maintenance record was changed. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |

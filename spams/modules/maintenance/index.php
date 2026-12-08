@@ -86,12 +86,20 @@ if (!$db) {
                 if ($maintenanceHasCompletionColumns) {
                     $cancelSql .= ' AND completed_at IS NULL';
                 }
-                $cancelStmt = $db->prepare($cancelSql);
-                if ($cancelStmt) {
+                $db->begin_transaction();
+                try {
+                    $cancelStmt = $db->prepare($cancelSql);
+                    if (!$cancelStmt) {
+                        throw new RuntimeException('Unable to prepare the maintenance cancellation.');
+                    }
                     $cancelStmt->bind_param('i', $recordId);
-                    $cancelStmt->execute();
+                    if (!$cancelStmt->execute() || $cancelStmt->affected_rows !== 1) {
+                        $cancelStmt->close();
+                        throw new RuntimeException('Maintenance record not found, already cancelled, or already completed.');
+                    }
                     $cancelStmt->close();
-                    write_audit_log($db, [
+
+                    if (!write_audit_log($db, [
                         'action' => 'update',
                         'table_name' => 'maintenance_logs',
                         'record_id' => $recordId,
@@ -101,12 +109,17 @@ if (!$db) {
                         'old_values' => ['status' => 'posted'],
                         'new_values' => ['status' => 'cancelled'],
                         'description' => 'Cancelled maintenance record.',
-                    ]);
+                    ])) {
+                        throw new RuntimeException('Unable to write the maintenance cancellation audit log.');
+                    }
+
+                    $db->commit();
                     set_flash('success', 'Maintenance record cancelled successfully.');
                     redirect('modules/maintenance/index.php');
+                } catch (Throwable $e) {
+                    $db->rollback();
+                    $errors[] = $e->getMessage();
                 }
-
-                $errors[] = 'Unable to cancel the maintenance record.';
             }
         }
 
