@@ -449,28 +449,51 @@ if (!$db) {
                     $errors[] = 'Unable to prepare import statement.';
                 } else {
                     $userId = current_user_id();
-                    foreach ($preview as $row) {
-                        if (!empty($row['errors'])) continue;
-                        $systemReference = next_module_code($db, 'stock_items');
-                        $qty = (int) $row['quantity'];
-                        $unitCost = (float) $row['unit_cost'];
-                        $totalCost = round($qty * $unitCost, 2);
-                        $classificationId = $row['classification_id'] ? (int) $row['classification_id'] : null;
-                        $accountCodeId = $row['account_code_id'] ? (int) $row['account_code_id'] : null;
-                        $fundId = $row['fund_id'] ? (int) $row['fund_id'] : null;
-                        $supplierId = $row['supplier_id'] ? (int) $row['supplier_id'] : null;
-                        $brandId = $row['brand_id'] ? (int) $row['brand_id'] : null;
-                        $modelId = $row['model_id'] ? (int) $row['model_id'] : null;
-                        $officeId = $row['office_id'] ? (int) $row['office_id'] : null;
-                        $employeeId = $row['employee_id'] ? (int) $row['employee_id'] : null;
-                        $rcId = $row['responsibility_code_id'] ? (int) $row['responsibility_code_id'] : null;
-                        $stmt->bind_param('sssssiiiiissssidddiiissi', $systemReference, $row['po_number'], $row['property_number'], $row['item_type'], $row['item_description'], $classificationId, $accountCodeId, $fundId, $supplierId, $brandId, $modelId, $row['brand_name'], $row['model_name'], $row['serial_no'], $row['acquisition_date'], $qty, $unitCost, $totalCost, $officeId, $employeeId, $rcId, $row['condition_status'], $row['remarks'], $userId);
-                        $stmt->execute();
+                    $db->begin_transaction();
+                    try {
+                        foreach ($preview as $row) {
+                            if (!empty($row['errors'])) continue;
+
+                            $accountCodeId = $row['account_code_id'] ? (int) $row['account_code_id'] : null;
+                            $classification = li_find_or_create_classification($db, $maps, (string) $row['classification'], (string) $row['item_type'], $accountCodeId, $userId);
+                            $brand = li_find_or_create_brand($db, $maps, (string) $row['brand'], $userId);
+                            $brandId = isset($brand['id']) ? (int) $brand['id'] : null;
+                            $model = li_find_or_create_model($db, $maps, (string) $row['model'], $brandId, $userId);
+                            if ($brand && $model && (int) ($model['brand_id'] ?? 0) > 0 && (int) $model['brand_id'] !== (int) $brand['id']) {
+                                throw new RuntimeException('Model does not belong to brand in source row ' . (int) ($row['source_row'] ?? 0) . '.');
+                            }
+
+                            $systemReference = next_module_code($db, 'stock_items');
+                            $qty = (int) $row['quantity'];
+                            $unitCost = (float) $row['unit_cost'];
+                            $totalCost = round($qty * $unitCost, 2);
+                            $classificationId = isset($classification['id']) ? (int) $classification['id'] : null;
+                            $fundId = $row['fund_id'] ? (int) $row['fund_id'] : null;
+                            $supplierId = $row['supplier_id'] ? (int) $row['supplier_id'] : null;
+                            $brandId = isset($brand['id']) ? (int) $brand['id'] : null;
+                            $modelId = isset($model['id']) ? (int) $model['id'] : null;
+                            $officeId = $row['office_id'] ? (int) $row['office_id'] : null;
+                            $employeeId = $row['employee_id'] ? (int) $row['employee_id'] : null;
+                            $rcId = $row['responsibility_code_id'] ? (int) $row['responsibility_code_id'] : null;
+                            $brandName = $brand['brand_name'] ?? $row['brand'];
+                            $modelName = $model['model_name'] ?? $row['model'];
+                            $stmt->bind_param('sssssiiiiissssidddiiissi', $systemReference, $row['po_number'], $row['property_number'], $row['item_type'], $row['item_description'], $classificationId, $accountCodeId, $fundId, $supplierId, $brandId, $modelId, $brandName, $modelName, $row['serial_no'], $row['acquisition_date'], $qty, $unitCost, $totalCost, $officeId, $employeeId, $rcId, $row['condition_status'], $row['remarks'], $userId);
+                            if (!$stmt->execute()) {
+                                throw new RuntimeException('Unable to import source row ' . (int) ($row['source_row'] ?? 0) . '.');
+                            }
+                        }
+                        if (!$db->commit()) {
+                            throw new RuntimeException('Unable to complete legacy asset import.');
+                        }
+                        $stmt->close();
+                        unset($_SESSION['legacy_import_preview']);
+                        set_flash('success', 'Valid legacy rows imported successfully.');
+                        redirect('modules/property/legacy_import.php');
+                    } catch (Throwable $e) {
+                        $db->rollback();
+                        $stmt->close();
+                        $errors[] = $e->getMessage();
                     }
-                    $stmt->close();
-                    unset($_SESSION['legacy_import_preview']);
-                    set_flash('success', 'Valid legacy rows imported successfully.');
-                    redirect('modules/property/legacy_import.php');
                 }
             }
         } else {
@@ -497,7 +520,6 @@ if (!$db) {
                             $parsed = [];
                             $seenPropertyNumbers = [];
                             $seenSerialNumbers = [];
-                            $userId = current_user_id();
                             for ($i = 1; $i < count($rows); $i++) {
                                 $src = $rows[$i];
                                 if (!array_filter($src, fn($v) => trim((string) $v) !== '')) continue;
@@ -555,16 +577,18 @@ if (!$db) {
                                 if ($r['employee'] !== '' && !$employee) $r['errors'][] = 'Unknown employee.';
                                 if ($r['responsibility_code'] !== '' && !$rc) $r['errors'][] = 'Unknown RC.';
 
-                                try {
-                                    $classification = li_find_or_create_classification($db, $maps, $r['classification'], $r['item_type'], isset($account['id']) ? (int) $account['id'] : null, $userId);
-                                    $brand = li_find_or_create_brand($db, $maps, $r['brand'], $userId);
-                                    $brandId = isset($brand['id']) ? (int) $brand['id'] : null;
-                                    $model = li_find_or_create_model($db, $maps, $r['model'], $brandId, $userId);
-                                    if ($brand && $model && (int) ($model['brand_id'] ?? 0) > 0 && (int) $model['brand_id'] !== (int) $brand['id']) {
-                                        $r['errors'][] = 'Model does not belong to brand.';
+                                $classification = $maps['classification'][li_norm($r['classification'])] ?? null;
+                                $brand = $maps['brand'][li_norm($r['brand'])] ?? null;
+                                $brandId = isset($brand['id']) ? (int) $brand['id'] : null;
+                                $model = null;
+                                foreach ((array) ($maps['model'][li_norm($r['model'])] ?? []) as $candidateModel) {
+                                    if ((int) ($candidateModel['brand_id'] ?? 0) === (int) ($brandId ?? 0)) {
+                                        $model = $candidateModel;
+                                        break;
                                     }
-                                } catch (Throwable $e) {
-                                    $r['errors'][] = $e->getMessage();
+                                }
+                                if ($brand && $model && (int) ($model['brand_id'] ?? 0) > 0 && (int) $model['brand_id'] !== (int) $brand['id']) {
+                                    $r['errors'][] = 'Model does not belong to brand.';
                                 }
 
                                 if (!$office && $employee && !empty($employee['office_id'])) foreach ($offices as $off) if ((int) $off['id'] === (int) $employee['office_id']) { $office = $off; break; }
@@ -640,6 +664,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="card-header">
                 <h5 class="card-title mb-0">Import Legacy Assets</h5>
                 <div class="small text-muted">Upload a CSV or XLSX file from Excel, review the parsed rows, then import the valid ones.</div>
+                <div class="small text-muted">Missing classifications, brands, and models are created only when you import the valid rows.</div>
             </div>
             <div class="card-body">
                 <?php if ($flash): ?><div class="alert alert-success"><?php echo h($flash['message']); ?></div><?php endif; ?>
