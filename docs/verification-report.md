@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `ffa6798` on `main`; this phase records Property Scan request-contract hardening.
+**Application code baseline:** `c289745` on `main`; this phase records Asset Profile request-contract hardening.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -30,6 +30,7 @@
 | Legacy Asset quick-add | **Strict JSON POST schemas added** | The AJAX endpoint previously relied on CSRF and per-action checks but accepted undeclared/unbounded fields. Each classification/account-code/brand/model/supplier/office/employee action now has a strict, table-bounded schema. COA helper-derived group/useful-life behavior is unchanged; no master data or accounting values were changed. |
 | Legacy Asset Import | **Strict POST action schema added; preview mutation decision pending** | Preview/clear/import actions now reject undeclared POST fields; upload provenance, actual size, and CSV/XLSX type are validated separately. Code review found preview currently calls create-capable classification/brand/model helpers, so a “Preview Import” POST can add master data before the final import action. No import was run; user clarification was requested before changing this behavior. |
 | Property Scan | **Strict POST schemas added** | Quick-add location, mobile asset profile update, and inventory-found actions now reject unknown fields and bound location/accountability IDs, allowed condition values, and notes. Quick-update/proof images remain governed by the shared upload validator. Existing Administrator checks and CSRF handling remain. PHP lint and static scanners pass; no asset or inventory status changed. |
+| Asset Profile | **Strict POST schemas added** | Detail edits, legacy accountability clearing/deletion, and photo upload/primary/delete actions now use per-action schemas with table-bounded values and IDs. The read-only acquisition-amount input no longer submits a server-computed field that the handler does not consume. Existing role checks, CSRF, upload validation, COA helper behavior, and audit logging remain unchanged. Lint and static scanners pass; no asset or photo data changed. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |

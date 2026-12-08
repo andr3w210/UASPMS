@@ -920,6 +920,35 @@ $canEditDetails = asset_view_can_edit_details();
 $canDeleteLegacy = asset_view_can_delete_legacy();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($canManagePhotos || $canEditDetails)) {
+    request_schema_enforce([
+        'clear_legacy_accountability' => [],
+        'save_asset_details' => [
+            'property_number' => ['type' => 'string', 'max' => 100],
+            'brand' => ['type' => 'string', 'max' => 200],
+            'model' => ['type' => 'string', 'max' => 200],
+            'serial_no' => ['type' => 'string', 'max' => 200],
+            'supplier_id' => ['type' => 'int', 'min' => 0],
+            'office_id' => ['type' => 'int', 'min' => 0],
+            'employee_id' => ['type' => 'int', 'min' => 0],
+            'responsibility_code_id' => ['type' => 'int', 'min' => 0],
+            'location_id' => ['type' => 'int', 'min' => 0],
+            'classification_id' => ['type' => 'int', 'min' => 0],
+            'account_code_id' => ['type' => 'int', 'min' => 0],
+            'fund_id' => ['type' => 'int', 'min' => 0],
+            'acquisition_date' => ['type' => 'date'],
+            'item_type' => ['type' => 'enum', 'enum' => ['equipment', 'semi_expendable']],
+            'item_description' => ['type' => 'string', 'max' => 65535],
+            'quantity' => ['type' => 'int', 'min' => 1, 'max' => 2147483647],
+            'unit_of_measure_id' => ['type' => 'int', 'min' => 0],
+            'unit_cost' => ['type' => 'float', 'min' => 0, 'max' => 9999999999.99],
+            'condition_status' => ['type' => 'enum', 'enum' => ['serviceable', 'unserviceable', 'disposed']],
+            'remarks' => ['type' => 'string', 'max' => 65535],
+        ],
+        'delete_legacy_asset' => [],
+        'upload_photo' => ['caption' => ['type' => 'string', 'max' => 255]],
+        'set_primary_photo' => ['photo_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+        'delete_photo' => ['photo_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+    ], 'action');
     if (!csrf_verify()) {
         set_flash('error', 'Invalid CSRF token.');
         redirect('modules/property/view.php?source=' . urlencode($source) . '&id=' . $id);
@@ -2744,7 +2773,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </div>
                                         <div class="col-md-3">
                                             <label class="form-label">Amount</label>
-                                            <input type="number" id="asset_acquisition_cost" name="acquisition_cost" min="0" step="0.01" class="form-control" value="<?php echo h((string) number_format((float) ($asset['acquisition_cost'] ?? 0), 2, '.', '')); ?>" readonly>
+                                            <input type="number" id="asset_acquisition_cost" min="0" step="0.01" class="form-control" value="<?php echo h((string) number_format((float) ($asset['acquisition_cost'] ?? 0), 2, '.', '')); ?>" readonly>
                                         </div>
                                         <div class="col-md-3">
                                             <label class="form-label">Condition</label>

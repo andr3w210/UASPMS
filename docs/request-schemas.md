@@ -64,6 +64,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/legacy_assets_quickadd.php` (JSON) | `add_classification`, `add_account_code`, `add_brand`, `add_model`, `add_supplier`, `add_office`, `add_employee` (per-action bounded fields) |
 | `property/legacy_import.php` | `preview`, `clear_preview`, `import` (no undeclared POST fields; upload validated separately) |
 | `property/scan.php` | `quick_add_location`, `update_asset_profile` (bounded location/accountability fields), `mark_found` (upload validated separately) |
+| `property/view.php` | `save_asset_details` (bounded asset fields); accountability/photo actions with IDs/caption |
 
 ## Remaining write routes (not yet enforced)
 
@@ -86,7 +87,6 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `property/par_ics_reconciliation` | action, employee and responsibility-code fields, hardcopy_*, item_id, notes, resolution |
 | `property/stock_adjustments` | action, adjustment_date, adjustment_id, cancel_reason, items, remarks, session_id |
 | `property/supply_counts` | action, count_date, count_type, counted_quantity, item_id, notes, remarks, scan_increment, scan_value, session_id |
-| `property/view` | action and the item edit fields (item_description, item_type, brand, model, serial_no, unit_cost, quantity, ids, condition_status, remarks, photo_id, **property_number**) |
 | `purchase_orders/create`, `edit`, `index`, `extensions` | action, items (rows), is_partial_entry, cancel_id, cancel_reason, header fields |
 | `purchase_orders/catalog_quick_add`, `classification_quick_add`, `po_masterdata_quickadd`, `demand_letter` | quick-add fields, action, sent_date |
 | `receivings/index` | action, purchase_order_id, receiving_id, items, cancel_reason, confirm_physical_receipt(+_checked) |
