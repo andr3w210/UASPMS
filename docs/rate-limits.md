@@ -12,7 +12,7 @@ before enabling the application.
 | `auth/reset_password.php` POST | 5 / 15 minutes | HTTP 429; form displays “Too many requests from your IP address. Please try again in N minute(s).” Includes `Retry-After`. |
 | `modules/users/index.php`, `action=save`, new account (`id=0`) | 10 / 60 minutes | HTTP 429; page displays “Account creation limit reached. Try again later.” Includes `Retry-After`. There is no public self-service signup route; this is administrator-created account enrollment. |
 | `modules/users/index.php`, `action=reset_password` | 5 / 15 minutes | HTTP 429; page displays “Password reset limit reached. Try again later.” Includes `Retry-After`. |
-| `modules/purchase_orders/scan_proxy.php` POST (Gemini API) | 10 / 60 minutes | HTTP 429 JSON: `{"error":"PO scan limit reached. Try again later.","retry_after":SECONDS}` plus `Retry-After`. |
+| `modules/purchase_orders/scan_proxy.php` POST (local Tesseract OCR) | 10 / 60 minutes | HTTP 429 JSON: `{"error":"PO scan limit reached. Try again later.","retry_after":SECONDS}` plus `Retry-After`. |
 | `modules/settings/purchase_order_notifications.php`, `action=send_overdue_sms` (UniSMS/iTexMo) | 3 / 60 minutes | HTTP 429; page displays “SMS send limit reached. Try again later.” Includes `Retry-After`. |
 | `modules/settings/purchase_order_notifications.php`, `action=send_email_test` (SMTP) | 2 / 60 minutes | HTTP 429; page displays “Email send limit reached. Try again later.” Includes `Retry-After`. |
 

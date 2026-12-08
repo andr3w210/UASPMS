@@ -169,8 +169,8 @@ define('LOW_STOCK_THRESHOLD', (int) spams_env('LOW_STOCK_THRESHOLD', '5'));
 // Uploads
 define('UPLOADS_DIR', APP_ROOT . 'uploads' . DIRECTORY_SEPARATOR);
 
-// AI / OCR
-define('GEMINI_API_KEY', spams_env('GEMINI_API_KEY', ''));
+// Local OCR executable; blank uses PATH or the standard Windows installation path.
+define('TESSERACT_PATH', trim((string) spams_env('TESSERACT_PATH', '')));
 define('OPENAI_API_KEY', spams_env('OPENAI_API_KEY', ''));
 define('ANTHROPIC_API_KEY', spams_env('ANTHROPIC_API_KEY', ''));
 

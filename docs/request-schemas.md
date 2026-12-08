@@ -74,6 +74,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `receivings/index.php` | `save` (header, confirmation flags, up to 500 PO line rows with typed delivery quantities and nested bounded identity details); `cancel_receiving` (Administrator-only ID and reason) |
 | `receivings/correct_receiving.php` | `zero_line` (receiving and line IDs) |
 | `issuances/index.php` | Header fields and up to 500 typed stock issue rows; stock lot IDs are resolved against server-loaded available stock before posting |
+| `purchase_orders/scan_proxy.php` | `_csrf` plus `po_image` (upload provenance, 5 MB limit, image MIME allowlist); OCR runs locally through Tesseract |
 | `maintenance/index.php` | `save`, `cancel`, and `complete` (per-action IDs, date, bounded work/remarks, cost, and allowed linked-count status) |
 | `disposals/index.php` | Typed source/return/asset IDs, capped returned-asset list, disposal dates/reason, inspection/appraisal/proceeds/WMR bounds; COA calculations remain centralized |
 | `returns/index.php` | Return creation, cancellation, and Supply Pool disposition actions (typed/capped asset IDs and allowed status values) |

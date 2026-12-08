@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `b4ae10d` on `main`; this phase records the Transfers lifecycle review.
+**Application code baseline:** `cae0386` on `main`; this phase records the PO OCR provider migration.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -45,7 +45,7 @@
 | Returns | **Posting/cancellation audit outcomes checked** | Return posting now requires each return insert, accountability transition, and audit record to succeed before transaction commit. Cancellation checks source-asset restoration, receiving-unit state, batch update, and audit writes; Supply Pool availability/disposition actions also fail transactionally if their audit write fails. Schemas and accounting rules are unchanged. Lint/static scans pass; no return or accountability record changed. |
 | Transfers | **Posting/cancellation outcomes checked** | Direct, bulk, and search actions already share the same checked transfer helper and transaction boundaries. Transfer inserts now require generated IDs, accountability updates must affect the source row, and audit logging must succeed. Batch cancellation likewise verifies each restored asset, cancelled transfer row/document, and audit write before commit. Lint/static scans pass; no transfer or accountability record changed. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
-| PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
+| PO OCR | **Gemini removed; local Tesseract integrated** | The authenticated scan proxy now invokes Tesseract locally, returns heuristic header/line-item extraction plus the raw OCR text for review, and no longer sends PO images to an external AI provider or requires an API key. Tesseract 5.4.0 is installed on this home PC; the work-PC/server installation and a work-PC PO scan remain pending. Extracted values still require human review before saving. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
 | Deployment and UI/accessibility | **Partially verified** | Dashboard, PO create, Receiving, Distribution, Issuances, Transfers, Returns, Maintenance, Disposals, Inventory Count, Supply Count, Count Reconciliation, Asset Registry/detail, Classifications, Account Codes, the master-data suite, Users/account settings, and Reports index were rendered at phone/tablet/desktop or mobile widths as recorded above; no page-level horizontal overflow was found in those views. Other modules, keyboard/focus behavior, contrast, and work-server deployment/HTTPS remain unchecked. |
 
