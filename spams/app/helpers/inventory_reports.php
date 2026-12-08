@@ -19,33 +19,48 @@ function inventory_report_variance(float $cardQuantity, ?float $countedQuantity,
     ];
 }
 
-/** Build chronological supplies ledger balances; each stock item is a receipt lot. */
-function inventory_report_running_ledger(array $movements, float $unitCost): array
+/**
+ * Build a chronological SLC across the receipt lots for one supply item and fund cluster.
+ * Issue values use their recorded lot cost (specific identification); the remaining balance
+ * value is pooled and its unit cost is the weighted average of the quantity still on hand.
+ */
+function inventory_report_running_ledger(array $movements, float $unitCost = 0.0): array
 {
     usort($movements, static function (array $left, array $right): int {
         $dateOrder = strcmp((string) ($left['movement_date'] ?? ''), (string) ($right['movement_date'] ?? ''));
         return $dateOrder !== 0 ? $dateOrder : ((int) ($left['id'] ?? 0) <=> (int) ($right['id'] ?? 0));
     });
 
-    $balance = 0.0;
+    $balanceQuantity = 0.0;
+    $balanceValue = 0.0;
     $rows = [];
     foreach ($movements as $movement) {
         $in = round((float) ($movement['quantity_in'] ?? 0), 2);
         $out = round((float) ($movement['quantity_out'] ?? 0), 2);
         $movementCost = (float) ($movement['unit_cost'] ?? $unitCost);
         $issueCost = (float) ($movement['issue_unit_cost'] ?? $movementCost);
-        $balance = round($balance + $in - $out, 2);
+        $receiptTotal = round($in * $movementCost, 2);
+        $issueTotal = round($out * $issueCost, 2);
+        $balanceQuantity = round($balanceQuantity + $in - $out, 2);
+        $balanceValue = round($balanceValue + $receiptTotal - $issueTotal, 2);
+        if (abs($balanceQuantity) < 0.005) {
+            $balanceQuantity = 0.0;
+            $balanceValue = 0.0;
+        }
+        $balanceUnitCost = $balanceQuantity > 0
+            ? round($balanceValue / $balanceQuantity, 4)
+            : 0.0;
         $rows[] = [
             'movement' => $movement,
             'receipt_quantity' => $in,
             'receipt_unit_cost' => $movementCost,
-            'receipt_total' => round($in * $movementCost, 2),
+            'receipt_total' => $receiptTotal,
             'issue_quantity' => $out,
             'issue_unit_cost' => $issueCost,
-            'issue_total' => round($out * $issueCost, 2),
-            'balance_quantity' => $balance,
-            'balance_unit_cost' => $unitCost,
-            'balance_total' => round($balance * $unitCost, 2),
+            'issue_total' => $issueTotal,
+            'balance_quantity' => $balanceQuantity,
+            'balance_unit_cost' => $balanceUnitCost,
+            'balance_total' => $balanceValue,
         ];
     }
 
