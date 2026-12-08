@@ -65,6 +65,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/legacy_import.php` | `preview`, `clear_preview`, `import` (no undeclared POST fields; upload validated separately) |
 | `property/scan.php` | `quick_add_location`, `update_asset_profile` (bounded location/accountability fields), `mark_found` (upload validated separately) |
 | `property/view.php` | `save_asset_details` (bounded asset fields); accountability/photo actions with IDs/caption |
+| `property/par_ics_reconciliation.php` | `create`, three quick-add actions, and `resolve_item` (per-action IDs, bounded fields, resolution enum; uploads validated separately) |
 
 ## Remaining write routes (not yet enforced)
 
@@ -84,7 +85,6 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `property/encode_legacy_asset` | action, bulk_* fields |
 | `property/inventory_counts` | action, count_date, count_type, description, expected_updated_at, item_id, item_ids, location_id, location_name, notes, office_id, remarks, scan_value, session_id, status |
 | `property/inventory_reconciliation` | action, item_id, resolution_action, resolution_notes, resolution_status, session_id |
-| `property/par_ics_reconciliation` | action, employee and responsibility-code fields, hardcopy_*, item_id, notes, resolution |
 | `property/stock_adjustments` | action, adjustment_date, adjustment_id, cancel_reason, items, remarks, session_id |
 | `property/supply_counts` | action, count_date, count_type, counted_quantity, item_id, notes, remarks, scan_increment, scan_value, session_id |
 | `purchase_orders/create`, `edit`, `index`, `extensions` | action, items (rows), is_partial_entry, cancel_id, cancel_reason, header fields |
