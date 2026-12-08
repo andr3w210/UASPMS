@@ -324,6 +324,58 @@ if ($db) {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $optionalIdRule = ['type' => 'int', 'min' => 0, 'max' => 2147483647];
+        $bulkRowText = ['type' => 'list', 'max_items' => 500, 'items' => ['type' => 'string', 'max' => 65535]];
+        request_schema_enforce([
+            'single' => [
+                'po_number' => ['type' => 'string', 'max' => 100],
+                'acquisition_source' => ['type' => 'enum', 'enum' => ['purchase', 'donation', 'transfer', 'other']],
+                'donor_name' => ['type' => 'string', 'max' => 255],
+                'donation_reference' => ['type' => 'string', 'max' => 100],
+                'donation_date' => ['type' => 'date'],
+                'item_type' => ['type' => 'enum', 'enum' => ['semi_expendable', 'equipment']],
+                'item_description' => ['type' => 'string', 'max' => 65535],
+                'classification_id' => $optionalIdRule,
+                'account_code_id' => $optionalIdRule,
+                'fund_id' => $optionalIdRule,
+                'supplier_id' => $optionalIdRule,
+                'brand_id' => $optionalIdRule,
+                'model_id' => $optionalIdRule,
+                'serial_no' => ['type' => 'string', 'max' => 255],
+                'acquisition_date' => ['type' => 'date'],
+                'quantity' => ['type' => 'int', 'min' => 0, 'max' => 2147483647],
+                'unit_of_measure_id' => $optionalIdRule,
+                'unit_cost' => ['type' => 'float', 'min' => 0],
+                'office_id' => $optionalIdRule,
+                'employee_id' => $optionalIdRule,
+                'responsibility_code_id' => $optionalIdRule,
+                'condition_status' => ['type' => 'enum', 'enum' => ['good', 'serviceable', 'repair_needed', 'unserviceable']],
+                'remarks' => ['type' => 'string', 'max' => 65535],
+            ],
+            'bulk_import' => [
+                'bulk_items' => ['type' => 'string', 'max' => 65535, 'required' => true],
+                'bulk_item_type' => ['type' => 'enum', 'enum' => ['semi_expendable', 'equipment']],
+                'bulk_po_number' => ['type' => 'string', 'max' => 100],
+                'bulk_acquisition_date' => ['type' => 'date'],
+                'bulk_account_code_id' => $optionalIdRule,
+                'bulk_classification_id' => $optionalIdRule,
+                'bulk_fund_id' => $optionalIdRule,
+                'bulk_supplier_id' => $optionalIdRule,
+                'bulk_unit_cost' => ['type' => 'float', 'min' => 0],
+                'bulk_office_id' => $optionalIdRule,
+                'bulk_employee_id' => $optionalIdRule,
+                'bulk_responsibility_code_id' => $optionalIdRule,
+                'bulk_condition_status' => ['type' => 'enum', 'enum' => ['good', 'serviceable', 'repair_needed', 'unserviceable']],
+                'bulk_remarks' => ['type' => 'string', 'max' => 65535],
+                'bulk_row_quantity' => $bulkRowText,
+                'bulk_row_unit_text' => $bulkRowText,
+                'bulk_row_item_description' => $bulkRowText,
+                'bulk_row_unit_cost' => $bulkRowText,
+                'bulk_row_total_cost' => $bulkRowText,
+                'bulk_row_serial_no' => $bulkRowText,
+                'bulk_row_classification_id' => ['type' => 'list', 'max_items' => 500, 'items' => $optionalIdRule],
+            ],
+        ], 'action', false, 'single');
         $postAction = trim((string) ($_POST['action'] ?? 'single'));
 
         if ($postAction === 'bulk_import') {
@@ -343,6 +395,10 @@ if ($db) {
                 'remarks' => trim((string) ($_POST['bulk_remarks'] ?? 'Bulk import from beginning balance PAR/ICS.')),
             ];
             $bulkRows = legacy_asset_parse_bulk_rows((string) ($_POST['bulk_items'] ?? ''));
+
+            if (count($bulkRows) > 500) {
+                add_validation_error($errors, 'Bulk import is limited to 500 item rows per submission.');
+            }
 
             if (!csrf_verify()) {
                 add_validation_error($errors, 'Invalid CSRF token.');
@@ -1058,7 +1114,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Property Number</label>
-                            <input type="text" class="form-control" name="property_number" value="<?php echo h($form['property_number']); ?>" readonly>
+                            <input type="text" class="form-control" value="<?php echo h($form['property_number']); ?>" readonly>
                             <div class="form-text">Official number is generated when date and fund are complete. Otherwise a TEMP number is assigned.</div>
                         </div>
                         <div class="col-md-4">

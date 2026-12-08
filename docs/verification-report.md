@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `94ed80c` on `main`; this phase records PAR/ICS Reconciliation request-contract hardening.
+**Application code baseline:** `3c8b162` on `main`; this phase records legacy asset encoding request-contract hardening.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -32,6 +32,7 @@
 | Property Scan | **Strict POST schemas added** | Quick-add location, mobile asset profile update, and inventory-found actions now reject unknown fields and bound location/accountability IDs, allowed condition values, and notes. Quick-update/proof images remain governed by the shared upload validator. Existing Administrator checks and CSRF handling remain. PHP lint and static scanners pass; no asset or inventory status changed. |
 | Asset Profile | **Strict POST schemas added** | Detail edits, legacy accountability clearing/deletion, and photo upload/primary/delete actions now use per-action schemas with table-bounded values and IDs. The read-only acquisition-amount input no longer submits a server-computed field that the handler does not consume. Existing role checks, CSRF, upload validation, COA helper behavior, and audit logging remain unchanged. Lint and static scanners pass; no asset or photo data changed. |
 | PAR/ICS Reconciliation | **Strict POST schemas added** | Reconciliation creation, office/RC/employee quick-add, and row-resolution actions now reject unknown fields and validate action-specific IDs, bounded names/codes/notes, and allowed resolutions. CSV/XLSX and hard-copy evidence uploads remain separately type/size validated. Lint and static scanners pass; no reconciliation or master-data record was created or changed. |
+| Legacy Asset Encoding | **Strict POST schemas added** | Single entry and bulk beginning-balance actions now reject undeclared fields and constrain field types, enums, lengths, and bulk row arrays. Raw item text is capped at 65,535 characters and parsing is capped at 500 item rows. The displayed property number remains server-generated and is no longer submitted. COA/account-group checks and property-number generation are unchanged. PHP lint and static scanners pass; no asset was encoded. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |

@@ -66,6 +66,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/scan.php` | `quick_add_location`, `update_asset_profile` (bounded location/accountability fields), `mark_found` (upload validated separately) |
 | `property/view.php` | `save_asset_details` (bounded asset fields); accountability/photo actions with IDs/caption |
 | `property/par_ics_reconciliation.php` | `create`, three quick-add actions, and `resolve_item` (per-action IDs, bounded fields, resolution enum; uploads validated separately) |
+| `property/encode_legacy_asset.php` | `single` (asset fields except server-generated property number); `bulk_import` (bounded shared fields and capped row arrays; raw item text capped at 65,535 characters and parsed rows capped at 500) |
 
 ## Remaining write routes (not yet enforced)
 
@@ -82,7 +83,6 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `employees` | action, id, assignments, assignment_primary_index, existing_photo_path, is_active, is_driver, is_unit_head, remove_photo, source_employee_id, target_employee_id (+ profile columns) |
 | `issuances` | po_id, items |
 | `maintenance` | action, id, inventory_status_target |
-| `property/encode_legacy_asset` | action, bulk_* fields |
 | `property/inventory_counts` | action, count_date, count_type, description, expected_updated_at, item_id, item_ids, location_id, location_name, notes, office_id, remarks, scan_value, session_id, status |
 | `property/inventory_reconciliation` | action, item_id, resolution_action, resolution_notes, resolution_status, session_id |
 | `property/stock_adjustments` | action, adjustment_date, adjustment_id, cancel_reason, items, remarks, session_id |
