@@ -77,6 +77,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `maintenance/index.php` | `save`, `cancel`, and `complete` (per-action IDs, date, bounded work/remarks, cost, and allowed linked-count status) |
 | `disposals/index.php` | Typed source/return/asset IDs, capped returned-asset list, disposal dates/reason, inspection/appraisal/proceeds/WMR bounds; COA calculations remain centralized |
 | `returns/index.php` | Return creation, cancellation, and Supply Pool disposition actions (typed/capped asset IDs and allowed status values) |
+| `transfers/index.php`, `transfers/view.php` | Direct/bulk/search transfer schemas and Administrator-only batch cancellation; posting/cancellation outcomes and audit writes are checked transactionally |
 
 ## Remaining write routes
 

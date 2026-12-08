@@ -156,6 +156,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') =
                             $stmt->close();
                             throw new RuntimeException('Unable to rollback asset accountability: ' . $err);
                         }
+                        if ($stmt->affected_rows <= 0) {
+                            $stmt->close();
+                            throw new RuntimeException('The source asset accountability was not restored.');
+                        }
                         $stmt->close();
 
                         $stmt = $db->prepare("UPDATE asset_transfers SET status = 'cancelled' WHERE id = ? AND status = 'posted'");
@@ -168,6 +172,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') =
                             $err = $stmt->error;
                             $stmt->close();
                             throw new RuntimeException('Unable to cancel transfer row: ' . $err);
+                        }
+                        if ($stmt->affected_rows !== 1) {
+                            $stmt->close();
+                            throw new RuntimeException('The transfer row was not cancelled.');
                         }
                         $stmt->close();
                     }
@@ -182,9 +190,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') =
                         $stmt->close();
                         throw new RuntimeException('Unable to cancel transfer document: ' . $err);
                     }
+                    if ($stmt->affected_rows !== 1) {
+                        $stmt->close();
+                        throw new RuntimeException('The transfer document was not cancelled.');
+                    }
                     $stmt->close();
 
-                    write_audit_log($db, [
+                    if (!write_audit_log($db, [
                         'action' => 'update',
                         'table_name' => 'transfer_batches',
                         'record_id' => $batchId,
@@ -207,7 +219,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') =
                             'status' => 'cancelled',
                             'cancelled_items' => count($itemRows),
                         ],
-                    ]);
+                    ])) {
+                        throw new RuntimeException('Unable to write the transfer cancellation audit log.');
+                    }
 
                     $db->commit();
                     set_flash('success', 'Transfer document cancelled and previous accountability restored.');

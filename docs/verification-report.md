@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `8373d96` on `main`; this phase records the Returns lifecycle review.
+**Application code baseline:** `b4ae10d` on `main`; this phase records the Transfers lifecycle review.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -43,6 +43,7 @@
 | Maintenance | **Cancellation result/audit made atomic** | Completion already transacts maintenance and linked inventory status changes. Cancellation previously logged success even when its conditional update affected no row, and wrote the audit separately. It now requires one affected row and commits the cancellation with its audit log, otherwise rolls back and reports failure. Lint and static scans pass; no maintenance record was changed. |
 | Disposals | **Transaction outcomes now checked** | Existing input schemas, COA helper-based carrying/gain-loss calculations, official-receipt/proceeds validation, and transaction boundaries were reviewed. Disposal insert, source-asset state update, and audit-log write must now each succeed before commit; failures trigger rollback. No COA formulas or thresholds changed. Lint and static scans pass; no disposal was posted. |
 | Returns | **Posting/cancellation audit outcomes checked** | Return posting now requires each return insert, accountability transition, and audit record to succeed before transaction commit. Cancellation checks source-asset restoration, receiving-unit state, batch update, and audit writes; Supply Pool availability/disposition actions also fail transactionally if their audit write fails. Schemas and accounting rules are unchanged. Lint/static scans pass; no return or accountability record changed. |
+| Transfers | **Posting/cancellation outcomes checked** | Direct, bulk, and search actions already share the same checked transfer helper and transaction boundaries. Transfer inserts now require generated IDs, accountability updates must affect the source row, and audit logging must succeed. Batch cancellation likewise verifies each restored asset, cancelled transfer row/document, and audit write before commit. Lint/static scans pass; no transfer or accountability record changed. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
