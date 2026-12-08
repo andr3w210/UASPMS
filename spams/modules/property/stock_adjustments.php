@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'session_id' => $adjustmentIdRule,
             'adjustment_date' => ['type' => 'date', 'required' => true],
             'remarks' => ['type' => 'string', 'max' => 4000],
-            'items' => ['type' => 'list', 'items' => ['type' => 'bool'], 'max_items' => 500],
+            'items' => ['type' => 'list', 'items' => ['type' => 'enum', 'enum' => ['1']], 'max_items' => 500],
         ],
         'approve_adjustment' => ['adjustment_id' => $adjustmentIdRule],
         'cancel_adjustment' => [
@@ -49,6 +49,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $adjustmentDate = trim((string) ($_POST['adjustment_date'] ?? date('Y-m-d')));
         $remarks = trim((string) ($_POST['remarks'] ?? ''));
         $selectedItems = $_POST['items'] ?? [];
+
+        foreach (array_keys(is_array($selectedItems) ? $selectedItems : []) as $selectedItemId) {
+            if (filter_var((string) $selectedItemId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]) === false) {
+                $errors[] = 'Invalid discrepancy selection.';
+                break;
+            }
+        }
 
         if ($sessionId <= 0) {
             $errors[] = 'Select a supply count session first.';
