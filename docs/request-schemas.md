@@ -75,6 +75,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `receivings/correct_receiving.php` | `zero_line` (receiving and line IDs) |
 | `issuances/index.php` | Header fields and up to 500 typed stock issue rows; stock lot IDs are resolved against server-loaded available stock before posting |
 | `maintenance/index.php` | `save`, `cancel`, and `complete` (per-action IDs, date, bounded work/remarks, cost, and allowed linked-count status) |
+| `disposals/index.php` | Typed source/return/asset IDs, capped returned-asset list, disposal dates/reason, inspection/appraisal/proceeds/WMR bounds; COA calculations remain centralized |
 
 ## Remaining write routes
 

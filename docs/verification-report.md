@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `7b07bb0` on `main`; this phase records the Maintenance lifecycle review.
+**Application code baseline:** `170e96c` on `main`; this phase records the Disposals transaction review.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -41,6 +41,7 @@
 | Receiving | **Main save contract hardened** | Cancellation and zero-line correction already used strict schemas, but the main receiving save only checked CSRF. It now validates header fields, confirmation flags, up to 500 typed PO lines and nested brand/model/serial detail rows, and positive numeric line keys. The read-only generated RIS number no longer submits. Existing role/CSRF checks and transaction/posting logic are unchanged. Syntax/security scans pass; no receipt was posted or corrected. |
 | Issuances | **Existing strict schema and posting flow reviewed** | Header and stock issue fields have strict typed validation; server resolves submitted stock-lot keys against the currently available supply set, then checks quantities against on-hand. Posting updates stock, writes movement rows, and audit data in one transaction; role and CSRF checks are present. PHP lint and static scans pass; no issuance or stock balance changed. |
 | Maintenance | **Cancellation result/audit made atomic** | Completion already transacts maintenance and linked inventory status changes. Cancellation previously logged success even when its conditional update affected no row, and wrote the audit separately. It now requires one affected row and commits the cancellation with its audit log, otherwise rolls back and reports failure. Lint and static scans pass; no maintenance record was changed. |
+| Disposals | **Transaction outcomes now checked** | Existing input schemas, COA helper-based carrying/gain-loss calculations, official-receipt/proceeds validation, and transaction boundaries were reviewed. Disposal insert, source-asset state update, and audit-log write must now each succeed before commit; failures trigger rollback. No COA formulas or thresholds changed. Lint and static scans pass; no disposal was posted. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
