@@ -98,7 +98,7 @@ if (!$db) {
 
         $disposalsJoin = $disposalsHasDetailLink
             ? "
-            LEFT JOIN disposals dp ON dp.distribution_item_detail_id = did.id
+            LEFT JOIN disposals dp ON dp.distribution_item_detail_id = did.id AND dp.status = 'posted'
             LEFT JOIN offices dof ON dof.id = d.office_id
             LEFT JOIN employees de ON de.id = d.employee_id
             "
