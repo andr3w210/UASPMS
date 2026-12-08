@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `6305aad` on `main`; this phase records Stock Adjustments request validation.
+**Application code baseline:** `a85eeb8` on `main`; this phase records the Supply Counts request-contract review.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -36,6 +36,7 @@
 | Inventory Counts | **Existing strict POST schemas verified** | Static review confirmed separate AJAX contracts for scan/undo and action-specific schemas for location quick-add, session create/close/delete, status updates, bulk mark-found, and regular scan. Bulk selection is capped at 500 IDs; AJAX scan timestamp and scan token fields are bounded. CSRF checks and role gate remain. PHP lint and both security scanners pass; no count session or item was changed. |
 | Count Reconciliation | **Existing strict POST schemas verified** | Static review confirmed action-specific schemas for legacy accountability unassignment and reconciliation resolution, including bounded notes and allowed status/action values. Role gate, CSRF, transaction handling, and audit logging remain in place. PHP lint and both security scanners pass; no discrepancy or accountability record was changed. |
 | Stock Adjustments | **Checkbox selection contract hardened** | Existing schemas allowed false-like checkbox values even though the handler selected discrepancy IDs solely from array keys. Checkbox values now must be `1`, and every keyed ID must be a positive integer before use. Approval remains Administrator-only and cancellation requires a reason. Lint and both static security scanners pass; no stock quantity or adjustment was changed. |
+| Supply Counts | **Existing strict POST schemas verified** | Static review confirmed typed action-specific schemas for session creation, counted quantity/remarks updates, scan input/increment, and session closure. Existing role checks and CSRF handling remain. PHP lint and both security scanners pass; no count session, scan, or stock quantity was changed. |
 | Reports index | **Rendered; navigation inventory confirmed** | The index exposes 17 report destinations across accountability, stock, semi-expendable, and equipment groups. At 360px–desktop, no page-level overflow was found. No report was exported or printed in this pass; individual report calculations/templates still require the previously noted COA and Accounting review. |
 | PO OCR | **Gemini removal not done** | The current endpoint still sends images to Google Gemini and requires `GEMINI_API_KEY`. Tesseract 5.4.0 was installed and smoke-tested on this local PC, but is not integrated into SPAMS; installation on the work PC/server is not verified. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |

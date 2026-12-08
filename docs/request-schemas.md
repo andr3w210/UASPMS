@@ -70,6 +70,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/inventory_counts.php` | AJAX `scan_asset`/`undo_scan_asset`; regular `quick_add_location`, `create_session`, `update_item_status`, `bulk_mark_found`, `scan_asset`, `close_session`, and `delete_session` actions |
 | `property/inventory_reconciliation.php` | `mark_for_reconciliation` and `resolve_item` (per-action item/session IDs, status/action enums, bounded notes) |
 | `property/stock_adjustments.php` | `post_adjustment` (session/date/remarks and up to 500 selected item IDs, each checkbox value must be `1`); `approve_adjustment` (ID); `cancel_adjustment` (ID and required reason) |
+| `property/supply_counts.php` | `create_session`, `update_item`, `scan_item`, and `close_session` (typed IDs, quantities, scan fields, dates, and bounded notes) |
 
 ## Remaining write routes (not yet enforced)
 
@@ -86,7 +87,6 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `employees` | action, id, assignments, assignment_primary_index, existing_photo_path, is_active, is_driver, is_unit_head, remove_photo, source_employee_id, target_employee_id (+ profile columns) |
 | `issuances` | po_id, items |
 | `maintenance` | action, id, inventory_status_target |
-| `property/supply_counts` | action, count_date, count_type, counted_quantity, item_id, notes, remarks, scan_increment, scan_value, session_id |
 | `purchase_orders/create`, `edit`, `index`, `extensions` | action, items (rows), is_partial_entry, cancel_id, cancel_reason, header fields |
 | `purchase_orders/catalog_quick_add`, `classification_quick_add`, `po_masterdata_quickadd`, `demand_letter` | quick-add fields, action, sent_date |
 | `receivings/index` | action, purchase_order_id, receiving_id, items, cancel_reason, confirm_physical_receipt(+_checked) |
