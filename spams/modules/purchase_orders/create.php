@@ -834,7 +834,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                                         <div class="mb-3">
                                             <label class="form-label ua-style-font-size-11px-e48b058">Account Code <span class="text-danger">*</span></label>
-                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorAccountCode" name="_editor_account_code"></select>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorAccountCode"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorAccountCodeText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-1" id="editorAccountCodeAddBtn">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary ua-style-font-size-11px-e48b058" id="openAccountCodeQuickAdd">Add Account Code</button>
@@ -843,7 +843,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                                         <div class="mb-3">
                                             <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-muted ua-style-font-size-10px-0c8a27e">(optional)</span></label>
-                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification" name="_editor_classification"></select>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorClassificationText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-2">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="openClassificationQuickAdd">Add Classification</button>

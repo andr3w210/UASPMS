@@ -87,7 +87,7 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `employees` | action, id, assignments, assignment_primary_index, existing_photo_path, is_active, is_driver, is_unit_head, remove_photo, source_employee_id, target_employee_id (+ profile columns) |
 | `issuances` | po_id, items |
 | `maintenance` | action, id, inventory_status_target |
-| `purchase_orders/create`, `edit`, `index`, `extensions` | action, items (rows), is_partial_entry, cancel_id, cancel_reason, header fields |
+| `purchase_orders/create`, `edit`, `index`, `extensions` | Strict schemas cover PO header/line rows, cancellation, extensions, and the supported save actions. Item-editor-only account/classification selectors are not submitted; line values travel in the bounded `items` rows. |
 | `purchase_orders/catalog_quick_add`, `classification_quick_add`, `po_masterdata_quickadd`, `demand_letter` | quick-add fields, action, sent_date |
 | `receivings/index` | action, purchase_order_id, receiving_id, items, cancel_reason, confirm_physical_receipt(+_checked) |
 | `receivings/correct_receiving` | action, receiving_id, receiving_item_id |
