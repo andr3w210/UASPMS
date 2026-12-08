@@ -4,7 +4,7 @@
 
 ## Current continuation audit — 2026-12-08
 
-**Application code baseline:** `cd25e21` on `main`; this phase records the PO OCR provider migration and subsequent report review.
+**Application code baseline:** `84a2069` on `main`; this phase records the PO OCR provider migration and subsequent report review.
 
 | Area | Current result | Remaining verification |
 |---|---|---|
@@ -48,6 +48,7 @@
 | PO OCR | **Gemini removed; local Tesseract integrated** | The authenticated scan proxy now invokes Tesseract locally, returns heuristic header/line-item extraction plus the raw OCR text for review, and no longer sends PO images to an external AI provider or requires an API key. Tesseract 5.4.0 is installed on this home PC; the work-PC/server installation and a work-PC PO scan remain pending. Extracted values still require human review before saving. |
 | IIRUP disposal carrying amount | **Code inconsistency corrected; DB verification pending** | The summary had recalculated depreciation through the report cutoff even though rows represent already-posted disposals, which could understate carrying value after disposal. It now calculates accumulated depreciation through the disposal date and uses the recorded carrying amount at disposal; legacy rows without that stored value fall back to the shared depreciation helper. No COA formula, threshold, or database data changed. |
 | COA helper consistency | **Static review pass; Accounting verification pending** | The project-wide search found depreciation/useful-life calculations routed through the shared helpers and threshold consumers reading active property thresholds; no duplicate report depreciation formula or hardcoded classification threshold was found in the searched PHP application. This does not validate COA policy, impairment treatment, or stored operational values. |
+| RPCPPE item tracking | **Code transaction/error handling hardened; DB verification pending** | Draft batch item status and its linked legacy/system asset tracking now update atomically. Prepare/execute failures or a missing linked asset roll back instead of displaying success; no-op updates are verified to distinguish unchanged values from stale/nonexistent rows. No batch data was changed; runtime tracking and finalization behavior still need disposable-DB verification. |
 | COA/report decisions | **Pending human/Accounting review** | RPCI/SLC grouping and costing policy, approved report templates/layouts, disposal proceeds/gain-loss presentation, and impairment treatment still need confirmation. |
 | Deployment and UI/accessibility | **Partially verified** | Dashboard, PO create, Receiving, Distribution, Issuances, Transfers, Returns, Maintenance, Disposals, Inventory Count, Supply Count, Count Reconciliation, Asset Registry/detail, Classifications, Account Codes, the master-data suite, Users/account settings, and Reports index were rendered at phone/tablet/desktop or mobile widths as recorded above; no page-level horizontal overflow was found in those views. Other modules, keyboard/focus behavior, contrast, and work-server deployment/HTTPS remain unchecked. |
 
