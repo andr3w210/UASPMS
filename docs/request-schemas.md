@@ -68,6 +68,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `property/par_ics_reconciliation.php` | `create`, three quick-add actions, and `resolve_item` (per-action IDs, bounded fields, resolution enum; uploads validated separately) |
 | `property/encode_legacy_asset.php` | `single` (asset fields except server-generated property number); `bulk_import` (bounded shared fields and capped row arrays; raw item text capped at 65,535 characters and parsed rows capped at 500) |
 | `property/inventory_counts.php` | AJAX `scan_asset`/`undo_scan_asset`; regular `quick_add_location`, `create_session`, `update_item_status`, `bulk_mark_found`, `scan_asset`, `close_session`, and `delete_session` actions |
+| `property/inventory_reconciliation.php` | `mark_for_reconciliation` and `resolve_item` (per-action item/session IDs, status/action enums, bounded notes) |
 
 ## Remaining write routes (not yet enforced)
 
@@ -84,7 +85,6 @@ checks and per-route validation. This inventory is not a strict schema and does 
 | `employees` | action, id, assignments, assignment_primary_index, existing_photo_path, is_active, is_driver, is_unit_head, remove_photo, source_employee_id, target_employee_id (+ profile columns) |
 | `issuances` | po_id, items |
 | `maintenance` | action, id, inventory_status_target |
-| `property/inventory_reconciliation` | action, item_id, resolution_action, resolution_notes, resolution_status, session_id |
 | `property/stock_adjustments` | action, adjustment_date, adjustment_id, cancel_reason, items, remarks, session_id |
 | `property/supply_counts` | action, count_date, count_type, counted_quantity, item_id, notes, remarks, scan_increment, scan_value, session_id |
 | `purchase_orders/create`, `edit`, `index`, `extensions` | action, items (rows), is_partial_entry, cancel_id, cancel_reason, header fields |
