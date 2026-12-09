@@ -72,6 +72,23 @@ $tests = [
             throw new RuntimeException('Useful-life resolution order changed.');
         }
     },
+    'other structures default stays within current COA useful-life range' => static function (): void {
+        if (account_code_default_useful_life_years('1.06.04.990.00', 'fixed_asset') !== 30) {
+            throw new RuntimeException('Other Structures must default to 30 years, the lower bound of the current 30–50 year range.');
+        }
+    },
+    'other transportation default fits every current COA transport subtype range' => static function (): void {
+        if (account_code_default_useful_life_years('1.06.06.990.00', 'asset') !== 10) {
+            throw new RuntimeException('Other Transportation Equipment must default to 10 years, a value within each current COA transport subtype range.');
+        }
+    },
+    'land improvement life is left asset-specific under current COA guidance' => static function (): void {
+        foreach (['1.06.02.010.00', '1.06.02.020.00', '1.06.02.990.00'] as $accountCode) {
+            if (account_code_default_useful_life_years($accountCode, 'fixed_asset') !== null) {
+                throw new RuntimeException('Land improvement accounts must not invent a fixed useful-life fallback.');
+            }
+        }
+    },
     'unit cost classification respects threshold boundaries' => static function (): void {
         $cases = [
             [4999.99, 'semi_low_value'],
