@@ -9,6 +9,7 @@ $db = db();
 $detailId = (int) ($_GET['detail_id'] ?? 0);
 $distributionId = (int) ($_GET['distribution_id'] ?? 0);
 $legacyAssetId = (int) ($_GET['legacy_asset_id'] ?? 0);
+$missingMode = !empty($_GET['missing']);
 $bulkMode = !empty($_GET['bulk']);
 $assetItems = [];
 if ($bulkMode) {
@@ -38,7 +39,7 @@ if ($bulkMode) {
     $assetItems = array_values(array_unique($assetItems, SORT_REGULAR));
 }
 
-if ($detailId <= 0 && $distributionId <= 0 && $legacyAssetId <= 0 && !$bulkMode) {
+if ($detailId <= 0 && $distributionId <= 0 && $legacyAssetId <= 0 && !$bulkMode && !$missingMode) {
     http_response_code(404);
     echo 'Distribution ID, detail ID, or legacy asset ID is required.';
     exit;
@@ -212,7 +213,37 @@ if ($db) {
          LEFT JOIN offices curr_o ON curr_o.id = did.current_office_id
          LEFT JOIN employees curr_e ON curr_e.id = did.current_employee_id";
 
-        if ($detailId > 0) {
+        if ($missingMode) {
+            $stmt = $db->prepare($sql . "
+                WHERE COALESCE(did.is_distributed, 0) = 1
+                  AND COALESCE(did.is_disposed, 0) = 0
+                  AND (did.qr_tag_code IS NULL OR TRIM(did.qr_tag_code) = '')
+                  AND d.status != 'cancelled'
+                ORDER BY d.distribution_date ASC, did.id ASC");
+            if ($stmt) {
+                $stmt->execute();
+                $res = $stmt->get_result();
+                while ($row = $res->fetch_assoc()) {
+                    $rows[] = $row;
+                }
+                $stmt->close();
+            }
+            if (!$rows) {
+                $stmt = $db->prepare($sql . "
+                    WHERE COALESCE(did.is_distributed, 0) = 1
+                      AND COALESCE(did.is_disposed, 0) = 0
+                      AND d.status != 'cancelled'
+                    ORDER BY d.distribution_date ASC, did.id ASC");
+                if ($stmt) {
+                    $stmt->execute();
+                    $res = $stmt->get_result();
+                    while ($row = $res->fetch_assoc()) {
+                        $rows[] = $row;
+                    }
+                    $stmt->close();
+                }
+            }
+        } elseif ($detailId > 0) {
             $stmt = $db->prepare($sql . " WHERE did.id = ?");
             if ($stmt) {
                 $stmt->bind_param('i', $detailId);

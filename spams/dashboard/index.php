@@ -420,13 +420,24 @@ if ($db && !$isRequestingOfficer) {
         }
     }
 
-    if ($tableExists($db, 'distribution_item_details') && $columnExists($db, 'distribution_item_details', 'qr_tag_code')) {
+    $qrCountTables = ['distribution_item_details', 'distribution_items', 'distributions', 'receiving_items', 'receivings', 'purchase_order_items'];
+    $qrCountSchemaReady = $columnExists($db, 'distribution_item_details', 'qr_tag_code');
+    foreach ($qrCountTables as $qrCountTable) {
+        $qrCountSchemaReady = $qrCountSchemaReady && $tableExists($db, $qrCountTable);
+    }
+    if ($qrCountSchemaReady) {
         $missingQrRows = $fetchRows($db, "
-            SELECT COUNT(*) AS total
-            FROM distribution_item_details
-            WHERE COALESCE(is_distributed, 0) = 1
-              AND COALESCE(is_disposed, 0) = 0
-              AND (qr_tag_code IS NULL OR TRIM(qr_tag_code) = '')
+            SELECT COUNT(DISTINCT did.id) AS total
+            FROM distribution_item_details did
+            INNER JOIN distribution_items di ON di.id = did.distribution_item_id
+            INNER JOIN distributions d ON d.id = di.distribution_id
+            INNER JOIN receiving_items ri ON ri.id = di.receiving_item_id
+            INNER JOIN receivings r ON r.id = ri.receiving_id
+            INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
+            WHERE COALESCE(did.is_distributed, 0) = 1
+              AND COALESCE(did.is_disposed, 0) = 0
+              AND (did.qr_tag_code IS NULL OR TRIM(did.qr_tag_code) = '')
+              AND d.status != 'cancelled'
         ");
         if ($missingQrRows) {
             $summary['missing_qr_tags'] = (int) ($missingQrRows[0]['total'] ?? 0);
@@ -534,6 +545,7 @@ if ($db && !$isRequestingOfficer) {
             'sql' => "
                 SELECT LEFT(COALESCE(NULLIF(TRIM(poi.item_description), ''), 'Accountable asset'), 72) AS item_name,
                        CONCAT(COALESCE(o.office_name, 'Unassigned office'), ' · ', COALESCE(did.property_number, 'No property number')) AS context_name,
+                       did.id AS qr_detail_id,
                        GREATEST(DATEDIFF(CURDATE(), d.distribution_date), 0) AS age_days,
                        'QR Tags Needed' AS queue_label,
                        'info' AS tone,
@@ -551,7 +563,7 @@ if ($db && !$isRequestingOfficer) {
                 ORDER BY d.distribution_date ASC, did.id ASC
                 LIMIT 3
             ",
-            'url' => 'modules/reports/qr_printing.php',
+            'url' => 'modules/property/tags.php',
         ];
     }
     if ($roleName === 'Administrator') {
@@ -585,7 +597,7 @@ if ($db && !$isRequestingOfficer) {
                 continue 2;
             }
         }
-        if ($definition['url'] === 'modules/reports/qr_printing.php'
+        if ($definition['url'] === 'modules/property/tags.php'
             && !$columnExists($db, 'distribution_item_details', 'qr_tag_code')) {
             continue;
         }
@@ -597,6 +609,15 @@ if ($db && !$isRequestingOfficer) {
         );
         foreach ($rows as $row) {
             $row['age_days'] = (int) ($row['age_days'] ?? 0);
+            if ($definition['url'] === 'modules/property/tags.php') {
+                $row['action_url'] = base_url('modules/property/tags.php') . '?' . http_build_query([
+                    'detail_id' => (int) ($row['qr_detail_id'] ?? 0),
+                ]);
+                $row['action_label'] = 'View QR';
+                unset($row['qr_detail_id']);
+            } else {
+                $row['action_label'] = 'Open';
+            }
             $actionableQueueItems[] = $row;
         }
     }
@@ -670,11 +691,13 @@ $workQueueCards = [
     [
         'label' => 'QR Tags Needed',
         'value' => $summary['missing_qr_tags'],
-        'note' => 'Active accountable assets without generated QR tag codes',
+        'note' => $summary['missing_qr_tags'] > 0
+            ? 'Generate printable QR tags for all active assets missing a tag code'
+            : 'All active assets have QR codes; open the full printable tag sheet',
         'icon' => 'bi-qr-code',
         'tone' => 'info',
-        'href' => base_url('modules/reports/qr_printing.php'),
-        'cta' => 'Print Tags',
+        'href' => base_url('modules/property/tags.php?missing=1'),
+        'cta' => $summary['missing_qr_tags'] > 0 ? 'Create Missing QR Tags' : 'Print QR Tags',
     ],
     [
         'label' => 'Inventory Discrepancies',
@@ -1018,7 +1041,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                                         <tbody>
                                             <?php foreach ($actionableQueueItems as $queueItem): ?>
                                                 <tr>
-                                                    <td><a class="btn btn-sm btn-outline-primary" href="<?php echo h((string) $queueItem['action_url']); ?>">Open</a></td>
+                                                    <td><a class="btn btn-sm btn-outline-primary" href="<?php echo h((string) $queueItem['action_url']); ?>"><?php echo h((string) ($queueItem['action_label'] ?? 'Open')); ?></a></td>
                                                     <td><span class="badge text-bg-<?php echo h((string) $queueItem['tone']); ?>"><?php echo h((string) $queueItem['queue_label']); ?></span></td>
                                                     <td class="fw-semibold"><?php echo h((string) $queueItem['item_name']); ?></td>
                                                     <td class="text-secondary"><?php echo h((string) $queueItem['context_name']); ?></td>
