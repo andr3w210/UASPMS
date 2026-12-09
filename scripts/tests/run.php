@@ -257,6 +257,20 @@ $tests = [
             throw new RuntimeException('RPCI cutoff did not change with the selected session.');
         }
     },
+    'RPCI accountability details are preserved per count session' => static function (): void {
+        $details = inventory_report_accountability_details([
+            'accountable_officer_name' => '  Juan Dela Cruz  ',
+            'accountable_officer_designation' => '  Supply Officer  ',
+            'accountability_assumed_date' => '2026-02-03',
+        ]);
+        if ($details !== [
+            'name' => 'Juan Dela Cruz',
+            'designation' => 'Supply Officer',
+            'assumed_date' => '2026-02-03',
+        ]) {
+            throw new RuntimeException('RPCI accountability details were not normalized from the selected session.');
+        }
+    },
     'RPCI and IIRUP signatory settings include all required print roles' => static function (): void {
         $keys = array_keys(inventory_report_signatory_settings());
         sort($keys);

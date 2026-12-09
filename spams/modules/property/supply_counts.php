@@ -86,6 +86,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'create_session' => [
             'count_type' => ['type' => 'enum', 'enum' => array_keys($countTypes), 'required' => true],
             'count_date' => ['type' => 'date', 'required' => true],
+            'accountable_officer_name' => ['type' => 'string', 'max' => 180, 'required' => true],
+            'accountable_officer_designation' => ['type' => 'string', 'max' => 180, 'required' => true],
+            'accountability_assumed_date' => ['type' => 'date', 'required' => true],
             'notes' => ['type' => 'string', 'max' => 4000],
         ],
         'update_item' => [
@@ -109,6 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($errors) && $action === 'create_session') {
         $countType = trim((string) ($_POST['count_type'] ?? 'annual'));
         $countDate = trim((string) ($_POST['count_date'] ?? date('Y-m-d')));
+        $accountableOfficerName = trim((string) ($_POST['accountable_officer_name'] ?? ''));
+        $accountableOfficerDesignation = trim((string) ($_POST['accountable_officer_designation'] ?? ''));
+        $accountabilityAssumedDate = trim((string) ($_POST['accountability_assumed_date'] ?? ''));
         $notes = trim((string) ($_POST['notes'] ?? ''));
 
         if (!isset($countTypes[$countType])) {
@@ -127,14 +133,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $sessionStmt = $db->prepare("
                     INSERT INTO supply_count_sessions
-                        (system_reference, count_type, count_date, notes, created_by)
-                    VALUES (?, ?, ?, ?, ?)
+                        (system_reference, count_type, count_date, accountable_officer_name, accountable_officer_designation, accountability_assumed_date, notes, created_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 ");
                 if (!$sessionStmt) {
                     throw new RuntimeException('Unable to create supply count session.');
                 }
 
-                $sessionStmt->bind_param('ssssi', $reference, $countType, $countDate, $notes, $userId);
+                $sessionStmt->bind_param('sssssssi', $reference, $countType, $countDate, $accountableOfficerName, $accountableOfficerDesignation, $accountabilityAssumedDate, $notes, $userId);
                 if (!$sessionStmt->execute()) {
                     $sessionStmt->close();
                     throw new RuntimeException('Unable to save supply count session.');
@@ -517,6 +523,18 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <div class="col-12">
                             <label class="form-label" for="count_date">Count Date</label>
                             <input type="date" class="form-control" id="count_date" name="count_date" value="<?php echo h(date('Y-m-d')); ?>">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="accountable_officer_name">Accountable Officer</label>
+                            <input type="text" class="form-control" id="accountable_officer_name" name="accountable_officer_name" maxlength="180" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="accountable_officer_designation">Official Designation</label>
+                            <input type="text" class="form-control" id="accountable_officer_designation" name="accountable_officer_designation" maxlength="180" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="accountability_assumed_date">Date Accountability Assumed</label>
+                            <input type="date" class="form-control" id="accountability_assumed_date" name="accountability_assumed_date" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="notes">Notes</label>

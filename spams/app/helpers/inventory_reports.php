@@ -96,12 +96,22 @@ function supply_count_type_labels(): array
 function inventory_report_signatory_settings(): array
 {
     return [
-        'inventory_accountable_officer_name' => 'Name of Accountable Officer',
+        'inventory_accountable_officer_name' => 'Name of Accountable Officer (IIRUP)',
         'inventory_committee_name' => 'Inventory Committee Chair and Members',
         'coa_representative_name' => 'COA Representative',
         'inventory_report_approver_name' => 'Head of Agency/Entity or Authorized Representative',
         'iirup_inspection_officer_name' => 'IIRUP Inspection Officer',
         'iirup_disposal_witness_name' => 'IIRUP Disposal Witness',
+    ];
+}
+
+/** Read accountable-officer details from the selected count session for its RPCI. */
+function inventory_report_accountability_details(array $session): array
+{
+    return [
+        'name' => trim((string) ($session['accountable_officer_name'] ?? '')),
+        'designation' => trim((string) ($session['accountable_officer_designation'] ?? '')),
+        'assumed_date' => trim((string) ($session['accountability_assumed_date'] ?? '')),
     ];
 }
 
