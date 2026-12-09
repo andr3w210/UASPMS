@@ -337,6 +337,15 @@ if (!$db) {
     $errors[] = 'Unable to connect to the database.';
 } else {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'delete' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+            'reactivate' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+            'merge' => [
+                'id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'target_office_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            ],
+            'hard_delete' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+        ], 'action');
         $action = $_POST['action'] ?? '';
 
         if (!csrf_verify()) {

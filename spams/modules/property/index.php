@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/config/init.php';
 require_login();
+$page_title = 'Asset Registry';
 
 $db = db();
 $officeId = isset($_GET['office_id']) ? (int) $_GET['office_id'] : 0;

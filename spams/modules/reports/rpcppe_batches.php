@@ -2390,79 +2390,136 @@ if (!$db) {
                 $errors[] = 'Only draft batch items can be changed.';
             } else {
                 $normalizedStatus = rpcppe_normalize_status($requestedStatus, $includeValue === 1);
-                $syncStmt = $db->prepare("UPDATE rpcppe_batch_items
-                    SET is_included = ?,
-                        reconciliation_status = ?,
-                        submitted_to_accounting_at = CASE
-                            WHEN ? IN ('submitted_to_accounting', 'reconciled') THEN COALESCE(submitted_to_accounting_at, NOW())
-                            ELSE NULL
-                        END,
-                        reconciled_at = CASE
-                            WHEN ? = 'reconciled' THEN COALESCE(reconciled_at, NOW())
-                            ELSE NULL
-                        END
-                    WHERE id = ? AND batch_id = ?");
-                if ($syncStmt) {
-                    $syncStmt->bind_param('isssii', $includeValue, $normalizedStatus, $normalizedStatus, $normalizedStatus, $itemId, $batchId);
-                    $syncStmt->execute();
-                    $syncStmt->close();
-                }
+                $sourceType = (string) ($itemRow['source_type'] ?? '');
+                $legacyAssetId = (int) ($itemRow['legacy_asset_id'] ?? 0);
+                $detailId = (int) ($itemRow['distribution_item_detail_id'] ?? 0);
 
-                if (($itemRow['source_type'] ?? '') === 'legacy' && (int) ($itemRow['legacy_asset_id'] ?? 0) > 0) {
-                    $legacyAssetId = (int) $itemRow['legacy_asset_id'];
-                    $legacyCandidate = $normalizedStatus === 'excluded' ? 0 : 1;
-                    $legacyStmt = $db->prepare("UPDATE legacy_assets
-                        SET is_rpcppe_candidate = ?,
-                            rpcppe_status = ?,
-                            rpcppe_batch_id = ?,
-                            rpcppe_submitted_at = CASE
-                                WHEN ? IN ('submitted_to_accounting', 'reconciled') THEN COALESCE(rpcppe_submitted_at, NOW())
-                                ELSE NULL
-                            END,
-                            rpcppe_reconciled_at = CASE
-                                WHEN ? = 'reconciled' THEN COALESCE(rpcppe_reconciled_at, NOW())
-                                ELSE NULL
-                            END
-                        WHERE id = ?");
-                    if ($legacyStmt) {
-                        $legacyStmt->bind_param('isissi', $legacyCandidate, $normalizedStatus, $batchId, $normalizedStatus, $normalizedStatus, $legacyAssetId);
-                        $legacyStmt->execute();
-                        $legacyStmt->close();
+                if (!in_array($sourceType, ['legacy', 'system'], true)
+                    || ($sourceType === 'legacy' && $legacyAssetId <= 0)
+                    || ($sourceType === 'system' && $detailId <= 0)) {
+                    $errors[] = 'Batch item is missing its linked asset record.';
+                } else {
+                    $db->begin_transaction();
+                    try {
+                        $syncStmt = $db->prepare("UPDATE rpcppe_batch_items
+                            SET is_included = ?,
+                                reconciliation_status = ?,
+                                submitted_to_accounting_at = CASE
+                                    WHEN ? IN ('submitted_to_accounting', 'reconciled') THEN COALESCE(submitted_to_accounting_at, NOW())
+                                    ELSE NULL
+                                END,
+                                reconciled_at = CASE
+                                    WHEN ? = 'reconciled' THEN COALESCE(reconciled_at, NOW())
+                                    ELSE NULL
+                                END
+                            WHERE id = ? AND batch_id = ? AND EXISTS (
+                                SELECT 1 FROM rpcppe_batches WHERE id = ? AND status = 'draft'
+                            )");
+                        if (!$syncStmt) {
+                            throw new RuntimeException('Unable to prepare RPCPPE batch-item update.');
+                        }
+                        $syncStmt->bind_param('isssiii', $includeValue, $normalizedStatus, $normalizedStatus, $normalizedStatus, $itemId, $batchId, $batchId);
+                        if (!$syncStmt->execute()) {
+                            $syncStmt->close();
+                            throw new RuntimeException('Unable to save RPCPPE batch-item tracking.');
+                        }
+                        $itemChanged = $syncStmt->affected_rows === 1;
+                        $syncStmt->close();
+                        if (!$itemChanged) {
+                            $verifyItemStmt = $db->prepare("SELECT i.id FROM rpcppe_batch_items i
+                                INNER JOIN rpcppe_batches b ON b.id = i.batch_id
+                                WHERE i.id = ? AND i.batch_id = ? AND b.status = 'draft' LIMIT 1");
+                            if (!$verifyItemStmt) {
+                                throw new RuntimeException('Unable to verify RPCPPE batch-item tracking.');
+                            }
+                            $verifyItemStmt->bind_param('ii', $itemId, $batchId);
+                            if (!$verifyItemStmt->execute()) {
+                                $verifyItemStmt->close();
+                                throw new RuntimeException('Unable to verify RPCPPE batch-item tracking.');
+                            }
+                            $itemStillDraft = (bool) $verifyItemStmt->get_result()->fetch_assoc();
+                            $verifyItemStmt->close();
+                            if (!$itemStillDraft) {
+                                throw new RuntimeException('RPCPPE batch is no longer editable.');
+                            }
+                        }
+
+                        $sourceId = $sourceType === 'legacy' ? $legacyAssetId : $detailId;
+                        if (in_array($sourceType, ['legacy', 'system'], true)) {
+                            $sourceStmt = $sourceType === 'legacy'
+                                ? $db->prepare("UPDATE legacy_assets
+                                    SET is_rpcppe_candidate = ?,
+                                        rpcppe_status = ?,
+                                        rpcppe_batch_id = ?,
+                                        rpcppe_submitted_at = CASE
+                                            WHEN ? IN ('submitted_to_accounting', 'reconciled') THEN COALESCE(rpcppe_submitted_at, NOW())
+                                            ELSE NULL
+                                        END,
+                                        rpcppe_reconciled_at = CASE
+                                            WHEN ? = 'reconciled' THEN COALESCE(rpcppe_reconciled_at, NOW())
+                                            ELSE NULL
+                                        END
+                                    WHERE id = ?")
+                                : $db->prepare("UPDATE distribution_item_details
+                                SET is_rpcppe_candidate = ?,
+                                    rpcppe_status = ?,
+                                    rpcppe_batch_id = ?,
+                                    rpcppe_submitted_at = CASE
+                                        WHEN ? IN ('submitted_to_accounting', 'reconciled') THEN COALESCE(rpcppe_submitted_at, NOW())
+                                        ELSE NULL
+                                    END,
+                                    rpcppe_reconciled_at = CASE
+                                        WHEN ? = 'reconciled' THEN COALESCE(rpcppe_reconciled_at, NOW())
+                                        ELSE NULL
+                                    END
+                                WHERE id = ?");
+                            if (!$sourceStmt) {
+                                throw new RuntimeException('Unable to prepare linked asset tracking update.');
+                            }
+                            $candidate = $normalizedStatus === 'excluded' ? 0 : 1;
+                            $sourceStmt->bind_param('isissi', $candidate, $normalizedStatus, $batchId, $normalizedStatus, $normalizedStatus, $sourceId);
+                            if (!$sourceStmt->execute()) {
+                                $sourceStmt->close();
+                                throw new RuntimeException('Unable to save linked asset tracking.');
+                            }
+                            if ($sourceStmt->affected_rows !== 1) {
+                                $sourceStmt->close();
+                                $existsStmt = $sourceType === 'legacy'
+                                    ? $db->prepare('SELECT id FROM legacy_assets WHERE id = ? LIMIT 1')
+                                    : $db->prepare('SELECT id FROM distribution_item_details WHERE id = ? LIMIT 1');
+                                if (!$existsStmt) {
+                                    throw new RuntimeException('Unable to verify linked asset tracking.');
+                                }
+                                $existsStmt->bind_param('i', $sourceId);
+                                if (!$existsStmt->execute()) {
+                                    $existsStmt->close();
+                                    throw new RuntimeException('Unable to verify linked asset tracking.');
+                                }
+                                $sourceExists = (bool) $existsStmt->get_result()->fetch_assoc();
+                                $existsStmt->close();
+                                if (!$sourceExists) {
+                                    throw new RuntimeException('Linked asset record no longer exists.');
+                                }
+                            } else {
+                                $sourceStmt->close();
+                            }
+                        }
+
+                        $db->commit();
+                        set_flash('success', 'RPCPPE item tracking updated.');
+                        $query = 'modules/reports/rpcppe_batches.php?batch_id=' . $batchId;
+                        if ($itemFilter !== 'all') {
+                            $query .= '&item_filter=' . urlencode($itemFilter);
+                        }
+                        if ($search !== '') {
+                            $query .= '&search=' . urlencode($search);
+                        }
+                        redirect($query);
+                    } catch (Throwable $e) {
+                        $db->rollback();
+                        $errors[] = 'Unable to update RPCPPE item tracking.';
                     }
                 }
-
-                if (($itemRow['source_type'] ?? '') === 'system' && (int) ($itemRow['distribution_item_detail_id'] ?? 0) > 0) {
-                    $detailId = (int) $itemRow['distribution_item_detail_id'];
-                    $systemCandidate = $normalizedStatus === 'excluded' ? 0 : 1;
-                    $systemStmt = $db->prepare("UPDATE distribution_item_details
-                        SET is_rpcppe_candidate = ?,
-                            rpcppe_status = ?,
-                            rpcppe_batch_id = ?,
-                            rpcppe_submitted_at = CASE
-                                WHEN ? IN ('submitted_to_accounting', 'reconciled') THEN COALESCE(rpcppe_submitted_at, NOW())
-                                ELSE NULL
-                            END,
-                            rpcppe_reconciled_at = CASE
-                                WHEN ? = 'reconciled' THEN COALESCE(rpcppe_reconciled_at, NOW())
-                                ELSE NULL
-                            END
-                        WHERE id = ?");
-                    if ($systemStmt) {
-                        $systemStmt->bind_param('isissi', $systemCandidate, $normalizedStatus, $batchId, $normalizedStatus, $normalizedStatus, $detailId);
-                        $systemStmt->execute();
-                        $systemStmt->close();
-                    }
-                }
-
-                set_flash('success', 'RPCPPE item tracking updated.');
-                $query = 'modules/reports/rpcppe_batches.php?batch_id=' . $batchId;
-                if ($itemFilter !== 'all') {
-                    $query .= '&item_filter=' . urlencode($itemFilter);
-                }
-                if ($search !== '') {
-                    $query .= '&search=' . urlencode($search);
-                }
-                redirect($query);
             }
         }
     }

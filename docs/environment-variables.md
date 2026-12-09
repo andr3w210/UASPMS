@@ -47,14 +47,15 @@ the add-on and its separate database are installed and configured.
 | `UPLOAD_DEBUG_LOG` | Enables temporary upload/request diagnostics | No |
 | `SPAMS_CACHE_ENABLED` | Enables or disables the runtime cache | No |
 | `SPAMS_CACHE_TTL_SECONDS` | Runtime cache lifetime | No |
-| `GEMINI_API_KEY` | Credential for PO image extraction | No; used by the authenticated `scan_proxy.php` server endpoint |
+| `TESSERACT_PATH` | Optional path to the Tesseract executable used for local PO OCR | No; consumed by the authenticated `scan_proxy.php` server endpoint |
 | `OPENAI_API_KEY` | Reserved AI integration credential; currently unused | No |
 | `ANTHROPIC_API_KEY` | Reserved AI integration credential; currently unused | No |
 
-The PO scan page sends the uploaded image to the PHP proxy; the Gemini key is
-sent from PHP to Google in a request header and is not embedded in JavaScript or
-returned in the proxy response. SMTP and SMS integrations likewise make
-provider requests from PHP.
+The PO scan image is processed locally by Tesseract on the computer running
+Apache/PHP; it is not sent to an external AI provider. Install Tesseract on each
+application server and set `TESSERACT_PATH` when it is not on that server's PATH
+or standard Windows installation path. SMTP and SMS integrations make provider
+requests from PHP.
 
 ## CLI / host process settings
 

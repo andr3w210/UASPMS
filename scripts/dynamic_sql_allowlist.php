@@ -311,4 +311,5 @@ return [
     'spams/modules/distributions/acknowledgment_receipt.php:prepare:3aef44b33a9ecc8d51589992d9e92c0dae43d62d96f903c96adf9c535dca743d' => 'The optional detail predicate is selected from a fixed SQL literal based on a validated integer ID; the ID itself is bound.',
     'spams/modules/distributions/print_history.php:prepare:cb054e1c0b906c56dd2870e8924e9c8e79b5a3cabc7535351c9ec0b7f0837772' => 'The count query predicate is selected from fixed code-authored clauses; filter and route values are bound.',
     'spams/modules/distributions/print_history.php:prepare:04b06087f00aa1f9717035f5e29d3c72cc60c664c2f067dd6501d28a8dee7423' => 'The history query uses fixed code-authored predicate alternatives; filter, route, limit, and offset values are bound.',
+    'spams/modules/reports/supplies_ledger_card.php:prepare:096550ff1316c74a759a0526c44a02a2a6c539a6b5c537393318a2560de65a7b' => 'The IN-list contains only generated placeholders for stock-item IDs loaded from the selected catalog/fund group; all IDs and the as-of date are bound.',
 ];

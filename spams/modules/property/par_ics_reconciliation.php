@@ -111,7 +111,37 @@ if (isset($_GET['download_template'])) {
     header('Content-Type: text/csv; charset=UTF-8'); header('Content-Disposition: attachment; filename="par_ics_reconciliation_template.csv"'); readfile($path); exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_verify()) $errors[] = 'Invalid CSRF token.';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    request_schema_enforce([
+        'create' => [
+            'hardcopy_office_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'hardcopy_employee_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+        ],
+        'quick_add_office' => [
+            'office_code' => ['type' => 'string', 'max' => 50],
+            'office_name' => ['type' => 'string', 'max' => 150],
+        ],
+        'quick_add_responsibility_code' => [
+            'rc_office_id' => ['type' => 'int', 'min' => 1],
+            'responsibility_code' => ['type' => 'string', 'max' => 50],
+            'responsibility_description' => ['type' => 'string', 'max' => 255],
+        ],
+        'quick_add_employee' => [
+            'employee_no' => ['type' => 'string', 'max' => 50],
+            'first_name' => ['type' => 'string', 'max' => 100],
+            'last_name' => ['type' => 'string', 'max' => 100],
+            'employee_office_id' => ['type' => 'int', 'min' => 1],
+            'employee_responsibility_code_id' => ['type' => 'int', 'min' => 0],
+            'role_title' => ['type' => 'string', 'max' => 255],
+        ],
+        'resolve_item' => [
+            'item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'resolution' => ['type' => 'enum', 'enum' => ['updated', 'no_action'], 'required' => true],
+            'notes' => ['type' => 'string', 'max' => 4000],
+        ],
+    ], 'action');
+    if (!csrf_verify()) $errors[] = 'Invalid CSRF token.';
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$errors && str_starts_with((string) ($_POST['action'] ?? ''), 'quick_add_')) {
     $action = (string) $_POST['action'];
     $userId = (int) current_user_id();

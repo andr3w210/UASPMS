@@ -29,6 +29,21 @@ if (!$db) {
     if ($accountCodeResult) $accountCodes = $accountCodeResult->fetch_all(MYSQLI_ASSOC);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'save' => [
+                'id' => ['type' => 'int', 'min' => 0, 'required' => true],
+                'classification_code' => ['type' => 'string', 'max' => 50],
+                'classification_name' => ['type' => 'string', 'max' => 150],
+                'classification_group' => ['type' => 'enum', 'enum' => ['supply', 'asset', 'semi_expendable']],
+                'account_code_id' => ['type' => 'int', 'min' => 1],
+                'useful_life_years' => ['type' => 'int', 'min' => 0, 'max' => 255],
+                'description' => ['type' => 'string', 'max' => 255],
+                'is_active' => ['type' => 'bool'],
+            ],
+            'delete' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+            'reactivate' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+            'hard_delete' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+        ], 'action', false, 'save');
         $action = $_POST['action'] ?? 'save';
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';

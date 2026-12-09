@@ -616,7 +616,7 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 
-<section class="row g-4 page-section">
+<section class="row g-4 page-section mx-0">
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
@@ -644,7 +644,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <div class="workspace-header">
                                                     <div class="ua-style-flex-1-min-width-200px-fa67ab6">
                                                         <div class="fw-semibold mb-1 ua-style-font-size-13px-9e6595f">Scan Hard Copy PO</div>
-                                                        <div class="text-muted ua-style-font-size-12px-line-height-1-5-aeb07de">Optional AI scan: the selected image is sent to Google Gemini to extract PO details. Do not upload documents restricted from external processing. Always review the extracted fields before saving.</div>
+                                                        <div class="text-muted ua-style-font-size-12px-line-height-1-5-aeb07de">Optional local OCR uses Tesseract on the application server. The image is not sent to an external AI service. Review all recognized fields and line items before saving.</div>
                                                     </div>
                                                     <div class="workspace-actions ua-style-flex-shrink-0-f38a951">
                                                         <input type="file" id="poScanFile" accept="image/jpeg,image/png,image/gif,image/webp" class="form-control form-control-sm ua-style-max-width-220px-font-size-12px-e53a84f">
@@ -652,6 +652,10 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                     </div>
                                                 </div>
                                                 <div id="poScanStatus" style="display:none; margin-top:10px; font-size:12px; padding:8px 12px; border-radius:6px;"></div>
+                                                <div id="poScanOcrPanel" class="mt-2 d-none">
+                                                    <label for="poScanOcrText" class="form-label small mb-1">Recognized text for review</label>
+                                                    <textarea id="poScanOcrText" class="form-control form-control-sm font-monospace" rows="6" readonly></textarea>
+                                                </div>
                                                 <div class="text-muted mt-2 ua-style-font-size-11px-line-height-1-6-a714baa">Tips for best results: take the photo in good lighting, keep the PO flat with no folds, make sure all text is readable, and avoid glare or shadows.</div>
                                             </div>
                                         </div>
@@ -834,7 +838,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                                         <div class="mb-3">
                                             <label class="form-label ua-style-font-size-11px-e48b058">Account Code <span class="text-danger">*</span></label>
-                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorAccountCode" name="_editor_account_code"></select>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorAccountCode"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorAccountCodeText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-1" id="editorAccountCodeAddBtn">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary ua-style-font-size-11px-e48b058" id="openAccountCodeQuickAdd">Add Account Code</button>
@@ -843,7 +847,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                                         <div class="mb-3">
                                             <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-muted ua-style-font-size-10px-0c8a27e">(optional)</span></label>
-                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification" name="_editor_classification"></select>
+                                            <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorClassificationText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-2">
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="openClassificationQuickAdd">Add Classification</button>
@@ -885,9 +889,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <div class="progress-bar ua-style-width-0-transition-width-3s-936be17" id="editorProgress"></div>
                                             </div>
                                             <div class="workspace-actions workspace-toolbar-cluster align-items-center">
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorPrev">â† Prev</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorPrev">Previous</button>
                                                 <div class="flex-fill text-center small text-muted" id="editorProgressLabel">0 / 0 completed</div>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorNext">Next â†’</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editorNext">Next</button>
                                                 <button type="button" class="btn btn-sm btn-outline-danger" id="editorDeleteLine">Remove</button>
                                             </div>
                                         </div>
@@ -2407,6 +2411,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var scanBtn    = document.getElementById('poScanBtn');
         var scanFile   = document.getElementById('poScanFile');
         var scanStatus = document.getElementById('poScanStatus');
+        var scanOcrPanel = document.getElementById('poScanOcrPanel');
+        var scanOcrText = document.getElementById('poScanOcrText');
 
         function showScanStatus(type, message) {
             if (!scanStatus) return;
@@ -2465,6 +2471,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function populateFormFromScan(data) {
             if (!data) return;
+            if (scanOcrText && data.ocr_text) {
+                scanOcrText.value = data.ocr_text;
+                if (scanOcrPanel) scanOcrPanel.classList.remove('d-none');
+            }
             var fields = {
                 'po_number':          data.po_number,
                 'po_date':            data.po_date,
@@ -2545,9 +2555,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     var result = await response.json();
                     if (!response.ok) {
                         if (response.status === 429) {
-                            throw new Error('AI quota exhausted. Check API billing/quotas or provide a key with quota.');
-                        } else if (response.status === 404 && result.error && /not found/i.test(result.error)) {
-                            throw new Error('AI model not available for this API/version. Check model configuration.');
+                            throw new Error(result.error || 'PO scan limit reached. Try again later.');
                         } else {
                             throw new Error(result.error || result.message || 'Server error ' + response.status);
                         }
@@ -2558,13 +2566,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 } catch (err) {
                     console.error('Scan error:', err);
                     var friendly = err.message || 'Unknown error';
-                    if (/quota|insufficient_quota|RESOURCE_EXHAUSTED/i.test(friendly)) {
-                        showScanStatus('error', 'Could not read the PO: AI quota exhausted. Please check your API key billing or provide a key with quota.');
-                    } else if (/model not available|not available|not supported|model not found|not found/i.test(friendly)) {
-                        showScanStatus('error', 'Could not read the PO: AI model unavailable. Check the configured model or API key.');
-                    } else {
-                        showScanStatus('error', 'Could not read the PO: ' + friendly + '. Try a clearer photo with good lighting. You can also encode manually below.');
-                    }
+                    showScanStatus('error', 'Could not read the PO: ' + friendly + '. Check that Tesseract is installed on the application server, or encode manually below.');
                 } finally {
                     scanBtn.disabled = false; scanBtn.textContent = 'Read PO';
                 }

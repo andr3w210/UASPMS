@@ -443,20 +443,29 @@ if (!$db) {
                         $form['remarks'],
                         $userId
                     );
-                    $ins->execute();
+                    if (!$ins->execute()) {
+                        throw new RuntimeException('Unable to save the disposal record.');
+                    }
+                    $disposalId = (int) $ins->insert_id;
+                    if ($disposalId <= 0) {
+                        throw new RuntimeException('The disposal record was not created.');
+                    }
 
                     if ($sourceType === 'legacy' && $legacyUpd) {
                         $legacyUpd->bind_param('i', $legacyAssetId);
-                        $legacyUpd->execute();
+                        if (!$legacyUpd->execute() || $legacyUpd->affected_rows !== 1) {
+                            throw new RuntimeException('Unable to update the legacy asset disposal state.');
+                        }
                     }
 
                     if ($sourceType === 'system' && $systemUpd) {
                         $systemUpd->bind_param('i', $detailIdToSave);
-                        $systemUpd->execute();
+                        if (!$systemUpd->execute() || $systemUpd->affected_rows !== 1) {
+                            throw new RuntimeException('Unable to update the asset disposal state.');
+                        }
                     }
 
-                    $disposalId = (int) $db->insert_id;
-                    write_audit_log($db, [
+                    if (!write_audit_log($db, [
                         'action' => 'insert',
                         'table_name' => 'disposals',
                         'record_id' => $disposalId,
@@ -490,7 +499,9 @@ if (!$db) {
                             'approved_by' => $approvedBy,
                         ],
                         'description' => 'Posted asset disposal.',
-                    ]);
+                    ])) {
+                        throw new RuntimeException('Unable to write the disposal audit log.');
+                    }
 
                     $postedCount++;
                 }

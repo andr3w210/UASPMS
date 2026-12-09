@@ -94,18 +94,22 @@ foreach ($rows as $index => $row) {
         $row['account_default_useful_life_years'] ?? null
     );
 
+    $disposalDate = trim((string) ($row['disposal_date'] ?? ''));
     $depreciation = calculate_accumulated_depreciation(
         (float) ($row['acquisition_cost'] ?? 0),
         (string) ($row['date_acquired'] ?? ''),
         $usefulLifeYears,
-        $asOf
+        $disposalDate !== '' ? $disposalDate : $asOf
     );
+    $carryingAmount = is_numeric($row['carrying_amount_at_disposal'] ?? null)
+        ? (float) $row['carrying_amount_at_disposal']
+        : (float) $depreciation['carrying_amount'];
 
     $rows[$index]['fund_number'] = iirup_fund_number($row['fund_code'] ?? '', $row['fund_source'] ?? '');
     $rows[$index]['effective_useful_life_years'] = $usefulLifeYears;
     $rows[$index]['accumulated_depreciation'] = $depreciation['accumulated_depreciation'];
-    $rows[$index]['carrying_amount'] = $depreciation['carrying_amount'];
-    $totalCarryingAmount += (float) $depreciation['carrying_amount'];
+    $rows[$index]['carrying_amount'] = $carryingAmount;
+    $totalCarryingAmount += $carryingAmount;
 }
 
 if ($isExport && $schemaReady) {
@@ -152,7 +156,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="row g-4"><div class="col-12"><div class="card"><div class="card-body p-4">
 <div class="report-page-shell">
 <div class="report-toolbar"><div><h5 class="report-toolbar-title mb-0">IIRUP</h5><p class="report-toolbar-copy">Review disposed and unserviceable equipment before printing the official Inventory and Inspection Report of Unserviceable Property.</p></div><div class="report-toolbar-actions"><?php if ($schemaReady): ?><a href="<?php echo h(base_url('modules/reports/iirup.php?as_of=' . urlencode($asOf) . '&export=excel')); ?>" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a><a href="<?php echo h(base_url('modules/reports/iirup.php?as_of=' . urlencode($asOf) . '&print=1')); ?>" class="btn btn-primary" target="_blank"><i class="bi bi-printer me-1"></i>Print</a><?php else: ?><span class="btn btn-outline-secondary disabled" aria-disabled="true">Report requires migration 127</span><?php endif; ?></div></div>
-<div class="report-summary-grid"><div class="report-summary-card"><div class="report-summary-label">Loaded Assets</div><div class="report-summary-value"><?php echo $schemaReady ? number_format($rowCount) : '—'; ?></div><div class="report-summary-note">Unserviceable equipment in the current IIRUP view.</div></div><div class="report-summary-card"><div class="report-summary-label">Carrying Amount</div><div class="report-summary-value"><?php echo $schemaReady ? number_format($totalCarryingAmount, 2) : '—'; ?></div><div class="report-summary-note">As-of carrying amount after accumulated depreciation.</div></div><div class="report-summary-card"><div class="report-summary-label">Cutoff Date</div><div class="report-summary-value"><?php echo h(!empty($asOf) ? date('M d, Y', strtotime($asOf)) : '-'); ?></div><div class="report-summary-note">Reference date for the printout header.</div></div></div>
+<div class="report-summary-grid"><div class="report-summary-card"><div class="report-summary-label">Loaded Assets</div><div class="report-summary-value"><?php echo $schemaReady ? number_format($rowCount) : '—'; ?></div><div class="report-summary-note">Unserviceable equipment in the current IIRUP view.</div></div><div class="report-summary-card"><div class="report-summary-label">Carrying Amount</div><div class="report-summary-value"><?php echo $schemaReady ? number_format($totalCarryingAmount, 2) : '—'; ?></div><div class="report-summary-note">Carrying amount recorded at each disposal date.</div></div><div class="report-summary-card"><div class="report-summary-label">Cutoff Date</div><div class="report-summary-value"><?php echo h(!empty($asOf) ? date('M d, Y', strtotime($asOf)) : '-'); ?></div><div class="report-summary-note">Reference date for the printout header.</div></div></div>
 <?php if ($errors): ?><div class="alert alert-danger"><?php foreach ($errors as $error): ?><div><?php echo h($error); ?></div><?php endforeach; ?></div><?php endif; ?>
 <div class="report-filter-card"><h6 class="report-filter-title">Filter Report</h6><form method="get" class="row g-3 align-items-end"><div class="col-md-4"><label class="form-label">As Of</label><input type="date" class="form-control" name="as_of" value="<?php echo h($asOf); ?>"></div><div class="col-md-8 d-flex gap-2"><button type="submit" class="btn btn-primary">Load Report</button><a href="<?php echo base_url('modules/reports/iirup.php'); ?>" class="btn btn-outline-secondary">Reset</a></div></form></div>
 <div class="report-table-card table-responsive"><table class="table align-middle"><thead><tr><th>Date Acquired</th><th>Articles</th><th>Property No.</th><th class="text-end">Unit Cost</th><th>Reason (COA)</th><th>Disposal Classification</th><th class="text-end">Proceeds</th><th class="text-end">Carrying at Disposal</th><th class="text-end">Gain / (Loss)</th></tr></thead><tbody><?php if ($rows): foreach ($rows as $row): ?><tr><td><?php echo h(format_date($row['date_acquired'] ?? null)); ?></td><td><?php echo h(iirup_label($row)); ?></td><td><?php echo h($row['property_number'] ?? ''); ?></td><td class="text-end"><?php echo h(number_format((float) ($row['unit_cost'] ?? 0), 2)); ?></td><td><?php echo h(disposal_reason_label($row['reason'] ?? '')); ?></td><td><?php echo h(disposal_reason_label($row['reason'] ?? '')); ?></td><td class="text-end"><?php echo $row['proceeds_amount'] !== null ? h(number_format((float) $row['proceeds_amount'], 2)) : '—'; ?></td><td class="text-end"><?php if ($row['carrying_amount_at_disposal'] !== null): ?><?php echo h(number_format((float) $row['carrying_amount_at_disposal'], 2)); ?><?php elseif (!empty($row['gain_loss_not_computed_reason'])): ?>Not computed: <?php echo h($row['gain_loss_not_computed_reason']); ?><?php else: ?>—<?php endif; ?></td><td class="text-end"><?php if ($row['gain_loss_on_disposal'] !== null): ?><?php echo h(number_format((float) $row['gain_loss_on_disposal'], 2)); ?><?php elseif (!empty($row['gain_loss_not_computed_reason'])): ?>Not computed: <?php echo h($row['gain_loss_not_computed_reason']); ?><?php else: ?>—<?php endif; ?></td></tr><?php endforeach; else: ?><tr><td colspan="9" class="text-center text-muted py-4">No unserviceable property found.</td></tr><?php endif; ?></tbody><tfoot><tr><th colspan="3" class="text-end">Total</th><th class="text-end"><?php echo h(number_format($totalValue, 2)); ?></th><th colspan="5"></th></tr></tfoot></table></div>

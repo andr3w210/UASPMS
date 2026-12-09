@@ -34,7 +34,14 @@ if ($db) {
     ensure_legacy_assets_fund_column($db);
     ensure_legacy_assets_rpcppe_tracking_columns($db);
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') === 'update_rpcppe_tracking') {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        request_schema_enforce([
+            'update_rpcppe_tracking' => [
+                'asset_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'is_rpcppe_candidate' => ['type' => 'bool'],
+                'rpcppe_status' => ['type' => 'enum', 'enum' => array_keys(rpcppe_status_options())],
+            ],
+        ], 'action');
         if (!$canManageLegacyAssets) {
             set_flash('error', 'You do not have permission to update legacy asset RPCPPE tracking.');
             redirect('modules/property/legacy_assets.php');

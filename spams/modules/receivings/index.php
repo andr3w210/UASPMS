@@ -439,6 +439,59 @@ if (!$db) {
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 'save') === 'save') {
+        $receivingDetailSchema = [
+            'brand_id' => ['type' => 'int', 'min' => 0],
+            'model_id' => ['type' => 'int', 'min' => 0],
+            'brand' => ['type' => 'string', 'max' => 255],
+            'model' => ['type' => 'string', 'max' => 255],
+            'serial_no' => ['type' => 'string', 'max' => 255],
+            'remarks' => ['type' => 'string', 'max' => 1000],
+            'no_brand_model' => ['type' => 'enum', 'enum' => ['1']],
+            'no_serial_no' => ['type' => 'enum', 'enum' => ['1']],
+            'no_remarks' => ['type' => 'enum', 'enum' => ['1']],
+        ];
+        request_schema_enforce([
+            'save' => [
+                'purchase_order_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'received_date' => ['type' => 'date', 'required' => true],
+                'delivery_receipt_no' => ['type' => 'string', 'max' => 100],
+                'invoice_no' => ['type' => 'string', 'max' => 100],
+                'inspected_by' => ['type' => 'string', 'max' => 255],
+                'remarks' => ['type' => 'string', 'max' => 4000],
+                'confirm_physical_receipt_checked' => ['type' => 'enum', 'enum' => ['0', '1']],
+                'confirm_physical_receipt' => ['type' => 'enum', 'enum' => ['1']],
+                'items' => [
+                    'type' => 'rows',
+                    'max_items' => 500,
+                    'required' => true,
+                    'items' => [
+                        'actual_item_description' => ['type' => 'string', 'max' => 2000],
+                        'variance_type' => ['type' => 'enum', 'enum' => ['none', 'higher_specs', 'substitution', 'defective', 'short_delivery', 'other']],
+                        'variance_note' => ['type' => 'string', 'max' => 1000],
+                        'accepted_no_additional_cost' => ['type' => 'enum', 'enum' => ['1']],
+                        'deliver_quantity' => ['type' => 'float', 'min' => 0, 'max' => 999999999999.99],
+                        'accept_quantity' => ['type' => 'float', 'min' => 0, 'max' => 999999999999.99],
+                        'reject_quantity' => ['type' => 'float', 'min' => 0, 'max' => 999999999999.99],
+                        'item_condition' => ['type' => 'enum', 'enum' => ['Good Condition', 'Fair Condition', 'Damaged', 'Defective']],
+                        'remarks' => ['type' => 'string', 'max' => 1000],
+                        'bulk_no_brand_model' => ['type' => 'enum', 'enum' => ['1']],
+                        'bulk_no_serial_no' => ['type' => 'enum', 'enum' => ['1']],
+                        'bulk_no_remarks' => ['type' => 'enum', 'enum' => ['1']],
+                        'details' => [
+                            'type' => 'rows',
+                            'max_items' => 500,
+                            'items' => $receivingDetailSchema,
+                        ],
+                    ],
+                ],
+            ],
+        ], 'action', false, 'save');
+        foreach (array_keys($_POST['items']) as $receivingPoItemId) {
+            if (filter_var((string) $receivingPoItemId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]) === false) {
+                request_schema_reject(['Invalid receiving line ID'], false);
+            }
+        }
+
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
         }
@@ -1699,7 +1752,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <div id="receiving_form_feedback" class="alert alert-danger small py-2 px-3 mb-0 d-none" role="alert" aria-live="polite"></div>
                             </div>
                             <div class="col-md-3"><label class="form-label">System Reference</label><input type="text" class="form-control" value="<?php echo h($form['system_reference']); ?>" readonly></div>
-                            <div class="col-md-3"><label for="ris_no" class="form-label">RIS Number</label><input type="text" class="form-control" id="ris_no" name="ris_no" value="<?php echo h($form['ris_no']); ?>" readonly><div class="form-text">Generated as `RIS-YEAR-MONTH-SERIES`.</div></div>
+<div class="col-md-3"><label for="ris_no" class="form-label">RIS Number</label><input type="text" class="form-control" id="ris_no" value="<?php echo h($form['ris_no']); ?>" readonly><div class="form-text">Generated as `RIS-YEAR-MONTH-SERIES`.</div></div>
                             <div class="col-md-3"><label for="received_date" class="form-label">Received Date <span class="text-danger">*</span></label><input type="date" class="form-control" id="received_date" name="received_date" value="<?php echo h($form['received_date']); ?>" required><div id="received_date_feedback" class="small text-danger mt-1 d-none">Received date is required.</div></div>
                             <div class="col-md-3"><label for="delivery_receipt_no" class="form-label">Delivery Receipt No.</label><input type="text" class="form-control" id="delivery_receipt_no" name="delivery_receipt_no" value="<?php echo h($form['delivery_receipt_no']); ?>"></div>
                             <div class="col-md-3"><label for="invoice_no" class="form-label">Invoice No.</label><input type="text" class="form-control" id="invoice_no" name="invoice_no" value="<?php echo h($form['invoice_no']); ?>"></div>

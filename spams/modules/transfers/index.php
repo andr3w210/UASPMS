@@ -376,6 +376,9 @@ function transfer_post_asset(
     string $toOfficeCode = ''
 ): int {
     $ref = next_module_code($db, 'transfers');
+    if ($ref === '') {
+        throw new RuntimeException('Unable to generate transfer reference number.');
+    }
     $sourceType = (string) ($asset['source_type'] ?? '');
     $distributionItemDetailId = $sourceType === 'system' ? (int) ($asset['source_id'] ?? 0) : 0;
     $legacyAssetId = $sourceType === 'legacy' ? (int) ($asset['source_id'] ?? 0) : 0;
@@ -412,6 +415,9 @@ function transfer_post_asset(
     }
     $transferId = (int) $stmt->insert_id;
     $stmt->close();
+    if ($transferId <= 0) {
+        throw new RuntimeException('The transfer record was not created.');
+    }
 
     if ($sourceType === 'system') {
         $stmt = $db->prepare("UPDATE distribution_item_details SET property_number = ?, is_distributed = 1, current_office_id = ?, current_employee_id = NULLIF(?,0), current_responsibility_code_id = NULLIF(?,0) WHERE id = ?");
@@ -430,6 +436,10 @@ function transfer_post_asset(
         $err = $stmt->error;
         $stmt->close();
         throw new RuntimeException('Unable to update asset accountability: ' . $err);
+    }
+    if ($stmt->affected_rows <= 0) {
+        $stmt->close();
+        throw new RuntimeException('The asset accountability record was not updated.');
     }
     $stmt->close();
 
@@ -456,7 +466,7 @@ function transfer_post_asset(
 
     transfer_ensure_employee_office_assignment($db, $toEmployeeId, $toOfficeId, $toRcId, $userId);
 
-    write_audit_log($db, [
+    if (!write_audit_log($db, [
         'action' => 'insert',
         'table_name' => 'asset_transfers',
         'record_id' => $transferId,
@@ -476,7 +486,9 @@ function transfer_post_asset(
             'responsibility_code_id' => $toRcId,
         ],
         'description' => 'Posted transfer of accountability.',
-    ]);
+    ])) {
+        throw new RuntimeException('Unable to write the transfer audit log.');
+    }
 
     return $transferId;
 }
@@ -541,6 +553,9 @@ function transfer_create_batch(
     }
     $batchId = (int) $stmt->insert_id;
     $stmt->close();
+    if ($batchId <= 0) {
+        throw new RuntimeException('The transfer batch was not created.');
+    }
 
     return ['id' => $batchId, 'system_reference' => $reference, 'document_type' => $documentType];
 }

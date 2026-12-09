@@ -268,7 +268,10 @@ if (!$db) {
                             throw new RuntimeException('Unable to keep inspected asset out of distribution availability.');
                         }
                         $hold->bind_param('i', $receivingDetailId);
-                        $hold->execute();
+                        if (!$hold->execute()) {
+                            $hold->close();
+                            throw new RuntimeException('Unable to keep inspected asset out of distribution availability.');
+                        }
                         $hold->close();
                     }
                 }
@@ -283,7 +286,7 @@ if (!$db) {
                     throw new RuntimeException('Unable to update the returned asset disposition.');
                 }
                 $stmt->close();
-                write_audit_log($db, [
+                if (!write_audit_log($db, [
                     'action' => 'update',
                     'table_name' => 'returns',
                     'record_id' => $returnId,
@@ -292,7 +295,9 @@ if (!$db) {
                     'action_name' => 'update_return_disposition',
                     'new_values' => ['disposition_status' => $disposition],
                     'description' => 'Updated returned asset Supply Pool disposition.',
-                ]);
+                ])) {
+                    throw new RuntimeException('Unable to write the return disposition audit log.');
+                }
                 $db->commit();
                 $label = ['pending_inspection' => 'Pending inspection', 'ready_for_reissue' => 'Ready for reissue', 'for_disposal' => 'For disposal'][$disposition];
                 set_flash('success', 'Return disposition updated: ' . $label . '.');
@@ -386,7 +391,10 @@ if (!$db) {
                                 throw new RuntimeException('Unable to prepare legacy asset restore.');
                             }
                             $assetStmt->bind_param('iiii', $officeId, $employeeId, $employeeId, $legacyAssetId);
-                            $assetStmt->execute();
+                            if (!$assetStmt->execute() || $assetStmt->affected_rows <= 0) {
+                                $assetStmt->close();
+                                throw new RuntimeException('Unable to restore legacy asset accountability.');
+                            }
                             $assetStmt->close();
                         } else {
                             $detailId = (int) ($returnRow['distribution_item_detail_id'] ?? 0);
@@ -422,7 +430,10 @@ if (!$db) {
                                     throw new RuntimeException('Unable to restore receiving-unit distribution status.');
                                 }
                                 $receivingStmt->bind_param('i', $receivingDetailId);
-                                $receivingStmt->execute();
+                                if (!$receivingStmt->execute()) {
+                                    $receivingStmt->close();
+                                    throw new RuntimeException('Unable to restore receiving-unit distribution status.');
+                                }
                                 $receivingStmt->close();
                             }
                         }
@@ -457,14 +468,18 @@ if (!$db) {
                                         AND rt_keep.status = 'posted'
                                   )
                             ");
-                            if ($batchStmt) {
-                                $batchStmt->bind_param('i', $returnBatchId);
-                                $batchStmt->execute();
-                                $batchStmt->close();
+                            if (!$batchStmt) {
+                                throw new RuntimeException('Unable to prepare return batch cancellation.');
                             }
+                            $batchStmt->bind_param('i', $returnBatchId);
+                            if (!$batchStmt->execute()) {
+                                $batchStmt->close();
+                                throw new RuntimeException('Unable to update return batch status.');
+                            }
+                            $batchStmt->close();
                         }
 
-                        write_audit_log($db, [
+                        if (!write_audit_log($db, [
                             'action' => 'update',
                             'table_name' => 'returns',
                             'record_id' => $cancelReturnId,
@@ -474,7 +489,9 @@ if (!$db) {
                             'old_values' => ['status' => 'posted'],
                             'new_values' => ['status' => 'cancelled'],
                             'description' => 'Cancelled posted asset return and restored asset accountability.',
-                        ]);
+                        ])) {
+                            throw new RuntimeException('Unable to write the return cancellation audit log.');
+                        }
 
                         $db->commit();
                         set_flash('success', 'Return ' . ($returnRow['system_reference'] ?? '#' . $cancelReturnId) . ' was cancelled and the asset was restored.');
@@ -760,17 +777,24 @@ if (!$db) {
                     $legacyIdToSave = $sourceType === 'legacy' ? (int) ($assetRow['id'] ?? 0) : null;
 
                     $ins->bind_param('sssiiiiissi', $systemRef, $sourceType, $form['return_date'], $detailIdToSave, $legacyIdToSave, $returnBatchId, $officeId, $employeeId, $form['reason'], $form['remarks'], $userId);
-                    $ins->execute();
+                    if (!$ins->execute()) {
+                        throw new RuntimeException('Unable to save the return record.');
+                    }
                     $returnId = (int) $ins->insert_id;
+                    if ($returnId <= 0) {
+                        throw new RuntimeException('The return record was not created.');
+                    }
 
                     if ($sourceType === 'legacy') {
                         $upd->bind_param('iii', $spmuOfficeId, $userId, $legacyIdToSave);
                     } else {
                         $upd->bind_param('ii', $spmuOfficeId, $detailIdToSave);
                     }
-                    $upd->execute();
+                    if (!$upd->execute() || $upd->affected_rows <= 0) {
+                        throw new RuntimeException('Unable to update the asset accountability state.');
+                    }
 
-                    write_audit_log($db, [
+                    if (!write_audit_log($db, [
                         'action' => 'insert',
                         'table_name' => 'returns',
                         'record_id' => $returnId,
@@ -789,7 +813,9 @@ if (!$db) {
                             'reason' => $form['reason'],
                         ],
                         'description' => 'Posted asset return.',
-                    ]);
+                    ])) {
+                        throw new RuntimeException('Unable to write the return audit log.');
+                    }
                 }
                 $upd->close();
                 $ins->close();

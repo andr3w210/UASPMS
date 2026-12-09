@@ -47,6 +47,7 @@ The server derives these. They are rejected on every enforced route and must nev
 | `settings/upload_storage.php` | form_action, upload root and photo root paths, copy/move flags |
 | `settings/purchase_order_notifications.php` | `save_settings`, `send_overdue_sms`, `send_email_test` (each with its own fields) |
 | `settings/database_tools.php` | `create_backup`, `upload_restore`, `save_auto_backup_settings`, `run_auto_backup_test`, `validate_auto_backup_path` |
+| `stock_catalog/index.php` | `create`, `update` (bounded item fields and IDs); `toggle` (ID) |
 | `users/index.php` | `save`, `ensure_employee_role`, `delete`, `reactivate`, `hard_delete`, `reset_password` (the admin may set `role_id`; never role name or flags) |
 | `messages/send.php` (JSON) | recipient_user_id, channel_key, subject, message_body, related_table, related_id |
 | `messages/delete.php` (JSON) | message_id, channel_message_id |
@@ -57,42 +58,30 @@ The server derives these. They are rejected on every enforced route and must nev
 | `disposals/index.php` | source_type (system/legacy), return_id, return_ids[], legacy_asset_id, disposal_date, reason, approved_by, remarks |
 | `distributions/index.php` | `post_distribution` (document_type, semi_type, receiving_id, office_id, employee_id, distribution_date, purpose, remarks, units[id], unit_remarks[id]); `update_distribution` (edit_id, office_id, employee_id, distribution_date, purpose, remarks, quantity_distributed[id], line_remarks[id], detail_property_number[id], detail_brand[id], detail_model[id], detail_serial_no[id], detail_remarks[id]) |
 | `distributions/view.php` | `cancel_distribution` (cancel_reason); `correct_distribution_unit` (detail_id, next_status, reason, remarks) |
+| `property/legacy_assets.php` | `update_rpcppe_tracking` (asset_id, candidate flag, RPCPPE status) |
+| `property/rpcppe_selection.php` | `bulk_update` (capped asset key list, RPCPPE status) |
+| `property/unserviceable_review.php` | `endorse_item` (item ID, allowed resolution action, bounded notes) |
+| `property/legacy_assets_quickadd.php` (JSON) | `add_classification`, `add_account_code`, `add_brand`, `add_model`, `add_supplier`, `add_office`, `add_employee` (per-action bounded fields) |
+| `property/legacy_import.php` | `preview`, `clear_preview`, `import` (no undeclared POST fields; upload validated separately) |
+| `property/scan.php` | `quick_add_location`, `update_asset_profile` (bounded location/accountability fields), `mark_found` (upload validated separately) |
+| `property/view.php` | `save_asset_details` (bounded asset fields); accountability/photo actions with IDs/caption |
+| `property/par_ics_reconciliation.php` | `create`, three quick-add actions, and `resolve_item` (per-action IDs, bounded fields, resolution enum; uploads validated separately) |
+| `property/encode_legacy_asset.php` | `single` (asset fields except server-generated property number); `bulk_import` (bounded shared fields and capped row arrays; raw item text capped at 65,535 characters and parsed rows capped at 500) |
+| `property/inventory_counts.php` | AJAX `scan_asset`/`undo_scan_asset`; regular `quick_add_location`, `create_session`, `update_item_status`, `bulk_mark_found`, `scan_asset`, `close_session`, and `delete_session` actions |
+| `property/inventory_reconciliation.php` | `mark_for_reconciliation` and `resolve_item` (per-action item/session IDs, status/action enums, bounded notes) |
+| `property/stock_adjustments.php` | `post_adjustment` (session/date/remarks and up to 500 selected item IDs, each checkbox value must be `1`); `approve_adjustment` (ID); `cancel_adjustment` (ID and required reason) |
+| `property/supply_counts.php` | `create_session`, `update_item`, `scan_item`, and `close_session` (typed IDs, quantities, scan fields, dates, and bounded notes) |
+| `receivings/index.php` | `save` (header, confirmation flags, up to 500 PO line rows with typed delivery quantities and nested bounded identity details); `cancel_receiving` (Administrator-only ID and reason) |
+| `receivings/correct_receiving.php` | `zero_line` (receiving and line IDs) |
+| `issuances/index.php` | Header fields and up to 500 typed stock issue rows; stock lot IDs are resolved against server-loaded available stock before posting |
+| `purchase_orders/scan_proxy.php` | `_csrf` plus `po_image` (upload provenance, 5 MB limit, image MIME allowlist); OCR runs locally through Tesseract |
+| `maintenance/index.php` | `save`, `cancel`, and `complete` (per-action IDs, date, bounded work/remarks, cost, and allowed linked-count status) |
+| `disposals/index.php` | Typed source/return/asset IDs, capped returned-asset list, disposal dates/reason, inspection/appraisal/proceeds/WMR bounds; COA calculations remain centralized |
+| `returns/index.php` | Return creation, cancellation, and Supply Pool disposition actions (typed/capped asset IDs and allowed status values) |
+| `transfers/index.php`, `transfers/view.php` | Direct/bulk/search transfer schemas and Administrator-only batch cancellation; posting/cancellation outcomes and audit writes are checked transactionally |
 
-## Remaining write routes (not yet enforced)
+## Remaining write routes
 
-The keys below were extracted from the code. Where a route also reads fields through a helper such as `old($_POST, ...)`, the
-extraction can miss some, so confirm against the handler before turning on enforcement. These routes still rely on CSRF, role
-checks and per-route validation. This inventory is not a strict schema and does not satisfy all-route coverage yet.
-
-| Route | Fields read |
-|---|---|
-| `account_codes`, `classifications`, `departments`, `funds`, `mode_of_procurements`, `responsibility_codes`, `stock_catalog`, `suppliers`, `unit_of_measures`, `offices` | action, id, is_active, plus master-data columns (offices also target_office_id) |
-| `brands` | action, id, brand_id, model_name, description, is_active |
-| `models` | action, id, brand_name, description, is_active |
-| `locations` | action, id, location_name, description, is_active |
-| `employees` | action, id, assignments, assignment_primary_index, existing_photo_path, is_active, is_driver, is_unit_head, remove_photo, source_employee_id, target_employee_id (+ profile columns) |
-| `issuances` | po_id, items |
-| `maintenance` | action, id, inventory_status_target |
-| `property/encode_legacy_asset` | action, bulk_* fields |
-| `property/inventory_counts` | action, count_date, count_type, description, expected_updated_at, item_id, item_ids, location_id, location_name, notes, office_id, remarks, scan_value, session_id, status |
-| `property/inventory_reconciliation` | action, item_id, resolution_action, resolution_notes, resolution_status, session_id |
-| `property/legacy_assets` | action, asset_id, is_rpcppe_candidate, rpcppe_status |
-| `property/legacy_assets_quickadd` | action, account/brand/model/classification/office/employee/supplier quick-add fields |
-| `property/legacy_import` | action (+ file upload) |
-| `property/par_ics_reconciliation` | action, employee and responsibility-code fields, hardcopy_*, item_id, notes, resolution |
-| `property/rpcppe_selection` | action, asset_keys, rpcppe_status |
-| `property/scan` | action, condition_status, description, employee_id, location_id, location_name, mobile_note, office_id |
-| `property/stock_adjustments` | action, adjustment_date, adjustment_id, cancel_reason, items, remarks, session_id |
-| `property/supply_counts` | action, count_date, count_type, counted_quantity, item_id, notes, remarks, scan_increment, scan_value, session_id |
-| `property/unserviceable_review` | action, item_id, resolution_action, resolution_notes |
-| `property/view` | action and the item edit fields (item_description, item_type, brand, model, serial_no, unit_cost, quantity, ids, condition_status, remarks, photo_id, **property_number**) |
-| `purchase_orders/create`, `edit`, `index`, `extensions` | action, items (rows), is_partial_entry, cancel_id, cancel_reason, header fields |
-| `purchase_orders/catalog_quick_add`, `classification_quick_add`, `po_masterdata_quickadd`, `demand_letter` | quick-add fields, action, sent_date |
-| `receivings/index` | action, purchase_order_id, receiving_id, items, cancel_reason, confirm_physical_receipt(+_checked) |
-| `receivings/correct_receiving` | action, receiving_id, receiving_item_id |
-| `reports/rpcppe_batches` | action, as_of_date, batch_id, batch_name, batch_year, excel_path, include_value, is_included, item_id, notes, reconciliation_status, source_batch_id |
-| `returns/index` | action, disposition_status, distribution_item_detail_id(s), legacy_asset_id(s), reason, remarks, return_date, return_id, source_type |
-| `transfers/index`, `transfers/view` | action, asset_keys, mode |
-
-Highest-value next candidates: `property/view` (it takes `property_number`, a never-set field), `purchase_orders/*`,
-`receivings/index`, `returns/index`, `employees/index` and `transfers/*`.
+All routes in the previously extracted candidate inventory now have strict request schemas in code. This is not a claim that
+every write-capable endpoint in the entire application has been discovered; continue the route census and add newly found
+endpoints here until coverage is established across all modules.

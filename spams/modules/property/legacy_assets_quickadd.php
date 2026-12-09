@@ -31,6 +31,35 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     qa_json(false, ['error' => 'Method not allowed.']);
 }
 
+request_schema_enforce([
+    'add_classification' => [
+        'classification_name' => ['type' => 'string', 'max' => 150],
+        'account_code_id' => ['type' => 'int', 'min' => 1],
+    ],
+    'add_account_code' => [
+        'account_code' => ['type' => 'string', 'max' => 50],
+        'account_name' => ['type' => 'string', 'max' => 150],
+        'account_group' => ['type' => 'enum', 'enum' => ['asset', 'semi_expendable']],
+    ],
+    'add_brand' => ['brand_name' => ['type' => 'string', 'max' => 150]],
+    'add_model' => [
+        'model_name' => ['type' => 'string', 'max' => 150],
+        'brand_id' => ['type' => 'int', 'min' => 0],
+    ],
+    'add_supplier' => ['supplier_name' => ['type' => 'string', 'max' => 150]],
+    'add_office' => [
+        'office_code' => ['type' => 'string', 'max' => 50],
+        'office_name' => ['type' => 'string', 'max' => 150],
+    ],
+    'add_employee' => [
+        'first_name' => ['type' => 'string', 'max' => 100],
+        'middle_name' => ['type' => 'string', 'max' => 100],
+        'last_name' => ['type' => 'string', 'max' => 100],
+        'position_title' => ['type' => 'string', 'max' => 150],
+        'office_id' => ['type' => 'int', 'min' => 0],
+    ],
+], 'action', true);
+
 if (!csrf_verify()) {
     qa_json(false, ['error' => 'Invalid CSRF token.']);
 }
