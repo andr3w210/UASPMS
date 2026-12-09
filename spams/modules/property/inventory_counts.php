@@ -1519,7 +1519,7 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 <section class="page-section">
-<div class="row g-4">
+<div class="row g-4 mx-0">
     <div class="col-xl-4">
         <div class="card workspace-list-card">
             <div class="card-header d-flex justify-content-between align-items-center gap-2">

@@ -176,7 +176,7 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4 page-section">
+<section class="row g-4 page-section mx-0">
     <div class="col-12">
         <div class="report-hero">
             <div class="row g-3 align-items-stretch">

@@ -594,7 +594,7 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4 page-section">
+<section class="row g-4 page-section mx-0">
     <div class="col-12">
         <div class="workspace-header mb-3 justify-content-end">
             <div class="workspace-actions">

@@ -1427,7 +1427,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
     }
 }
 </style>
-<section class="row g-4">
+<section class="row g-4 mx-0">
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">

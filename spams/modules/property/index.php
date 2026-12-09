@@ -776,7 +776,7 @@ if ($dateFrom !== '' || $dateTo !== '') {
 }
 ?>
 <section class="page-section">
-    <div class="row g-4">
+    <div class="row g-4 mx-0">
         <div class="col-12">
             <div class="card">
                 <div class="card-body p-4">

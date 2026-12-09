@@ -1532,7 +1532,7 @@ render_page_header($page_title, [
     ['label' => $page_title],
 ], $distributionHeaderAction);
 ?>
-<section class="row g-4 page-section">
+<section class="row g-4 page-section mx-0">
     <?php if ($distributionPage === 'create'): ?>
     <div class="col-12">
         <div class="card">

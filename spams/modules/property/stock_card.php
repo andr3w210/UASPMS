@@ -227,7 +227,7 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4 stock-card-workspace-shell">
+<section class="row g-4 mx-0 stock-card-workspace-shell">
     <div class="col-12">
         <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
