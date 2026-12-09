@@ -1989,7 +1989,7 @@ render_page_header($page_title, [
                                                         </div>
                                                         <?php if (($editingDistribution['document_type'] ?? '') === 'ics'): ?>
                                                             <?php if ((int) ($itemRow['classification_useful_life_years'] ?? 0) > 0): ?>
-                                                                <div class="small text-muted mb-2">Useful life for this ICS: <?php echo (int) ($itemRow['useful_life_years'] ?? $itemRow['classification_useful_life_years']); ?> year(s)</div>
+                                                                <div class="small text-muted mb-2">Useful life for this ICS: <?php echo (int) $itemRow['classification_useful_life_years']; ?> year(s)</div>
                                                             <?php else: ?>
                                                                 <div class="row g-2 mb-2">
                                                                     <div class="col-md-4">
