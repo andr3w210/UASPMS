@@ -58,7 +58,8 @@
 **Files:** `docs/verification-report.md`.
 
 - [x] Check local Apache/MySQL service state, Tesseract availability, trip-ticket DB reachability, and localhost transport.
-- [ ] Verify receiving-correction/RPCPPE concurrency in a disposable database, Tesseract installation/scan, deployed HTTPS, and live workflows when dependencies are available.
+- [ ] Verify receiving-correction/RPCPPE concurrency in a disposable database and deployed HTTPS/live workflows when dependencies are available.
+- [x] Install Tesseract 5.5.3.20260724 and exercise the authenticated PO scan endpoint with a synthetic image; no PO was saved.
 - [ ] Obtain Accounting's authoritative decisions/templates for the remaining accounting policy and form-conformance questions.
 - [x] Add a current dated status section that explicitly supersedes stale snapshot statements while preserving the audit history.
 
@@ -66,7 +67,7 @@
 
 - Logic suite: 28/28 passed; changed PHP lint: 20/20 passed; dynamic SQL and CSRF scanners passed; layout audit reports no unclassified UI files; `git diff --check` passed.
 - Responsive sweep: 17 routes at 360/390/768/1280; four additional overflow causes fixed and rechecked. Focus traversal and warning-badge contrast checked on Supply Count. Inventory: `docs/ui-verification-inventory.md`.
-- Environment evidence: local Apache/MySQL services are running; trip-ticket DB unavailable; Tesseract not found; localhost HTTP does not verify deployed HTTPS. No operational writes were performed.
+- Environment evidence: local Apache/MySQL services are running; Tesseract 5.5.3.20260724 installed and synthetic PO scan passed; trip-ticket DB unavailable; localhost HTTP does not verify deployed HTTPS. No business records were changed.
 - Remaining external inputs: Accounting templates/policy and an isolated test database.
 
 ## Execution boundary
