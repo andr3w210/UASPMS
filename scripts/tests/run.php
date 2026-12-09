@@ -89,6 +89,11 @@ $tests = [
             }
         }
     },
+    'ICT equipment account default remains at five years under the COA schedule' => static function (): void {
+        if (account_code_default_useful_life_years('1.06.05.030.00', 'asset') !== 5) {
+            throw new RuntimeException('Information and Communication Technology Equipment must default to five years.');
+        }
+    },
     'unit cost classification respects threshold boundaries' => static function (): void {
         $cases = [
             [4999.99, 'semi_low_value'],
