@@ -18,10 +18,7 @@ $sessionStats = [
     'matched' => 0,
     'exceptions' => 0,
 ];
-$countTypes = [
-    'annual' => 'Annual Count',
-    'surprise' => 'Surprise Check',
-];
+$countTypes = supply_count_type_labels();
 $statusLabels = [];
 $statusBadgeClasses = [];
 foreach (['pending', 'match', 'shortage', 'overage', 'not_counted'] as $statusKey) {
@@ -481,7 +478,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <div class="workspace-header mb-4">
         <div>
             <h1 class="page-title mb-1">Supply Count Workspace</h1>
-            <p class="text-muted mb-0 workspace-header-copy">Run annual counts or surprise checks for supply stock using counted quantities and packaging barcodes.</p>
+            <p class="text-muted mb-0 workspace-header-copy">Run annual or semiannual counts and surprise checks for supply stock using counted quantities and packaging barcodes.</p>
         </div>
         <div class="workspace-header-meta">
             <div class="small text-muted">Next reference</div>
@@ -501,7 +498,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
         </div>
     <?php endif; ?>
 
-    <div class="row g-4">
+    <div class="row g-4 mx-0">
         <div class="col-xl-4">
             <div class="card h-100 workspace-list-card">
                 <div class="card-body">
@@ -510,20 +507,20 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                         <input type="hidden" name="action" value="create_session">
                         <div class="col-12">
-                            <label class="form-label">Count Type</label>
-                            <select class="form-select" name="count_type">
+                            <label class="form-label" for="count_type">Count Type</label>
+                            <select class="form-select" id="count_type" name="count_type">
                                 <?php foreach ($countTypes as $value => $label): ?>
                                     <option value="<?php echo h($value); ?>"><?php echo h($label); ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-label">Count Date</label>
-                            <input type="date" class="form-control" name="count_date" value="<?php echo h(date('Y-m-d')); ?>">
+                            <label class="form-label" for="count_date">Count Date</label>
+                            <input type="date" class="form-control" id="count_date" name="count_date" value="<?php echo h(date('Y-m-d')); ?>">
                         </div>
                         <div class="col-12">
-                            <label class="form-label">Notes</label>
-                            <textarea class="form-control" name="notes" rows="3" placeholder="Optional count notes"></textarea>
+                            <label class="form-label" for="notes">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Optional count notes"></textarea>
                         </div>
                         <div class="col-12 d-grid">
                             <button type="submit" class="btn btn-primary">Create Session and Preload Stock</button>

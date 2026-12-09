@@ -693,7 +693,7 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4">
+<section class="row g-4 mx-0">
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">

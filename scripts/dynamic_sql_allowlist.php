@@ -1,6 +1,8 @@
 <?php
 /** Each entry is an individually reviewed semantic callsite fingerprint. */
 return [
+    'spams/modules/property/tags.php:prepare:f62c6f2f9859b5bd5a9a1e41164e0675141335e3a24268cc9b30ff8c73601b10' => 'The base SELECT is a fixed code-authored statement; this call appends only a fixed WHERE/ORDER BY clause and accepts no request data in the SQL text.',
+    'spams/modules/property/tags.php:prepare:e0bdd5a95b475369b7590e21dda1d1149358bfff1d068538f3dc71b97189afa9' => 'The base SELECT is a fixed code-authored statement; this fallback appends only a fixed WHERE/ORDER BY clause and accepts no request data in the SQL text.',
     'scripts/apply_migration_126.php:query:535cf1f89bfe7c5022656aad7af08eeb5570d13eb12a725fce6c64fb5cb434ab' => 'This statement is a single trusted SQL statement split from the checked-in migration 126 file; its parser preserves compound trigger bodies.',
     'scripts/backfill_classification_metadata.php:query:8ce5e7c232a206a1c8c57168c8afca185991b9de5fbdc3f076104dadcaa4095d' => 'This variable contains a fixed SELECT literal; it does not include request or file input.',
     'scripts/backfill_fuel_ris_excel_fields.php:query:2973c3ef879b86ff86a594486fb9f701d095e9efa8d91f12d5623276578a1b2c' => 'This variable contains a fixed SELECT literal; the subsequent updates bind all row values.',

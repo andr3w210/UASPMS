@@ -257,12 +257,77 @@ $tests = [
             throw new RuntimeException('RPCI cutoff did not change with the selected session.');
         }
     },
-    'RPCI signatory settings expose only the three report roles' => static function (): void {
+    'RPCI and IIRUP signatory settings include all required print roles' => static function (): void {
         $keys = array_keys(inventory_report_signatory_settings());
         sort($keys);
-        $expected = ['coa_representative_name', 'inventory_accountable_officer_name', 'inventory_committee_name'];
+        $expected = [
+            'coa_representative_name',
+            'iirup_disposal_witness_name',
+            'iirup_inspection_officer_name',
+            'inventory_accountable_officer_name',
+            'inventory_committee_name',
+            'inventory_report_approver_name',
+        ];
+        sort($expected);
         if ($keys !== $expected) {
             throw new RuntimeException('Unexpected inventory report signatory setting keys.');
+        }
+    },
+    'RPCI print rows are grouped by fund cluster without dropping unclassified rows' => static function (): void {
+        $groups = inventory_report_rows_by_fund_cluster([
+            ['fund_code' => '01', 'fund_source' => 'General Fund', 'item' => 'A'],
+            ['fund_code' => '07', 'fund_source' => 'Trust Receipts', 'item' => 'B'],
+            ['fund_code' => '01', 'fund_source' => 'General Fund', 'item' => 'C'],
+            ['fund_code' => '', 'fund_source' => '', 'item' => 'Legacy'],
+        ]);
+        if (array_keys($groups) !== ['01', '07', '']
+            || array_column($groups['01'], 'item') !== ['A', 'C']
+            || array_column($groups['07'], 'item') !== ['B']
+            || array_column($groups[''], 'item') !== ['Legacy']) {
+            throw new RuntimeException('RPCI rows were not faithfully grouped by fund cluster.');
+        }
+    },
+    'supply count types include annual semiannual and surprise sessions' => static function (): void {
+        if (supply_count_type_labels() !== [
+            'annual' => 'Annual Count',
+            'semiannual' => 'Semiannual Count',
+            'surprise' => 'Surprise Check',
+        ]) {
+            throw new RuntimeException('Supply count period choices do not match supported count session types.');
+        }
+    },
+    'IIRUP supplemental fields preserve recorded inspection appraisal and sale evidence' => static function (): void {
+        $fields = inventory_report_iirup_supplemental_fields([
+            'inspection_committee' => 'Inspection Panel',
+            'inspection_date' => '2026-04-03',
+            'inspection_condition' => 'Unserviceable',
+            'inspection_findings' => 'Motor failure',
+            'appraised_value' => '1250.00',
+            'appraiser_name' => 'Appraiser A',
+            'appraisal_date' => '2026-04-04',
+            'official_receipt_no' => 'OR-42',
+            'proceeds_amount' => '1250.00',
+            'remarks' => 'Sold as scrap',
+        ]);
+        $expected = [
+            'Disposal Reason (System)' => 'Unserviceable',
+            'Inspection Committee/Inspector' => 'Inspection Panel',
+            'Inspection Date' => '2026-04-03',
+            'Condition' => 'Unserviceable',
+            'Inspection Findings' => 'Motor failure',
+            'Appraised Value' => '1,250.00',
+            'Appraiser' => 'Appraiser A',
+            'Appraisal Date' => '2026-04-04',
+            'Official Receipt No.' => 'OR-42',
+            'Proceeds Amount' => '1,250.00',
+        ];
+        if ($fields !== $expected) {
+            throw new RuntimeException('IIRUP supplemental fields did not match stored values and labels.');
+        }
+
+        $emptyFields = inventory_report_iirup_supplemental_fields([]);
+        if ($emptyFields['Appraised Value'] !== '' || $emptyFields['Proceeds Amount'] !== '') {
+            throw new RuntimeException('Absent appraisal/proceeds values must remain blank, not be reported as zero.');
         }
     },
     'dynamic SQL allowlist fingerprint survives line movement and distinguishes duplicate sites' => static function (): void {

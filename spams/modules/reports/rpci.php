@@ -71,23 +71,40 @@ foreach ($rows as &$row) {
 unset($row);
 
 $accountableOfficer = trim(get_system_setting($db, 'inventory_accountable_officer_name', ''));
-if ($accountableOfficer === '' && $selectedSession) {
-    $accountableOfficer = trim(employee_display_name($selectedSession));
-    if ($accountableOfficer === '') {
-        $accountableOfficer = trim((string) ($selectedSession['full_name'] ?? ''));
-    }
-}
 $committeeName = trim(get_system_setting($db, 'inventory_committee_name', ''));
 $coaRepresentative = trim(get_system_setting($db, 'coa_representative_name', ''));
+$reportApprover = trim(get_system_setting($db, 'inventory_report_approver_name', ''));
+$rowsByFundCluster = inventory_report_rows_by_fund_cluster($rows);
+if (!$rowsByFundCluster) {
+    $rowsByFundCluster = ['' => []];
+}
 
 if ($isPrint && $selectedSession && !$errors) {
     write_audit_log($db, ['action' => 'access', 'table_name' => 'supply_count_sessions', 'record_id' => $selectedSessionId, 'module_name' => 'reports', 'record_type' => 'report', 'action_name' => 'print_rpci', 'description' => 'Printed RPCI for ' . $selectedSession['system_reference']]);
     ?>
-    <!doctype html><html lang="en"><head><meta charset="utf-8"><title>RPCI</title><style>body{font:12px Arial,sans-serif;color:#111;margin:18mm}h2,p{text-align:center;margin:3px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #222;padding:4px;vertical-align:top}th{text-align:center}.num{text-align:right;white-space:nowrap}.signatures{margin-top:48px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.signatures div{text-align:center;border-top:1px solid #111;padding-top:4px}@page{size:landscape;margin:12mm}@media print{.screen-only{display:none}}</style></head><body>
-    <p>Report on the Physical Count of Inventories</p><h2><?php echo h(APP_NAME); ?></h2><p>Count: <?php echo h($selectedSession['system_reference']); ?> | As of: <?php echo h(date('F d, Y', strtotime($asOf))); ?></p>
-    <table><thead><tr><th>Article</th><th>Description</th><th>Stock No.</th><th>Unit</th><th>Unit Value</th><th>Balance per Card</th><th>On-hand Count</th><th>Shortage Qty / Value</th><th>Overage Qty / Value</th><th>Remarks</th></tr></thead><tbody>
-    <?php foreach ($rows as $row): ?><tr><td><?php echo h($row['classification_name'] ?: 'Supply'); ?></td><td><?php echo h($row['item_description']); ?></td><td><?php echo h($row['stock_no'] ?? $row['stock_reference']); ?></td><td><?php echo h($row['unit_of_measure'] ?? ''); ?></td><td class="num"><?php echo h(number_format((float) $row['unit_cost'], 2)); ?></td><td class="num"><?php echo h(format_quantity($row['card_balance'])); ?></td><td class="num"><?php echo $row['counted_quantity'] === null ? '' : h(format_quantity($row['counted_quantity'])); ?></td><td class="num"><?php echo $row['shortage_quantity'] === null ? '' : h(format_quantity($row['shortage_quantity']) . ' / ' . number_format((float) $row['shortage_value'], 2)); ?></td><td class="num"><?php echo $row['overage_quantity'] === null ? '' : h(format_quantity($row['overage_quantity']) . ' / ' . number_format((float) $row['overage_value'], 2)); ?></td><td><?php echo h($row['remarks'] ?? ''); ?></td></tr><?php endforeach; ?></tbody></table>
-    <div class="signatures"><div><?php echo h($accountableOfficer); ?><br>Accountable Officer</div><div><?php echo h($committeeName); ?><br>Inventory Committee</div><div><?php echo h($coaRepresentative); ?><br>COA Representative</div></div><script>window.print();</script></body></html>
+    <!doctype html><html lang="en"><head><meta charset="utf-8"><title>RPCI</title><style>body{font:12px Arial,sans-serif;color:#111;margin:18mm}h2,p{text-align:center;margin:3px}.report-section{page-break-after:always}.report-section:last-child{page-break-after:auto}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #222;padding:4px;vertical-align:top}th{text-align:center}.num{text-align:right;white-space:nowrap}.signatures{margin-top:48px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.signatures div{text-align:center}.signatures .sig-line{border-top:1px solid #111;padding-top:4px;margin-top:38px}@page{size:landscape;margin:12mm}</style></head><body>
+    <?php foreach ($rowsByFundCluster as $fundNumber => $fundRows): ?>
+    <section class="report-section">
+        <p>REPORT ON THE PHYSICAL COUNT OF INVENTORIES</p>
+        <p>(Type of Inventory Item: Supply)</p>
+        <h2><?php echo h(APP_NAME); ?></h2>
+        <p>As at <?php echo h(date('F d, Y', strtotime($asOf))); ?> | Fund Cluster: <?php echo h($fundNumber); ?></p>
+        <p>For which <?php echo h($accountableOfficer); ?>, ______________________________ (Official Designation), <?php echo h(APP_NAME); ?> is accountable, having assumed such accountability on __________________.</p>
+        <table><thead><tr><th rowspan="2">Article</th><th rowspan="2">Description</th><th rowspan="2">Stock Number</th><th rowspan="2">Unit of Measure</th><th rowspan="2">Unit Value</th><th>Balance Per Card</th><th>On Hand Per Count</th><th colspan="2">Shortage/Overage</th><th rowspan="2">Remarks</th></tr><tr><th>Quantity</th><th>Quantity</th><th>Quantity</th><th>Value</th></tr></thead><tbody>
+        <?php if ($fundRows): foreach ($fundRows as $row): ?><?php
+            $varianceQuantity = '';
+            $varianceValue = '';
+            if ((float) ($row['shortage_quantity'] ?? 0) > 0) {
+                $varianceQuantity = '-' . format_quantity((float) $row['shortage_quantity']);
+                $varianceValue = '-' . number_format((float) $row['shortage_value'], 2);
+            } elseif ((float) ($row['overage_quantity'] ?? 0) > 0) {
+                $varianceQuantity = format_quantity((float) $row['overage_quantity']);
+                $varianceValue = number_format((float) $row['overage_value'], 2);
+            }
+        ?><tr><td><?php echo h($row['classification_name'] ?: 'Supply'); ?></td><td><?php echo h($row['item_description']); ?></td><td><?php echo h($row['stock_no'] ?? $row['stock_reference']); ?></td><td><?php echo h($row['unit_of_measure'] ?? ''); ?></td><td class="num"><?php echo h(number_format((float) $row['unit_cost'], 2)); ?></td><td class="num"><?php echo h(format_quantity($row['card_balance'])); ?></td><td class="num"><?php echo $row['counted_quantity'] === null ? '' : h(format_quantity($row['counted_quantity'])); ?></td><td class="num"><?php echo h($varianceQuantity); ?></td><td class="num"><?php echo h($varianceValue); ?></td><td><?php echo h($row['remarks'] ?? ''); ?></td></tr><?php endforeach; else: ?><tr><td colspan="10">No supply-count items are available for this fund cluster.</td></tr><?php endif; ?></tbody></table>
+        <div class="signatures"><div><strong>Certified Correct by:</strong><div class="sig-line"><?php echo h($committeeName); ?><br>Signature over Printed Name of Inventory Committee Chair and Members</div></div><div><strong>Approved by:</strong><div class="sig-line"><?php echo h($reportApprover); ?><br>Signature over Printed Name of Head of Agency/Entity or Authorized Representative</div></div><div><strong>Verified by:</strong><div class="sig-line"><?php echo h($coaRepresentative); ?><br>Signature over Printed Name of COA Representative</div></div></div>
+    </section>
+    <?php endforeach; ?><script>window.print();</script></body></html>
     <?php
     exit;
 }
@@ -96,8 +113,8 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4 page-section"><div class="col-12"><div class="card"><div class="card-body">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3"><div><h1 class="h3 mb-1">Report on the Physical Count of Inventories (RPCI)</h1><p class="text-muted mb-0">Layout pending Accounting verification</p></div><?php if ($selectedSession && !$errors): ?><a class="btn btn-primary" target="_blank" href="<?php echo h(base_url('modules/reports/rpci.php?' . http_build_query(['session_id' => $selectedSessionId, 'as_of' => $asOf, 'fund_id' => $fundId ?: null, 'print' => 1]))); ?>">Print</a><?php endif; ?></div>
+<section class="row g-4 page-section mx-0"><div class="col-12"><div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3"><div><h1 class="h3 mb-1">Report on the Physical Count of Inventories (RPCI)</h1><p class="text-muted mb-0">Print layout follows the supplied Appendix 66 reference; confirm the applicable form and signatories with Accounting.</p></div><?php if ($selectedSession && !$errors): ?><a class="btn btn-primary" target="_blank" href="<?php echo h(base_url('modules/reports/rpci.php?' . http_build_query(['session_id' => $selectedSessionId, 'as_of' => $asOf, 'fund_id' => $fundId ?: null, 'print' => 1]))); ?>">Print</a><?php endif; ?></div>
     <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?php echo h($error); ?></div><?php endforeach; ?>
     <form method="get" class="row g-3 align-items-end mb-4"><div class="col-md-5"><label class="form-label" for="session_id">Supply count session</label><select class="form-select" id="session_id" name="session_id"><?php foreach ($sessions as $session): ?><option value="<?php echo (int) $session['id']; ?>" <?php echo (int) $session['id'] === $selectedSessionId ? 'selected' : ''; ?>><?php echo h($session['system_reference'] . ' — ' . $session['count_date']); ?></option><?php endforeach; ?></select></div><div class="col-md-3"><label class="form-label" for="as_of">As of</label><input class="form-control" type="date" id="as_of" value="<?php echo h($asOf); ?>" readonly aria-readonly="true"></div><div class="col-md-3"><label class="form-label" for="fund_id">Fund</label><select class="form-select" id="fund_id" name="fund_id"><option value="0">All funds</option><?php foreach ($funds as $fund): ?><option value="<?php echo (int) $fund['id']; ?>" <?php echo (int) $fund['id'] === $fundId ? 'selected' : ''; ?>><?php echo h($fund['fund_code'] . ' — ' . $fund['fund_source']); ?></option><?php endforeach; ?></select></div><div class="col-md-1"><button class="btn btn-outline-primary" type="submit">Load</button></div></form>
     <?php if ($selectedSession && !$errors): ?><p><strong>Count:</strong> <?php echo h($selectedSession['system_reference']); ?> | <strong>As of:</strong> <?php echo h(date('F d, Y', strtotime($asOf))); ?> | <strong>Accountable officer:</strong> <?php echo h($accountableOfficer ?: 'Not configured'); ?></p><div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead><tr><th scope="col">Article</th><th scope="col">Description</th><th scope="col">Stock No.</th><th scope="col">Unit</th><th scope="col" class="text-end">Unit Value</th><th scope="col" class="text-end">Balance per Card</th><th scope="col" class="text-end">On-hand Count</th><th scope="col" class="text-end">Shortage Qty / Value</th><th scope="col" class="text-end">Overage Qty / Value</th><th scope="col">Remarks</th></tr></thead><tbody><?php foreach ($rows as $row): ?><tr><td><?php echo h($row['classification_name'] ?: 'Supply'); ?></td><td><?php echo h($row['item_description']); ?></td><td><?php echo h($row['stock_no'] ?? $row['stock_reference']); ?></td><td><?php echo h($row['unit_of_measure'] ?? ''); ?></td><td class="text-end"><?php echo h(number_format((float) $row['unit_cost'], 2)); ?></td><td class="text-end"><?php echo h(format_quantity($row['card_balance'])); ?></td><td class="text-end"><?php echo $row['counted_quantity'] === null ? 'Not counted' : h(format_quantity($row['counted_quantity'])); ?></td><td class="text-end"><?php echo $row['shortage_quantity'] === null ? '—' : h(format_quantity($row['shortage_quantity']) . ' / ' . number_format((float) $row['shortage_value'], 2)); ?></td><td class="text-end"><?php echo $row['overage_quantity'] === null ? '—' : h(format_quantity($row['overage_quantity']) . ' / ' . number_format((float) $row['overage_value'], 2)); ?></td><td><?php echo h($row['remarks'] ?? ''); ?></td></tr><?php endforeach; ?></tbody></table></div><div class="mt-3">Shortage value: <?php echo h(format_currency($shortageTotal)); ?> | Overage value: <?php echo h(format_currency($overageTotal)); ?></div><?php else: ?><p class="text-muted">Create a supply count session and record physical quantities before generating an RPCI.</p><?php endif; ?>

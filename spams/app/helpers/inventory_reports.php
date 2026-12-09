@@ -82,12 +82,56 @@ function inventory_report_session_cutoff(array $session): string
     return (string) ($session['count_date'] ?? '');
 }
 
+/** Count session types available for semiannual inventory reporting and spot checks. */
+function supply_count_type_labels(): array
+{
+    return [
+        'annual' => 'Annual Count',
+        'semiannual' => 'Semiannual Count',
+        'surprise' => 'Surprise Check',
+    ];
+}
+
 /** Setting keys and labels editable by the inventory report signatory form. */
 function inventory_report_signatory_settings(): array
 {
     return [
-        'inventory_accountable_officer_name' => 'Accountable Officer',
-        'inventory_committee_name' => 'Inventory Committee',
+        'inventory_accountable_officer_name' => 'Name of Accountable Officer',
+        'inventory_committee_name' => 'Inventory Committee Chair and Members',
         'coa_representative_name' => 'COA Representative',
+        'inventory_report_approver_name' => 'Head of Agency/Entity or Authorized Representative',
+        'iirup_inspection_officer_name' => 'IIRUP Inspection Officer',
+        'iirup_disposal_witness_name' => 'IIRUP Disposal Witness',
+    ];
+}
+
+/** Group RPCI rows into separate fund-cluster report sections, preserving unassigned rows. */
+function inventory_report_rows_by_fund_cluster(array $rows): array
+{
+    $groups = [];
+    foreach ($rows as $row) {
+        $fundNumber = fund_number_from_source($row['fund_code'] ?? '', $row['fund_source'] ?? '');
+        $groups[$fundNumber][] = $row;
+    }
+
+    return $groups;
+}
+
+/** Return stored IIRUP inspection, appraisal, sale, and remarks fields for print/export. */
+function inventory_report_iirup_supplemental_fields(array $row): array
+{
+    $amount = static fn ($value): string => is_numeric($value) ? number_format((float) $value, 2, '.', ',') : '';
+
+    return [
+        'Disposal Reason (System)' => disposal_reason_label($row['reason'] ?? ''),
+        'Inspection Committee/Inspector' => (string) ($row['inspection_committee'] ?? ''),
+        'Inspection Date' => normalize_date_string($row['inspection_date'] ?? null),
+        'Condition' => (string) ($row['inspection_condition'] ?? ''),
+        'Inspection Findings' => (string) ($row['inspection_findings'] ?? ''),
+        'Appraised Value' => $amount($row['appraised_value'] ?? null),
+        'Appraiser' => (string) ($row['appraiser_name'] ?? ''),
+        'Appraisal Date' => normalize_date_string($row['appraisal_date'] ?? null),
+        'Official Receipt No.' => (string) ($row['official_receipt_no'] ?? ''),
+        'Proceeds Amount' => $amount($row['proceeds_amount'] ?? null),
     ];
 }
