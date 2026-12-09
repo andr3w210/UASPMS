@@ -291,11 +291,13 @@ function distribution_fetch_editable_items(mysqli $db, int $distributionId): arr
                di.quantity_distributed,
                di.unit_cost,
                di.line_total,
+               di.useful_life_years,
                di.remarks,
                poi.item_description,
                poi.line_no,
                c.classification_name,
-               c.classification_family
+               c.classification_family,
+               c.useful_life_years AS classification_useful_life_years
         FROM distribution_items di
         LEFT JOIN receiving_items ri ON ri.id = di.receiving_item_id
         LEFT JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
@@ -592,6 +594,15 @@ function distribution_doc_label(string $type): string
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $distMap = ['type' => 'list', 'items' => ['type' => 'string', 'max' => 1000], 'max_items' => 2000];
+    $itemRowsSchema = [
+        'type' => 'rows',
+        'items' => [
+            'quantity_distributed' => ['type' => 'float', 'min' => 0],
+            'remarks' => ['type' => 'string', 'max' => 1000],
+            'useful_life_years' => ['type' => 'string', 'max' => 3],
+        ],
+        'max_items' => 1000,
+    ];
     request_schema_enforce([
         'post_distribution' => [
             'document_type' => ['type' => 'enum', 'enum' => ['par', 'ics']],
@@ -604,6 +615,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'remarks' => ['type' => 'string', 'max' => 1000],
             'units' => $distMap,
             'unit_remarks' => $distMap,
+            'item_useful_life_years' => $distMap,
+            'items' => $itemRowsSchema,
         ],
         'update_distribution' => [
             'edit_id' => ['type' => 'int', 'min' => 1, 'required' => true],
@@ -614,6 +627,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'remarks' => ['type' => 'string', 'max' => 1000],
             'quantity_distributed' => $distMap,
             'line_remarks' => $distMap,
+            'line_useful_life_years' => $distMap,
             'detail_property_number' => $distMap,
             'detail_brand' => $distMap,
             'detail_model' => $distMap,
@@ -640,6 +654,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $editForm['remarks'] = old($_POST, 'remarks', $editForm['remarks']);
         $postedQuantityDistributed = $_POST['quantity_distributed'] ?? [];
         $postedLineRemarks = $_POST['line_remarks'] ?? [];
+        $postedLineUsefulLives = $_POST['line_useful_life_years'] ?? [];
         $postedDetailBrand = $_POST['detail_brand'] ?? [];
         $postedDetailModel = $_POST['detail_model'] ?? [];
         $postedDetailSerial = $_POST['detail_serial_no'] ?? [];
@@ -699,8 +714,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        if (!$errors && $editingDistribution) {
+        if ($editingDistribution) {
             $editingDistributionItems = distribution_fetch_editable_items($db, $editingDistributionId);
+            if (($editingDistribution['document_type'] ?? '') === 'ics') {
+                foreach ($editingDistributionItems as $itemRow) {
+                    $itemId = (int) ($itemRow['id'] ?? 0);
+                    $postedQuantity = (float) ($postedQuantityDistributed[$itemId] ?? ($itemRow['quantity_distributed'] ?? 0));
+                    if ($postedQuantity <= 0) {
+                        continue;
+                    }
+                    if ((int) ($itemRow['classification_useful_life_years'] ?? 0) > 0) {
+                        continue;
+                    }
+                    $submittedLife = $postedLineUsefulLives[$itemId] ?? ($itemRow['useful_life_years'] ?? null);
+                    if (resolve_item_useful_life_years($itemRow['classification_useful_life_years'] ?? null, $submittedLife) === null) {
+                        add_validation_error($errors, 'Estimated useful life is required for ' . (string) ($itemRow['item_description'] ?? 'an ICS item') . ' because its classification has no useful-life value.');
+                    }
+                }
+            }
+        }
+
+        if (!$errors && $editingDistribution) {
             $db->begin_transaction();
             try {
                 $stmt = $db->prepare("UPDATE distributions SET distribution_date = ?, office_id = ?, employee_id = NULLIF(?, 0), purpose = ?, remarks = ? WHERE id = ? AND status = 'posted' LIMIT 1");
@@ -739,7 +773,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $assignmentStmt->close();
 
-                $lineStmt = $db->prepare("UPDATE distribution_items SET quantity_distributed = ?, remarks = ? WHERE id = ? AND distribution_id = ?");
+                $lineStmt = $db->prepare("UPDATE distribution_items SET quantity_distributed = ?, remarks = ?, useful_life_years = NULLIF(?, 0) WHERE id = ? AND distribution_id = ?");
                 $detailStmt = $db->prepare("UPDATE distribution_item_details SET brand = ?, model = ?, serial_no = ?, property_number = ?, remarks = ? WHERE id = ? AND distribution_item_id = ?");
                 $dupPropertyStmt = $db->prepare("SELECT id FROM distribution_item_details WHERE property_number = ? AND id <> ? AND is_distributed = 1 LIMIT 1");
                 $releaseReceivingDetailStmt = $db->prepare("UPDATE receiving_item_details SET is_distributed = 0 WHERE id = ?");
@@ -750,6 +784,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Unable to prepare distribution item updates.');
                 }
 
+                $updatedUsefulLifeYears = [];
                 foreach ($editingDistributionItems as $itemRow) {
                     $distributionItemId = (int) ($itemRow['id'] ?? 0);
                     $quantityDistributed = (float) (trim((string) ($postedQuantityDistributed[$distributionItemId] ?? ($itemRow['quantity_distributed'] ?? 0))));
@@ -757,7 +792,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $quantityDistributed = 0;
                     }
                     $lineRemarks = trim((string) ($postedLineRemarks[$distributionItemId] ?? ($itemRow['remarks'] ?? '')));
-                    $lineStmt->bind_param('dsii', $quantityDistributed, $lineRemarks, $distributionItemId, $editingDistributionId);
+                    $classificationLife = (int) ($itemRow['classification_useful_life_years'] ?? 0);
+                    $postedLife = $postedLineUsefulLives[$distributionItemId] ?? ($itemRow['useful_life_years'] ?? null);
+                    $lifeToSave = ($editingDistribution['document_type'] ?? '') === 'ics'
+                        ? ($classificationLife > 0 ? 0 : (resolve_item_useful_life_years(null, $postedLife) ?? 0))
+                        : (int) ($itemRow['useful_life_years'] ?? 0);
+                    $updatedUsefulLifeYears[$distributionItemId] = $lifeToSave > 0 ? $lifeToSave : null;
+                    $lineStmt->bind_param('dsiii', $quantityDistributed, $lineRemarks, $lifeToSave, $distributionItemId, $editingDistributionId);
                     if (!$lineStmt->execute()) {
                         throw new RuntimeException('Unable to update a distribution line.');
                     }
@@ -828,6 +869,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Track quantity changes for audit
                 $quantityChanges = [];
+                $usefulLifeChanges = [];
                 foreach ($editingDistributionItems as $itemRow) {
                     $distributionItemId = (int) ($itemRow['id'] ?? 0);
                     $oldQty = (float) ($itemRow['quantity_distributed'] ?? 0);
@@ -838,6 +880,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'item_id' => $distributionItemId,
                             'old_qty' => $oldQty,
                             'new_qty' => $newQty,
+                        ];
+                    }
+                    $oldLife = (int) ($itemRow['useful_life_years'] ?? 0);
+                    $newLife = (int) ($updatedUsefulLifeYears[$distributionItemId] ?? $oldLife);
+                    if ($oldLife !== $newLife) {
+                        $usefulLifeChanges[] = [
+                            'item_id' => $distributionItemId,
+                            'old_years' => $oldLife > 0 ? $oldLife : null,
+                            'new_years' => $newLife > 0 ? $newLife : null,
                         ];
                     }
                 }
@@ -864,8 +915,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'remarks' => $editForm['remarks'],
                         'line_count' => count($editingDistributionItems),
                         'quantity_changes' => $quantityChanges,
+                        'useful_life_changes' => $usefulLifeChanges,
                     ],
-                    'description' => 'Updated posted distribution header details' . (count($quantityChanges) > 0 ? ' and item quantities' : '') . '.',
+                    'description' => 'Updated posted distribution header details'
+                        . (count($quantityChanges) > 0 ? ', item quantities' : '')
+                        . (count($usefulLifeChanges) > 0 ? ', and item useful-life estimates' : '')
+                        . '.',
                 ]);
 
                 $db->commit();
@@ -886,6 +941,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!in_array($form['document_type'], ['ics', 'par'], true)) {
             $form['document_type'] = 'ics';
         }
+        $itemTypeFilter = $form['document_type'] === 'par' ? 'equipment' : 'semi_expendable';
         $threshold    = get_active_threshold($db);
         $equipmentMin = (float)$threshold['equipment_min'];
         $semiHvMin    = (float)$threshold['semi_hv_min'];
@@ -958,10 +1014,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Unit-level selection: user checks individual receiving_item_details
             $selectedUnits = array_keys(array_filter($_POST['units'] ?? []));
             $unitRemarks = $_POST['unit_remarks'] ?? [];
+            $postedItemUsefulLives = $_POST['item_useful_life_years'] ?? [];
             if (empty($selectedUnits)) {
                 $errors[] = 'Select at least one unit to distribute.';
             } else {
-                $detailCheckStmt = $db->prepare("SELECT rid.id AS detail_id, rid.receiving_item_id, rid.brand, rid.model, rid.serial_no, rid.remarks AS detail_remarks, ri.unit_cost, poi.item_type, poi.line_no, poi.item_description, ac.account_code, c.classification_name, u.abbreviation, r.system_reference AS receiving_reference, r.received_date, po.po_number, rid.is_distributed FROM receiving_item_details rid INNER JOIN receiving_items ri ON ri.id = rid.receiving_item_id INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id LEFT JOIN account_codes ac ON ac.id = poi.account_code_id LEFT JOIN classifications c ON c.id = poi.classification_id LEFT JOIN unit_of_measures u ON u.id = poi.unit_of_measure_id INNER JOIN receivings r ON r.id = ri.receiving_id LEFT JOIN purchase_orders po ON po.id = r.purchase_order_id WHERE rid.id = ? AND r.status IN ('completed', 'partial')");
+                $detailCheckStmt = $db->prepare("SELECT rid.id AS detail_id, rid.receiving_item_id, rid.brand, rid.model, rid.serial_no, rid.remarks AS detail_remarks, ri.unit_cost, poi.item_type, poi.line_no, poi.item_description, ac.account_code, c.classification_name, c.useful_life_years AS classification_useful_life_years, u.abbreviation, r.system_reference AS receiving_reference, r.received_date, po.po_number, rid.is_distributed FROM receiving_item_details rid INNER JOIN receiving_items ri ON ri.id = rid.receiving_item_id INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id LEFT JOIN account_codes ac ON ac.id = poi.account_code_id LEFT JOIN classifications c ON c.id = poi.classification_id LEFT JOIN unit_of_measures u ON u.id = poi.unit_of_measure_id INNER JOIN receivings r ON r.id = ri.receiving_id LEFT JOIN purchase_orders po ON po.id = r.purchase_order_id WHERE rid.id = ? AND r.status IN ('completed', 'partial')");
                 if (!$detailCheckStmt) {
                     $errors[] = 'Internal error validating selected units.';
                 } else {
@@ -988,6 +1045,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $unitCost = (float) $row['unit_cost'];
                         $lineTotal = round($unitCost * 1, 2);
                         $totalAmount += $lineTotal;
+                        $classificationLife = (int) ($row['classification_useful_life_years'] ?? 0);
+                        $itemLife = resolve_item_useful_life_years(
+                            $classificationLife,
+                            $postedItemUsefulLives[$originReceivingItemId] ?? null
+                        );
+                        if ($form['document_type'] === 'ics' && $itemLife === null) {
+                            $errors[] = 'Estimated useful life is required for ' . (string) ($row['item_description'] ?? 'the selected ICS item') . ' because its classification has no useful-life value.';
+                            continue;
+                        }
 
                         $validatedItems[] = [
                             'issuance_item_id' => $issuanceItemId,
@@ -995,6 +1061,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'quantity_distributed' => 1,
                             'unit_cost' => $unitCost,
                             'line_total' => $lineTotal,
+                            'useful_life_years' => $form['document_type'] === 'ics' && $classificationLife <= 0 ? $itemLife : null,
                             'remarks' => trim((string) ($unitRemarks[$detailId] ?? '')),
                             'details' => [[
                                 'id' => $detailId,
@@ -1030,6 +1097,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     continue;
                 }
 
+                $classificationLife = (int) ($candidate['classification_useful_life_years'] ?? 0);
+                $itemLife = resolve_item_useful_life_years($classificationLife, $posted['useful_life_years'] ?? null);
+                if ($form['document_type'] === 'ics' && $itemLife === null) {
+                    $errors[] = 'Estimated useful life is required for ' . (string) ($candidate['item_description'] ?? 'the selected ICS item') . ' because its classification has no useful-life value.';
+                    continue;
+                }
+
                 $lineTotal = round($distributeQty * (float) $candidate['unit_cost'], 2);
                 $totalAmount += $lineTotal;
                 // Determine whether candidate came from an issuance (issuance_items) or directly from receiving_items
@@ -1049,6 +1123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'quantity_distributed' => $distributeQty,
                     'unit_cost' => (float) $candidate['unit_cost'],
                     'line_total' => $lineTotal,
+                    'useful_life_years' => $form['document_type'] === 'ics' && $classificationLife <= 0 ? $itemLife : null,
                     'remarks' => $lineRemarks,
                     'details' => $candidate['details'],
                 ];
@@ -1097,7 +1172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $userId = current_user_id();
 
                 $headerStmt = $db->prepare("INSERT INTO distributions (system_reference, document_type, semi_expendable_type, document_no, distribution_date, office_id, employee_id, purpose, remarks, status, total_amount, created_by) VALUES (?, ?, NULLIF(?, ''), ?, ?, ?, NULLIF(?, 0), ?, ?, 'posted', ?, ?)");
-                $itemStmt = $db->prepare("INSERT INTO distribution_items (distribution_id, issuance_item_id, receiving_item_id, quantity_distributed, unit_cost, line_total, remarks) VALUES (?, NULLIF(?,0), NULLIF(?,0), ?, ?, ?, ?)");
+                $itemStmt = $db->prepare("INSERT INTO distribution_items (distribution_id, issuance_item_id, receiving_item_id, quantity_distributed, unit_cost, line_total, remarks, useful_life_years) VALUES (?, NULLIF(?,0), NULLIF(?,0), ?, ?, ?, ?, NULLIF(?,0))");
                 $detailStmt = $db->prepare("INSERT INTO distribution_item_details (distribution_item_id, receiving_item_detail_id, brand, model, serial_no, remarks, property_number) VALUES (?, NULLIF(?, 0), ?, ?, ?, ?, ?)");
                 $priorPropertyStmt = $db->prepare("SELECT id, property_number FROM distribution_item_details WHERE receiving_item_detail_id = ? AND property_number IS NOT NULL AND property_number <> '' ORDER BY id DESC LIMIT 1");
                 if (!$headerStmt || !$itemStmt || !$detailStmt || !$priorPropertyStmt) {
@@ -1137,7 +1212,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // We also pass the original receiving_item_id (if available) into the second parameter to preserve linkage.
                     $issuanceItemId = (int) ($item['issuance_item_id'] ?? 0);
                     $originReceivingItemId = (int) ($item['origin_receiving_item_id'] ?? 0);
-                    $itemStmt->bind_param('iiiddds', $distributionId, $issuanceItemId, $originReceivingItemId, $item['quantity_distributed'], $item['unit_cost'], $item['line_total'], $item['remarks']);
+                    $itemUsefulLifeYears = (int) ($item['useful_life_years'] ?? 0);
+                    $itemStmt->bind_param('iiidddsi', $distributionId, $issuanceItemId, $originReceivingItemId, $item['quantity_distributed'], $item['unit_cost'], $item['line_total'], $item['remarks'], $itemUsefulLifeYears);
                     if (!$itemStmt->execute()) {
                         throw new RuntimeException('Unable to save distribution line items.');
                     }
@@ -1911,6 +1987,18 @@ render_page_header($page_title, [
                                                                 <textarea class="form-control form-control-sm" name="line_remarks[<?php echo $distributionItemId; ?>]" rows="2"><?php echo h((string) ($itemRow['remarks'] ?? '')); ?></textarea>
                                                             </div>
                                                         </div>
+                                                        <?php if (($editingDistribution['document_type'] ?? '') === 'ics'): ?>
+                                                            <?php if ((int) ($itemRow['classification_useful_life_years'] ?? 0) > 0): ?>
+                                                                <div class="small text-muted mb-2">Useful life for this ICS: <?php echo (int) ($itemRow['useful_life_years'] ?? $itemRow['classification_useful_life_years']); ?> year(s)</div>
+                                                            <?php else: ?>
+                                                                <div class="row g-2 mb-2">
+                                                                    <div class="col-md-4">
+                                                                        <label class="form-label small mb-1" for="line_useful_life_<?php echo $distributionItemId; ?>">Estimated useful life (years) *</label>
+                                                                        <input type="number" class="form-control form-control-sm" id="line_useful_life_<?php echo $distributionItemId; ?>" name="line_useful_life_years[<?php echo $distributionItemId; ?>]" value="<?php echo h((string) (($postedLineUsefulLives[$distributionItemId] ?? null) ?? ($itemRow['useful_life_years'] ?? ''))); ?>" min="1" max="255" step="1" required>
+                                                                    </div>
+                                                                </div>
+                                                            <?php endif; ?>
+                                                        <?php endif; ?>
 
                                                         <?php if (!empty($itemRow['details'])): ?>
                                                             <div class="table-responsive">

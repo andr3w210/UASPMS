@@ -53,6 +53,7 @@ $itemSql = "SELECT ri.id AS ri_id,
                    ri.unit_cost,
                    c.classification_name,
                    c.classification_family,
+                   c.useful_life_years AS classification_useful_life_years,
                    rid.id AS detail_id,
                    rid.brand,
                    rid.model,
@@ -105,6 +106,7 @@ if ($itemStmt) {
                 'description' => (string) ($row['item_description'] ?? ''),
                 'classification' => (string) ($row['classification_name'] ?? ''),
                 'classification_family' => (string) ($row['classification_family'] ?? ''),
+                'classification_useful_life_years' => (int) ($row['classification_useful_life_years'] ?? 0),
                 'unit_cost' => (float) ($row['unit_cost'] ?? 0),
                 'units' => [],
             ];
@@ -184,6 +186,23 @@ foreach ($groups as $group) {
                             Apply remarks
                         </button>
                     </div>
+                    <?php if ($itemType === 'semi_expendable'): ?>
+                        <?php if ($group['classification_useful_life_years'] > 0): ?>
+                            <div class="col-12 small text-muted">Classification useful life: <?php echo (int) $group['classification_useful_life_years']; ?> year(s).</div>
+                        <?php else: ?>
+                            <div class="col-12 col-lg-5">
+                                <label class="form-label small mb-1" for="item_useful_life_<?php echo (int) $group['receiving_item_id']; ?>">Estimated useful life for this item (years) *</label>
+                                <input type="number"
+                                       class="form-control form-control-sm item-useful-life-input"
+                                       id="item_useful_life_<?php echo (int) $group['receiving_item_id']; ?>"
+                                       name="item_useful_life_years[<?php echo (int) $group['receiving_item_id']; ?>]"
+                                       min="1" max="255" step="1"
+                                       inputmode="numeric"
+                                       aria-describedby="item_useful_life_help_<?php echo (int) $group['receiving_item_id']; ?>">
+                                <div id="item_useful_life_help_<?php echo (int) $group['receiving_item_id']; ?>" class="form-text">Required if you select one or more units in this item group.</div>
+                            </div>
+                        <?php endif; ?>
+                    <?php endif; ?>
                 </div>
                 <div class="row g-2">
                     <?php foreach ($group['units'] as $index => $unit): ?>

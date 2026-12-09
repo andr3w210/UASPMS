@@ -93,7 +93,8 @@ $itemStmt = $db->prepare(
     "SELECT di.id AS di_id, di.quantity_distributed, di.unit_cost, di.line_total,
             poi.item_description,
             u.uom_name, u.abbreviation,
-            c.classification_name, c.useful_life_years,
+            c.classification_name,
+            COALESCE(NULLIF(c.useful_life_years, 0), NULLIF(di.useful_life_years, 0)) AS useful_life_years,
             did.property_number, did.brand, did.model, did.serial_no, did.id AS did_id
      FROM distribution_items di
      INNER JOIN receiving_items ri ON ri.id = di.receiving_item_id
@@ -125,6 +126,17 @@ if ($detailId > 0 && !$rows) {
     http_response_code(404);
     echo 'Asset detail not found in this ICS.';
     exit;
+}
+
+if (($header['document_type'] ?? '') === 'ics') {
+    foreach ($rows as $row) {
+        if ((int) ($row['useful_life_years'] ?? 0) <= 0) {
+            http_response_code(409);
+            $editUrl = base_url('modules/distributions/edit.php?id=' . (int) $distributionId);
+            echo '<!doctype html><html lang="en"><meta charset="utf-8"><title>Useful life required</title><body style="font-family:Arial,sans-serif;padding:2rem;max-width:720px;margin:auto"><h1>ICS useful-life estimate required</h1><p>This distribution includes an item without a classification useful-life value or item-specific estimate. Record an estimate before printing the ICS.</p><p><a href="' . h($editUrl) . '">Open this distribution to add the estimate</a></p></body></html>';
+            exit;
+        }
+    }
 }
 
 $items = [];

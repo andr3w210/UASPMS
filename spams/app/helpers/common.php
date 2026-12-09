@@ -854,10 +854,6 @@ function account_code_default_useful_life_years(string $accountCode, string $acc
     if ($accountGroup === 'supply' || $accountCode === '1.06.01.010.00') {
         return null;
     }
-    if ($accountGroup === 'semi_expendable') {
-        return 3;
-    }
-
     $defaultsByAccount = [
         '1.06.03.010.00' => 20,
         '1.06.03.020.00' => 20,
@@ -957,6 +953,29 @@ function resolve_effective_useful_life_years($classificationUsefulLifeYears, $ac
     }
 
     return null;
+}
+
+function parse_useful_life_years_input($value): ?int
+{
+    if (!is_int($value) && !is_string($value)) {
+        return null;
+    }
+
+    $rawValue = trim((string) $value);
+    if ($rawValue === '' || !ctype_digit($rawValue)) {
+        return null;
+    }
+
+    $years = (int) $rawValue;
+    return $years >= 1 && $years <= 255 ? $years : null;
+}
+
+function resolve_item_useful_life_years($classificationUsefulLifeYears, $itemEstimate): ?int
+{
+    return resolve_effective_useful_life_years(
+        $classificationUsefulLifeYears,
+        parse_useful_life_years_input($itemEstimate)
+    );
 }
 
 function is_depreciable_property_type($itemType): bool

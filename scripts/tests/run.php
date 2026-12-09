@@ -94,6 +94,25 @@ $tests = [
             throw new RuntimeException('Information and Communication Technology Equipment must default to five years.');
         }
     },
+    'semi-expendable account codes do not invent a useful-life estimate' => static function (): void {
+        if (account_code_default_useful_life_years('5.02.03.210.03', 'semi_expendable') !== null) {
+            throw new RuntimeException('Semi-expendable items without a classification estimate must require an item-level life.');
+        }
+    },
+    'item useful-life estimate accepts only positive whole years' => static function (): void {
+        if (parse_useful_life_years_input('5') !== 5
+            || parse_useful_life_years_input('') !== null
+            || parse_useful_life_years_input('0') !== null
+            || parse_useful_life_years_input('2.5') !== null
+            || parse_useful_life_years_input('256') !== null) {
+            throw new RuntimeException('Useful-life estimates must be whole years from 1 through 255.');
+        }
+        if (resolve_item_useful_life_years(null, '5') !== 5
+            || resolve_item_useful_life_years(null, '') !== null
+            || resolve_item_useful_life_years(3, '5') !== 3) {
+            throw new RuntimeException('An item estimate must fill only a missing classification life, never override a recorded one.');
+        }
+    },
     'unit cost classification respects threshold boundaries' => static function (): void {
         $cases = [
             [4999.99, 'semi_low_value'],

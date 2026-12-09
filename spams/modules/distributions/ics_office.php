@@ -227,7 +227,7 @@ if ($db) {
                     poi.item_description,
                     c.classification_name,
                     c.classification_family,
-                    c.useful_life_years,
+                    COALESCE(NULLIF(c.useful_life_years, 0), NULLIF(di.useful_life_years, 0)) AS useful_life_years,
                     u.abbreviation,
                     ri.unit_cost,
                     COALESCE(r.received_date, d.distribution_date) AS date_acquired
@@ -373,6 +373,14 @@ if ($db) {
                 $legacyStmt->close();
             }
         }
+    }
+}
+
+foreach ($rows as $row) {
+    if (($row['source_type'] ?? '') === 'system' && (int) ($row['useful_life_years'] ?? 0) <= 0) {
+        http_response_code(409);
+        echo '<!doctype html><html lang="en"><meta charset="utf-8"><title>Useful life required</title><body style="font-family:Arial,sans-serif;padding:2rem;max-width:720px;margin:auto"><h1>ICS useful-life estimate required</h1><p>At least one distributed item has no classification life or item-specific estimate. Record the missing estimate on its distribution before printing this office ICS.</p><p><a href="' . h(base_url('modules/distributions/index.php?filter_type=ics')) . '">Open posted distributions</a></p></body></html>';
+        exit;
     }
 }
 
