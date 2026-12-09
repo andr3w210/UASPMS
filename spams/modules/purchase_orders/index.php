@@ -21,6 +21,12 @@ function po_entry_status_badge(string $entryStatus, bool $isPartialEntry): strin
 $db = db();
 $page_title = 'Purchase Orders';
 $flash = get_flash();
+$clearPoDraftUserId = (int) ($_SESSION['po_draft_saved_user_id'] ?? 0);
+if ($clearPoDraftUserId === (int) ($_SESSION['user_id'] ?? 0)) {
+    unset($_SESSION['po_draft_saved_user_id']);
+} else {
+    $clearPoDraftUserId = 0;
+}
 $errors = [];
 $purchaseOrders = [];
 $suppliers = [];
@@ -880,6 +886,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
         });
     });
     </script>
+
+<?php if ($clearPoDraftUserId > 0): ?>
+<script>
+try { localStorage.removeItem('spams.po.draft.' + <?php echo json_encode($clearPoDraftUserId); ?>); } catch (error) {}
+</script>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
 

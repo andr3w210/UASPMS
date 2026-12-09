@@ -135,7 +135,7 @@ if ($db) {
                         'stock_catalog_id' => ['type' => 'int', 'min' => 0],
                         'account_code_id' => ['type' => 'int', 'min' => 1],
                         'classification_id' => ['type' => 'int', 'min' => 0],
-                        'item_description' => ['type' => 'string', 'max' => 255],
+                        'item_description' => ['type' => 'string', 'max' => 16383],
                         'quantity' => ['type' => 'float', 'max' => 999999999999.99],
                         'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
                         'unit_cost' => ['type' => 'float', 'max' => 999999999999.99],
@@ -598,6 +598,7 @@ if ($db) {
                                 }
 
                                 $db->commit();
+                                $_SESSION['po_draft_saved_user_id'] = (int) ($_SESSION['user_id'] ?? 0);
                                 set_flash('success', 'Purchase order encoded successfully.');
                                 redirect('modules/purchase_orders/index.php');
 
@@ -1100,6 +1101,50 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var poLinesFromPhp = <?php echo json_encode(array_values($itemRows), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?> || [];
     var poLines = [];
+    var poDraftKey = 'spams.po.draft.' + <?php echo json_encode((int) ($_SESSION['user_id'] ?? 0)); ?>;
+    var poDraftMaxAge = 7 * 24 * 60 * 60 * 1000;
+    var poFormWasPosted = <?php echo json_encode($_SERVER['REQUEST_METHOD'] === 'POST'); ?>;
+    var poDraftRestored = false;
+    var poDraft = null;
+    try {
+        poDraft = JSON.parse(localStorage.getItem(poDraftKey) || 'null');
+        if (poDraft && (!poDraft.savedAt || Date.now() - poDraft.savedAt > poDraftMaxAge)) {
+            localStorage.removeItem(poDraftKey);
+            poDraft = null;
+        }
+    } catch (error) {
+        poDraft = null;
+    }
+
+    if (!poFormWasPosted && poDraft && Array.isArray(poDraft.items) && poDraft.items.length > 0) {
+        if (window.confirm('An unsaved PO draft from ' + new Date(poDraft.savedAt).toLocaleString() + ' was found. Restore it?')) {
+            poDraftRestored = true;
+        } else {
+            try { localStorage.removeItem(poDraftKey); } catch (error) {}
+            poDraft = null;
+        }
+    }
+
+    function savePoDraft() {
+        var form = document.getElementById('purchaseOrderForm');
+        if (!form || !poLines.length) return;
+        var fields = ['po_number', 'po_date', 'supplier_id', 'fund_id', 'supplier_address', 'mode_of_procurement_id', 'place_of_delivery', 'delivery_term_days', 'expected_delivery_date', 'document_total_amount', 'po_entry_status'];
+        var draft = { savedAt: Date.now(), fields: {}, items: poLines };
+        fields.forEach(function (name) {
+            var field = form.elements.namedItem(name);
+            if (field) draft.fields[name] = field.value;
+        });
+        var hasHeaderData = ['po_number', 'supplier_id', 'fund_id', 'supplier_address', 'mode_of_procurement_id', 'delivery_term_days', 'document_total_amount'].some(function (name) {
+            return String(draft.fields[name] || '').trim() !== '';
+        }) || (draft.fields.place_of_delivery || '') !== 'University of Antique' || (draft.fields.po_entry_status || 'full') !== 'full';
+        var hasItemData = poLines.some(function (item) {
+            return item.item_type !== 'supply' || String(item.stock_catalog_id || '') !== '' || String(item.account_code_id || '') !== '' || String(item.classification_id || '') !== '' || String(item.item_description || '').trim() !== '' || String(item.unit_of_measure_id || '') !== '' || String(item.quantity || '1') !== '1' || !['0', '0.0', '0.00'].includes(String(item.unit_cost || '0.00'));
+        });
+        try {
+            if (hasHeaderData || hasItemData) localStorage.setItem(poDraftKey, JSON.stringify(draft));
+            else localStorage.removeItem(poDraftKey);
+        } catch (error) {}
+    }
     var activeIndex = -1;
     var currentFilter = 'all';
     var searchTerm = '';
@@ -1465,6 +1510,7 @@ document.addEventListener('DOMContentLoaded', function () {
         el.lineTotalSoFar && (el.lineTotalSoFar.textContent = formatNumber(sum));
         el.footerLineCount && (el.footerLineCount.textContent = total + ' line(s)');
         el.poGrandTotal && (el.poGrandTotal.textContent = formatNumber(sum));
+        savePoDraft();
     }
 
     function loadLineEditor(index) {
@@ -1873,8 +1919,15 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         field.addEventListener('change', function () {
             validateHeaderField(this);
+            savePoDraft();
         });
+        field.addEventListener('input', savePoDraft);
     });
+    var poNumberInput = document.getElementById('po_number');
+    if (poNumberInput) {
+        poNumberInput.addEventListener('input', savePoDraft);
+        poNumberInput.addEventListener('change', savePoDraft);
+    }
 
     if (form) {
         form.addEventListener('submit', function(e) {
@@ -1948,11 +2001,42 @@ document.addEventListener('DOMContentLoaded', function () {
         entryStatusInput.addEventListener('change', function() {
             poEntryIsPartial();
             updateGrandTotal();
+            savePoDraft();
         });
     }
 
     // init state
-    if (typeof poLinesFromPhp !== 'undefined' && poLinesFromPhp.length > 0) {
+    if (poDraftRestored) {
+        Object.keys(poDraft.fields || {}).forEach(function (name) {
+            var field = form && form.elements.namedItem(name);
+            if (field) field.value = String(poDraft.fields[name] == null ? '' : poDraft.fields[name]);
+        });
+        var allowedTypes = ['supply', 'semi_expendable', 'equipment'];
+        poLines = poDraft.items.slice(0, 500).map(function (item, index) {
+            var type = allowedTypes.indexOf(item.item_type) !== -1 ? item.item_type : 'supply';
+            var quantity = String(item.quantity == null ? '1' : item.quantity);
+            var unitCost = String(item.unit_cost == null ? '0.00' : item.unit_cost);
+            return {
+                index: index,
+                item_type: type,
+                semi_expendable_type: type === 'semi_expendable' ? (item.semi_expendable_type === 'high_value' ? 'high_value' : 'low_value') : '',
+                stock_catalog_id: String(item.stock_catalog_id || ''),
+                account_code_id: String(item.account_code_id || ''),
+                classification_id: String(item.classification_id || ''),
+                item_description: String(item.item_description || '').slice(0, 16383),
+                quantity: quantity,
+                unit_of_measure_id: String(item.unit_of_measure_id || ''),
+                unit_cost: unitCost,
+                line_total: Math.round((parseFloat(quantity || 0) * parseFloat(unitCost || 0)) * 100) / 100,
+                is_complete: false
+            };
+        });
+        poEntryIsPartial();
+    }
+
+    if (poLines.length > 0) {
+        renderLineList(); loadLineEditor(0);
+    } else if (typeof poLinesFromPhp !== 'undefined' && poLinesFromPhp.length > 0) {
         poLines = poLinesFromPhp.slice();
         renderLineList(); loadLineEditor(0);
     } else if (poLines.length === 0) {
@@ -2359,15 +2443,16 @@ document.addEventListener('DOMContentLoaded', function () {
         var pdVal = poDateInput && poDateInput.value ? poDateInput.value : '';
         var days = parseInt(deliveryTermInput && deliveryTermInput.value, 10);
         days = isNaN(days) ? 0 : days;
-        if (!pdVal) { expectedDeliveryInput.value = ''; return; }
+        if (!pdVal) { expectedDeliveryInput.value = ''; savePoDraft(); return; }
         var parts = pdVal.split('-');
-        if (parts.length !== 3) { expectedDeliveryInput.value = ''; return; }
+        if (parts.length !== 3) { expectedDeliveryInput.value = ''; savePoDraft(); return; }
         var d = new Date(parts[0], parseInt(parts[1],10) - 1, parts[2]);
         d.setDate(d.getDate() + days);
         var yyyy = d.getFullYear();
         var mm = String(d.getMonth() + 1).padStart(2, '0');
         var dd = String(d.getDate()).padStart(2, '0');
         expectedDeliveryInput.value = yyyy + '-' + mm + '-' + dd;
+        savePoDraft();
     }
 
     if (poDateInput) poDateInput.addEventListener('change', computeExpectedDate);
@@ -2389,6 +2474,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
         supplierAddressInput.value = addr;
+        savePoDraft();
         supplierAddressInput.placeholder = addr
             ? ''
             : 'No address on file - type manually';
