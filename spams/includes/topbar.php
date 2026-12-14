@@ -418,7 +418,9 @@ if (!$topbarNotificationCacheHit) {
         ],
     ];
 }
-$userPhotoUrl = upload_url($userPhotoPath);
+$userPhotoUrl = $userPhotoPath !== '' && is_file(upload_absolute_path($userPhotoPath))
+    ? upload_url($userPhotoPath)
+    : '';
 $notificationBadgeCount =
     $pendingDistributionUnits +
     $pendingReceivingCount +
@@ -444,23 +446,24 @@ $hasNotifications = $notificationBadgeCount > 0;
         <div class="topbar-actions d-flex align-items-center gap-3">
             <form class="d-none d-lg-flex align-items-center" method="get" action="<?php echo base_url('modules/search/index.php'); ?>" role="search">
                 <div class="input-group input-group-sm ua-style-width-min-360px-28vw-740996a">
-                    <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
-                    <input type="search" class="form-control" name="q" value="<?php echo h((string) ($_GET['q'] ?? '')); ?>" placeholder="Search records...">
+                    <span class="input-group-text bg-body"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <label class="visually-hidden" for="globalRecordSearch">Search records</label>
+                    <input type="search" id="globalRecordSearch" class="form-control" name="q" value="<?php echo h((string) ($_GET['q'] ?? '')); ?>" placeholder="Search records...">
                 </div>
             </form>
-            <a class="btn btn-outline-secondary btn-sm d-lg-none" href="<?php echo base_url('modules/search/index.php'); ?>" title="Search">
-                <i class="bi bi-search"></i>
+            <a class="btn btn-outline-secondary btn-sm d-lg-none" href="<?php echo base_url('modules/search/index.php'); ?>" title="Search" aria-label="Search records">
+                <i class="bi bi-search" aria-hidden="true"></i>
             </a>
-            <a class="btn btn-outline-secondary btn-sm position-relative" href="<?php echo base_url('modules/messages/index.php'); ?>" title="Messages" id="topbarMessageLink">
-                <i class="bi bi-chat-dots"></i>
+            <a class="btn btn-outline-secondary btn-sm position-relative" href="<?php echo base_url('modules/messages/index.php'); ?>" title="Messages" aria-label="Messages, <?php echo (int) $unreadMessageCount; ?> unread" id="topbarMessageLink">
+                <i class="bi bi-chat-dots" aria-hidden="true"></i>
                 <span id="topbarMessageBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-primary <?php echo $unreadMessageCount > 0 ? '' : 'd-none'; ?>">
                     <?php echo h((string) $unreadMessageCount); ?>
                 </span>
             </a>
             <?php if ($hasNotifications): ?>
                 <div class="dropdown">
-                    <button class="btn btn-outline-secondary btn-sm position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-bell"></i>
+                    <button class="btn btn-outline-secondary btn-sm position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Supply and property notifications, <?php echo (int) $notificationBadgeCount; ?> items">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
                         <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-warning">
                             <?php echo h((string) $notificationBadgeCount); ?>
                         </span>
@@ -716,5 +719,5 @@ if ($activeMenuItem) {
 render_page_header((string) ($pageTitle ?? 'Dashboard'), $pageBreadcrumbs, $page_header_action ?? null);
 ?>
 
-<main id="main" class="page-body mt-3">
+<main id="main" class="page-body mt-3" tabindex="-1">
     <div class="container-fluid page-shell">

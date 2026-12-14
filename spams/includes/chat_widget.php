@@ -199,12 +199,13 @@ if ($chatDb && $chatCurrentUserId > 0) {
                 <div class="fw-semibold" id="chatWidgetTitle">Messages</div>
                 <div class="small text-muted" id="chatWidgetSubtitle">Recent conversations</div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="chatWidgetBack">
-                <i class="bi bi-arrow-left"></i>
+            <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="chatWidgetBack" aria-label="Back to conversations">
+                <i class="bi bi-arrow-left" aria-hidden="true"></i>
             </button>
         </div>
 
         <div class="chat-widget-select-wrap" id="chatWidgetSelectWrap">
+            <label class="visually-hidden" for="chatWidgetUserSelect">Choose a conversation or start a chat</label>
             <select class="form-select form-select-sm" id="chatWidgetUserSelect" data-no-select2>
                 <option value="">Start new chat...</option>
                 <option value="__general__">General Group Chat</option>
@@ -257,6 +258,7 @@ if ($chatDb && $chatCurrentUserId > 0) {
                     <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                     <input type="hidden" name="recipient_user_id" id="chatWidgetRecipientId" value="">
                     <input type="hidden" name="subject" value="">
+                    <label class="visually-hidden" for="chatWidgetMessageBody">Message</label>
                     <textarea class="form-control form-control-sm" id="chatWidgetMessageBody" name="message_body" rows="2" placeholder="Type your message..." required></textarea>
                     <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
                         <span class="small text-muted d-none" id="chatWidgetStatus"></span>

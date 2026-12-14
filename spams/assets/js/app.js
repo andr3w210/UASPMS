@@ -724,7 +724,7 @@ document.addEventListener('DOMContentLoaded', function () {
             toolbar.innerHTML = '' +
                 '<div class="table-page-size d-flex align-items-center gap-2">' +
                     '<label class="small text-muted mb-0">Show</label>' +
-                    '<select class="form-select form-select-sm table-page-size-select" data-no-select2>' +
+                    '<select class="form-select form-select-sm table-page-size-select" data-no-select2 aria-label="Rows per page">' +
                         '<option value="10">10</option>' +
                         '<option value="25" selected>25</option>' +
                         '<option value="50">50</option>' +
@@ -734,7 +734,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     '<span class="small text-muted">entries</span>' +
                 '</div>' +
                 '<div class="table-search-box">' +
-                    '<input type="search" class="form-control form-control-sm table-search-input" placeholder="Search table...">' +
+                    '<input type="search" class="form-control form-control-sm table-search-input" placeholder="Search table..." aria-label="Search table">' +
                 '</div>' +
                 '<div class="table-pagination-summary small text-muted"></div>';
 

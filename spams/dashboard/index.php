@@ -943,7 +943,7 @@ require_once __DIR__ . '/../includes/topbar.php';
 <section class="dashboard-v2 container-fluid px-0">
     <header class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3 mb-4">
         <div>
-            <h1 class="h2 fw-bold mb-1">Daily operations</h1>
+            <h2 class="h2 fw-bold mb-1">Daily operations</h2>
             <p class="text-secondary mb-0">As of <?php echo h(date('M j, Y')); ?></p>
         </div>
         <nav class="d-flex flex-wrap gap-2" aria-label="Dashboard shortcuts">

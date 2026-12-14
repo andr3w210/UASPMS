@@ -3,13 +3,14 @@ $path = $_SERVER['PHP_SELF'] ?? '';
 require_once __DIR__ . '/navigation.php';
 $GLOBALS['spams_shell_open'] = true;
 ?>
+<a class="visually-hidden-focusable" href="#main">Skip to main content</a>
 <div class="page">
 <aside id="spams-sidebar" class="navbar navbar-vertical navbar-expand-lg" data-bs-theme="dark">
     <div class="container-fluid">
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
-        <h1 class="navbar-brand navbar-brand-autodark">
+        <div class="navbar-brand navbar-brand-autodark">
             <a href="<?php echo base_url('dashboard/index.php'); ?>" class="spams-brand">
                 <img src="<?php echo base_url('assets/img/ua-logo.png'); ?>" alt="University of Antique" class="spams-brand-logo">
                 <span class="spams-brand-text">
@@ -17,7 +18,7 @@ $GLOBALS['spams_shell_open'] = true;
                     <small>University of Antique</small>
                 </span>
             </a>
-        </h1>
+        </div>
         <div class="collapse navbar-collapse" id="sidebar-menu">
     <ul class="navbar-nav pt-lg-3" id="sidebar-nav">
         <li class="nav-item">
