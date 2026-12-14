@@ -491,31 +491,25 @@ function property_tag_shorten(string $value, int $limit): string
             font-weight: 700;
             color: #12202f;
         }
+        .tag-warning {
+            color: #8a1c1c;
+            font-size: 1.35mm;
+            font-weight: 700;
+            line-height: 1.05;
+            min-width: 0;
+        }
         .tag-footer {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-end;
             gap: 1.2mm;
             min-width: 0;
-        }
-        .tag-pill {
-            display: inline-flex;
-            align-items: center;
-            border: 0.15mm solid #a8b4c0;
-            border-radius: 99px;
-            padding: 0.2mm 0.9mm 0.25mm;
-            font-size: 1.72mm;
-            font-weight: 700;
-            letter-spacing: 0.04mm;
-            text-transform: uppercase;
-            color: #34404c;
-            background: #fff;
-            flex: 0 0 auto;
         }
         .tag-code {
             font-size: 1.84mm;
             font-weight: 700;
             color: #444;
+            text-align: right;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -589,7 +583,7 @@ function property_tag_shorten(string $value, int $limit): string
                         <div class="tag-meta"><strong>SN:</strong> <?php echo h($serialLabel); ?></div>
                     </div>
                     <div class="tag-footer">
-                        <span class="tag-pill">Scan To Verify</span>
+                        <span class="tag-warning">Do not remove or alter this tag.<br>Report damage to the Supply Office.</span>
                         <span class="tag-code"><?php echo h('Acq: ' . $dateAcquiredLabel); ?></span>
                     </div>
                 </div>

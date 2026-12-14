@@ -7,6 +7,7 @@ $db = db();
 $distributionId = (int) ($_GET['id'] ?? 0);
 $detailId = (int) ($_GET['detail_id'] ?? 0);
 $isShort = ($_GET['print_format'] ?? 'long') === 'short';
+$viewMode = ($_GET['view_mode'] ?? 'grouped') === 'detailed' ? 'detailed' : 'grouped';
 $copyCount = max(1, min(20, (int) ($_GET['copies'] ?? 2)));
 $extraRows = max(0, min(25, (int) ($_GET['extra_rows'] ?? 0)));
 
@@ -40,7 +41,7 @@ write_audit_log($db, [
     'record_type' => 'distribution_print',
     'action_name' => 'print_acknowledgment_receipt',
     'description' => 'Opened acknowledgment receipt print page for ' . (string) ($header['document_no'] ?: $header['system_reference']) . '.',
-    'new_values' => ['print_format' => $isShort ? 'short' : 'long', 'detail_id' => $detailId ?: null],
+    'new_values' => ['print_format' => $isShort ? 'short' : 'long', 'view_mode' => $viewMode, 'detail_id' => $detailId ?: null],
     'route_path' => 'modules/distributions/acknowledgment_receipt.php',
 ]);
 
@@ -77,6 +78,38 @@ if ($detailId > 0 && !$rows) {
     exit('Distributed item not found.');
 }
 
+$printRows = $rows;
+if ($viewMode === 'grouped') {
+    $groupedRows = [];
+    foreach ($rows as $row) {
+        $unitLabel = trim((string) ($row['abbreviation'] ?? $row['uom_name'] ?? ''));
+        $groupKey = serialize([
+            trim((string) ($row['classification_name'] ?? '')),
+            trim((string) ($row['item_description'] ?? '')),
+            $unitLabel,
+        ]);
+        if (!isset($groupedRows[$groupKey])) {
+            $groupedRows[$groupKey] = $row;
+            $groupedRows[$groupKey]['receipt_quantity'] = 0.0;
+            $groupedRows[$groupKey]['unit_identities'] = [];
+        }
+
+        $groupedRows[$groupKey]['receipt_quantity'] += !empty($row['detail_id'])
+            ? 1
+            : (float) ($row['quantity_distributed'] ?? 0);
+        $identityParts = array_filter([
+            trim((string) ($row['brand'] ?? '')) !== '' ? 'Brand: ' . trim((string) $row['brand']) : '',
+            trim((string) ($row['model'] ?? '')) !== '' ? 'Model: ' . trim((string) $row['model']) : '',
+            trim((string) ($row['serial_no'] ?? '')) !== '' ? 'Serial Number: ' . trim((string) $row['serial_no']) : '',
+            trim((string) ($row['property_number'] ?? '')) !== '' ? 'Property No.: ' . trim((string) $row['property_number']) : '',
+        ]);
+        if ($identityParts) {
+            $groupedRows[$groupKey]['unit_identities'][] = implode(' - ', $identityParts);
+        }
+    }
+    $printRows = array_values($groupedRows);
+}
+
 $issuedBy = employee_resolve_supply_office_head($db);
 $middle = trim((string) ($issuedBy['middle_name'] ?? ''));
 $issuedByName = trim(implode(' ', array_filter([
@@ -89,11 +122,11 @@ if (!empty($issuedBy['suffix_name'])) {
     $issuedByName .= ', ' . trim((string) $issuedBy['suffix_name']);
 }
 $issuedByTitle = trim((string) ($issuedBy['position_title'] ?? ''));
-$rowCount = count($rows) + $extraRows;
+$rowCount = count($printRows) + $extraRows;
 $shortSheetCount = (int) ceil($copyCount / 2);
 $controlNo = (string) ($header['document_no'] ?: $header['system_reference']);
 $detailParam = $detailId > 0 ? '&detail_id=' . $detailId : '';
-$renderReceipt = static function () use ($rows, $rowCount, $header, $controlNo, $issuedByName, $issuedByTitle): void {
+$renderReceipt = static function () use ($printRows, $viewMode, $rowCount, $header, $controlNo, $issuedByName, $issuedByTitle): void {
 ?>
 <section class="receipt">
     <header class="letterhead">
@@ -108,17 +141,17 @@ $renderReceipt = static function () use ($rows, $rowCount, $header, $controlNo, 
     <table class="items">
         <thead><tr><th>Item<br>No.</th><th>Qnty.</th><th>Unit</th><th>Description</th><th>Remarks</th></tr></thead>
         <tbody>
-        <?php foreach ($rows as $index => $row): ?>
+        <?php foreach ($printRows as $index => $row): ?>
             <?php $unit = trim((string) ($row['abbreviation'] ?? $row['uom_name'] ?? '')); ?>
             <tr>
                 <td><?php echo $index + 1; ?></td>
-                <td><?php echo h(format_quantity($row['detail_id'] ? 1 : $row['quantity_distributed'])); ?></td>
+                <td><?php echo h(format_quantity($viewMode === 'grouped' ? $row['receipt_quantity'] : (!empty($row['detail_id']) ? 1 : $row['quantity_distributed']))); ?></td>
                 <td><?php echo h($unit); ?></td>
-                <td><?php $classification = trim((string) ($row['classification_name'] ?? '')); $description = trim((string) ($row['item_description'] ?? '')); echo h($classification !== '' ? $classification . ' - ' . $description : $description); ?><?php $identity = array_filter(['Brand: ' . trim((string) ($row['brand'] ?? '')), 'Model: ' . trim((string) ($row['model'] ?? '')), 'Serial Number: ' . trim((string) ($row['serial_no'] ?? ''))], static function ($value): bool { return !preg_match('/^\w+:\s*$/', $value); }); if ($identity): ?><small><?php echo h(implode(' - ', $identity)); ?></small><?php endif; ?><?php if (!empty($row['property_number'])): ?><small>Property No.: <?php echo h($row['property_number']); ?></small><?php endif; ?></td>
+                <td><?php $classification = trim((string) ($row['classification_name'] ?? '')); $description = trim((string) ($row['item_description'] ?? '')); echo h($classification !== '' ? $classification . ' - ' . $description : $description); ?><?php if ($viewMode === 'grouped'): ?><?php foreach ($row['unit_identities'] as $identity): ?><small><?php echo h($identity); ?></small><?php endforeach; ?><?php else: ?><?php $identity = array_filter(['Brand: ' . trim((string) ($row['brand'] ?? '')), 'Model: ' . trim((string) ($row['model'] ?? '')), 'Serial Number: ' . trim((string) ($row['serial_no'] ?? ''))], static function ($value): bool { return !preg_match('/^\w+:\s*$/', $value); }); if ($identity): ?><small><?php echo h(implode(' - ', $identity)); ?></small><?php endif; ?><?php if (!empty($row['property_number'])): ?><small>Property No.: <?php echo h($row['property_number']); ?></small><?php endif; ?><?php endif; ?></td>
                 <td></td>
             </tr>
         <?php endforeach; ?>
-        <?php for ($i = count($rows); $i < $rowCount; $i++): ?><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr><?php endfor; ?>
+        <?php for ($i = count($printRows); $i < $rowCount; $i++): ?><tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr><?php endfor; ?>
         </tbody>
     </table>
     <table class="signatures">
@@ -145,12 +178,15 @@ $renderReceipt = static function () use ($rows, $rowCount, $header, $controlNo, 
 </style>
 </head><body>
 <nav class="toolbar">
-<a href="<?php echo h(base_url('modules/distributions/acknowledgment_receipt.php?id=' . $distributionId . $detailParam . '&print_format=long&extra_rows=' . $extraRows)); ?>" class="<?php echo !$isShort ? 'active' : ''; ?>">Long</a>
-<a href="<?php echo h(base_url('modules/distributions/acknowledgment_receipt.php?id=' . $distributionId . $detailParam . '&print_format=short&copies=' . $copyCount . '&extra_rows=' . $extraRows)); ?>" class="<?php echo $isShort ? 'active' : ''; ?>">Short</a>
+<a href="<?php echo h(base_url('modules/distributions/acknowledgment_receipt.php?id=' . $distributionId . $detailParam . '&print_format=long&view_mode=' . $viewMode . '&extra_rows=' . $extraRows)); ?>" class="<?php echo !$isShort ? 'active' : ''; ?>">Long</a>
+<a href="<?php echo h(base_url('modules/distributions/acknowledgment_receipt.php?id=' . $distributionId . $detailParam . '&print_format=short&view_mode=' . $viewMode . '&copies=' . $copyCount . '&extra_rows=' . $extraRows)); ?>" class="<?php echo $isShort ? 'active' : ''; ?>">Short</a>
+<a href="<?php echo h(base_url('modules/distributions/acknowledgment_receipt.php?id=' . $distributionId . $detailParam . '&print_format=' . ($isShort ? 'short' : 'long') . '&view_mode=grouped&copies=' . $copyCount . '&extra_rows=' . $extraRows)); ?>" class="<?php echo $viewMode === 'grouped' ? 'active' : ''; ?>">Grouped</a>
+<a href="<?php echo h(base_url('modules/distributions/acknowledgment_receipt.php?id=' . $distributionId . $detailParam . '&print_format=' . ($isShort ? 'short' : 'long') . '&view_mode=detailed&copies=' . $copyCount . '&extra_rows=' . $extraRows)); ?>" class="<?php echo $viewMode === 'detailed' ? 'active' : ''; ?>">Detailed</a>
 <button type="button" onclick="window.print()">Print</button>
 <form method="get">
     <input type="hidden" name="id" value="<?php echo $distributionId; ?>">
     <input type="hidden" name="print_format" value="<?php echo $isShort ? 'short' : 'long'; ?>">
+    <input type="hidden" name="view_mode" value="<?php echo h($viewMode); ?>">
     <?php if ($detailId > 0): ?><input type="hidden" name="detail_id" value="<?php echo $detailId; ?>"><?php endif; ?>
     <?php if ($isShort): ?><label>Copies <input type="number" name="copies" min="1" max="20" value="<?php echo $copyCount; ?>"></label><?php endif; ?>
     <label>Extra blank rows <input type="number" name="extra_rows" min="0" max="25" value="<?php echo $extraRows; ?>"></label>

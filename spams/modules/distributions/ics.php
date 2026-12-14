@@ -352,7 +352,7 @@ $tagPrintUrl = $detailId > 0
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>ICS <?php echo h($header['document_no'] ?? $header['system_reference']); ?></title>
     <style>
-        @page { size: 8.5in 13in; margin: <?php echo $isShort ? '0.5in 0.07in 0.07in 0.07in' : '0.5in 0.07in 0.07in 0.07in'; ?>; }
+        @page { size: 8.5in 13in; margin: <?php echo $isShort ? '0.5in 0.07in 0.07in 0.07in' : '0.5in'; ?>; }
         body { margin: 0; font-size: 12px; color: #000; font-family: "Times New Roman", serif; }
         table { font-size: 12px; }
         .print-shell { width: 100%; max-width: none !important; margin: 0 auto; padding: 0; }
