@@ -568,6 +568,36 @@ $displayPrintNo = $legacyAssetId > 0
         : ($documentPrintNo !== '' ? $documentPrintNo : $officePrintNo));
 $blankRows = $extraRows;
 $shortSheetCount = (int) ceil($copyCount / 2);
+
+if (($_GET['export'] ?? '') === 'xlsx' && $rows && $validationError === '') {
+    $xlsxRows = [
+        ['INVENTORY CUSTODIAN SLIP'],
+        ['Entity Name', APP_NAME, 'ICS No.', $displayPrintNo],
+        ['Fund Cluster', $fundCluster, 'Office', $selectedOfficeName],
+        ['Type', $subtypeLabel],
+        ['Quantity', 'Unit', 'Unit Cost', 'Total Cost', 'Description', 'Inventory Item No.', 'Estimated Useful Life'],
+    ];
+    foreach ($printRows as $row) {
+        $classification = trim((string) ($row['classification_name'] ?? ''));
+        $description = trim((string) ($row['item_description'] ?? ''));
+        $description = trim($classification . ($classification !== '' && $description !== '' ? ' - ' : '') . $description);
+        $identityLines = $itemIdentityLines((array) $row);
+        if ($identityLines) $description .= "\n" . implode("\n", $identityLines);
+        $quantity = (float) ($row['quantity'] ?? 1);
+        $unitCost = (float) ($row['unit_cost'] ?? 0);
+        $usefulLife = (int) ($row['useful_life_years'] ?? 0);
+        $usefulLifeText = $usefulLife > 0 ? $usefulLife . ' yr' . ($usefulLife > 1 ? 's' : '') : '';
+        $xlsxRows[] = [$quantity, (string) ($row['abbreviation'] ?? 'unit'), $unitCost, (float) ($row['line_total'] ?? 0), $description, (string) ($row['property_number'] ?? ''), $usefulLifeText];
+    }
+    for ($i = 0; $i < $blankRows; $i++) $xlsxRows[] = ['', '', '', '', '', '', ''];
+    $xlsxRows[] = ['Received from:', '', '', '', 'Received by:'];
+    $xlsxRows[] = [$supplyHeadName, '', '', '', $recipientHeadName];
+    $xlsxRows[] = ['Signature Over Printed Name', '', '', '', 'Signature Over Printed Name'];
+    $xlsxRows[] = [trim($supplyHeadTitle . ($supplyOfficeName !== '' ? ' / ' . $supplyOfficeName : '')), '', '', '', trim($recipientHeadTitle . ($recipientOfficeName !== '' ? ' / ' . $recipientOfficeName : ''))];
+    $xlsxRows[] = ['Designation/Office', '', '', '', 'Designation/Office'];
+    $xlsxRows[] = ['Date', '', '', '', 'Date'];
+    export_xlsx_matrix('ICS-' . (string) ($selectedOfficeName !== '' ? $selectedOfficeName : $officeId) . '.xlsx', $xlsxRows, [12, 12, 14, 14, 48, 24, 20]);
+}
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -633,6 +663,7 @@ $shortSheetCount = (int) ceil($copyCount / 2);
                 <?php endif; ?>
                 <?php if (($officeId > 0 || $legacyAssetId > 0) && $rows): ?>
                     <a href="<?php echo h(base_url('modules/distributions/ics_office.php?office_id=' . $officeId . '&print_format=' . $printFormat . '&semi_type=' . urlencode($semiType) . '&view_mode=' . $viewMode . '&extra_rows=' . $extraRows . ($isShort ? '&copies=' . $copyCount : '') . ($legacyAssetId > 0 ? '&legacy_asset_id=' . $legacyAssetId : '') . '&print=1')); ?>" class="btn btn-primary">Print Current Result</a>
+                    <?php if ($validationError === ''): ?><a href="<?php echo h(base_url('modules/distributions/ics_office.php?office_id=' . $officeId . '&print_format=' . $printFormat . '&semi_type=' . urlencode($semiType) . '&view_mode=' . $viewMode . '&extra_rows=' . $extraRows . ($isShort ? '&copies=' . $copyCount : '') . ($legacyAssetId > 0 ? '&legacy_asset_id=' . $legacyAssetId : '') . '&export=xlsx')); ?>" class="btn btn-outline-success">Export .xlsx</a><?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

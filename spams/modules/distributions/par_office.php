@@ -527,6 +527,31 @@ $displayPrintNo = $legacyAssetId > 0
         : ($documentPrintNo !== '' ? $documentPrintNo : $officePrintNo));
 $blankRows = $extraRows;
 $shortSheetCount = (int) ceil($copyCount / 2);
+
+if (($_GET['export'] ?? '') === 'xlsx' && $rows && $validationError === '') {
+    $xlsxRows = [
+        ['PROPERTY ACKNOWLEDGMENT RECEIPT'],
+        ['Entity Name', APP_NAME, 'PAR No.', $displayPrintNo],
+        ['Fund Cluster', $fundCluster, 'Office', $selectedOfficeName],
+        ['Quantity', 'Unit', 'Description', 'Property Number', 'Date Acquired', 'Amount'],
+    ];
+    foreach ($printRows as $row) {
+        $classification = trim((string) ($row['classification_name'] ?? ''));
+        $description = trim((string) ($row['item_description'] ?? ''));
+        $description = trim($classification . ($classification !== '' && $description !== '' ? ' - ' : '') . $description);
+        $identityLines = array_map(static fn($line) => trim(html_entity_decode(strip_tags((string) $line), ENT_QUOTES, 'UTF-8')), $itemIdentityLines((array) $row));
+        if ($identityLines) $description .= "\n" . implode("\n", $identityLines);
+        $xlsxRows[] = [(float) ($row['quantity'] ?? 1), (string) ($row['abbreviation'] ?? 'unit'), $description, (string) ($row['property_number'] ?? ''), (string) format_date($row['date_acquired'] ?? null, 'm/d/Y'), (float) ($row['line_total'] ?? 0)];
+    }
+    for ($i = 0; $i < $blankRows; $i++) $xlsxRows[] = ['', '', '', '', '', ''];
+    $xlsxRows[] = ['Received by:', '', '', 'Issued by:'];
+    $xlsxRows[] = [$recipientHeadName, '', '', $supplyHeadName];
+    $xlsxRows[] = ['Signature over Printed Name of End User', '', '', 'Signature over Printed Name of Supply and/or Property Custodian'];
+    $xlsxRows[] = [trim($recipientHeadTitle . ($recipientOfficeName !== '' ? ' / ' . $recipientOfficeName : '')), '', '', trim($supplyHeadTitle . ($supplyOfficeName !== '' ? ' / ' . $supplyOfficeName : ''))];
+    $xlsxRows[] = ['Designation/Office', '', '', 'Designation/Office'];
+    $xlsxRows[] = ['Date', '', '', 'Date'];
+    export_xlsx_matrix('PAR-' . (string) ($selectedOfficeName !== '' ? $selectedOfficeName : $officeId) . '.xlsx', $xlsxRows, [12, 12, 48, 24, 16, 14]);
+}
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -599,6 +624,7 @@ $shortSheetCount = (int) ceil($copyCount / 2);
                 <?php endif; ?>
                 <?php if (($officeId > 0 || $legacyAssetId > 0) && $rows): ?>
                     <a href="<?php echo h(base_url('modules/distributions/par_office.php?office_id=' . $officeId . '&print_format=' . $printFormat . '&view_mode=' . $viewMode . '&extra_rows=' . $extraRows . ($isShort ? '&copies=' . $copyCount : '') . ($legacyAssetId > 0 ? '&legacy_asset_id=' . $legacyAssetId : '') . '&print=1')); ?>" class="btn btn-primary">Print Current Result</a>
+                    <?php if ($validationError === ''): ?><a href="<?php echo h(base_url('modules/distributions/par_office.php?office_id=' . $officeId . '&print_format=' . $printFormat . '&view_mode=' . $viewMode . '&extra_rows=' . $extraRows . ($isShort ? '&copies=' . $copyCount : '') . ($legacyAssetId > 0 ? '&legacy_asset_id=' . $legacyAssetId : '') . '&export=xlsx')); ?>" class="btn btn-outline-success">Export .xlsx</a><?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>
