@@ -1375,11 +1375,11 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Search</label>
-                                <input type="text" name="q" class="form-control" value="<?php echo h($search); ?>" placeholder="Property no., serial no., description, brand, model, accountable office, or accountable person">
+                                <input type="search" name="q" id="returnAssetPickerSearch" class="form-control" value="<?php echo h($search); ?>" placeholder="Property no., serial no., description, brand, model, office, or accountable person">
                             </div>
                             <div class="col-md-2 d-flex gap-2">
                                 <button type="submit" class="btn btn-primary w-100">Apply</button>
-                                <a href="<?php echo base_url('modules/returns/index.php'); ?>" class="btn btn-outline-secondary">Reset</a>
+                                <a href="<?php echo base_url('modules/returns/index.php'); ?>" class="link-secondary text-nowrap px-2">Reset</a>
                             </div>
                         </form>
                     </div>
@@ -1431,15 +1431,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <div>
                                                 <div class="return-workspace-eyebrow">Item Browser</div>
                                                 <h6 class="mb-1">Select Assets To Receive</h6>
-                                                <div class="text-muted small">Search the loaded list, tick one or more assets, and review the details before posting the return.</div>
+                                                <div class="text-muted small">Use the filters above, select assets, and review the details before posting the return.</div>
                                             </div>
                                             <span class="badge rounded-pill text-bg-light" id="returnSelectionCount"><?php echo count($form['distribution_item_detail_ids']) > 0 ? number_format(count($form['distribution_item_detail_ids'])) : '0'; ?> selected</span>
-                                        </div>
-                                        <div class="return-picker-toolbar">
-                                            <div class="input-group">
-                                                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                                <input type="search" class="form-control" id="returnAssetPickerSearch" placeholder="Search inside loaded assets">
-                                            </div>
                                         </div>
                                         <div class="return-picker-list" id="returnAssetPickerList">
                                             <?php if ($available): ?>
@@ -1685,10 +1679,14 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <h6 class="report-filter-title mb-1">Print Posted Returns</h6>
                                 <div class="small text-muted">Tick posted return records below, then print them together by form type.</div>
                             </div>
-                            <div class="d-flex gap-2 flex-wrap">
-                                <button type="button" class="btn btn-outline-secondary btn-sm" id="postedReturnsSelectAll">Select all</button>
-                                <button type="button" class="btn btn-outline-primary btn-sm" id="printSelectedRrsp">Print Selected RRSP</button>
-                                <button type="button" class="btn btn-outline-primary btn-sm" id="printSelectedRrpe">Print Selected RRPE</button>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" id="printSelectedDropdown" data-bs-toggle="dropdown" aria-expanded="false" disabled>Print selected</button>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="printSelectedDropdown">
+                                        <li><button type="button" class="dropdown-item" id="printSelectedRrsp" disabled>RRSP - Semi-Expendable</button></li>
+                                        <li><button type="button" class="dropdown-item" id="printSelectedRrpe" disabled>RRPE - Equipment</button></li>
+                                    </ul>
+                                </div>
                                 <span class="badge text-bg-light align-self-center"><span id="postedReturnsSelectedCount">0</span> selected</span>
                             </div>
                         </div>
@@ -1818,9 +1816,9 @@ document.addEventListener('DOMContentLoaded', function () {
     var sourceInput = document.getElementById('returnSourceType');
     var legacyInput = document.getElementById('returnLegacyAssetId');
     var postedReturnCheckboxes = Array.prototype.slice.call(document.querySelectorAll('.posted-return-checkbox'));
-    var postedReturnsSelectAll = document.getElementById('postedReturnsSelectAll');
     var postedReturnsSelectAllTable = document.getElementById('postedReturnsSelectAllTable');
     var postedReturnsSelectedCount = document.getElementById('postedReturnsSelectedCount');
+    var printSelectedDropdown = document.getElementById('printSelectedDropdown');
     var printSelectedRrsp = document.getElementById('printSelectedRrsp');
     var printSelectedRrpe = document.getElementById('printSelectedRrpe');
 
@@ -1835,6 +1833,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var allChecked = postedReturnCheckboxes.length > 0 && checkedCount === postedReturnCheckboxes.length;
         if (postedReturnsSelectedCount) {
             postedReturnsSelectedCount.textContent = String(checkedCount);
+        }
+        if (printSelectedDropdown) {
+            printSelectedDropdown.disabled = checkedCount === 0;
+        }
+        if (printSelectedRrsp) {
+            printSelectedRrsp.disabled = selectedPostedReturns('semi_expendable').length === 0;
+        }
+        if (printSelectedRrpe) {
+            printSelectedRrpe.disabled = selectedPostedReturns('equipment').length === 0;
         }
         if (postedReturnsSelectAllTable) {
             postedReturnsSelectAllTable.checked = allChecked;
@@ -1861,12 +1868,6 @@ document.addEventListener('DOMContentLoaded', function () {
         window.open('<?php echo h(base_url('modules/reports/')); ?>' + reportPath + '?' + params + '&print=1', '_blank');
     }
 
-    if (postedReturnsSelectAll) {
-        postedReturnsSelectAll.addEventListener('click', function () {
-            var checkedCount = selectedPostedReturns('').length;
-            setPostedReturnSelection(checkedCount !== postedReturnCheckboxes.length);
-        });
-    }
     if (postedReturnsSelectAllTable) {
         postedReturnsSelectAllTable.addEventListener('change', function () {
             setPostedReturnSelection(postedReturnsSelectAllTable.checked);

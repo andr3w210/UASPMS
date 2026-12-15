@@ -2472,11 +2472,6 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 Actions
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
-                                <?php if ($source === 'system'): ?>
-                                    <li><a class="dropdown-item" href="<?php echo base_url('modules/returns/index.php?detail_id=' . (int) $asset['id']); ?>">Return</a></li>
-                                <?php else: ?>
-                                    <li><a class="dropdown-item" href="<?php echo base_url('modules/returns/index.php?source=legacy&legacy_asset_id=' . (int) $asset['id']); ?>">Return</a></li>
-                                <?php endif; ?>
                                 <li><a class="dropdown-item" href="<?php echo base_url('modules/transfers/index.php?mode=direct&asset_key=' . urlencode($assetKey)); ?>">Transfer Accountability</a></li>
                                 <li><hr class="dropdown-divider"></li>
 
