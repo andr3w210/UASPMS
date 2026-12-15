@@ -1001,6 +1001,26 @@ function return_pool_normalize_disposition(string $status): string
     return $status === 'ready_for_reissue' ? 'ready_for_reissue' : 'pending_inspection';
 }
 
+/** Resolve the active Supply and Property Management Unit office. */
+function return_resolve_spmu_office_id(mysqli $db): int
+{
+    $stmt = $db->prepare("SELECT id FROM offices
+        WHERE is_active = 1
+          AND (office_code IN ('SPM', 'SPMU')
+               OR office_name LIKE '%Supply and Property Management Unit%'
+               OR office_name LIKE '%SPMU%')
+        ORDER BY CASE WHEN office_code = 'SPMU' THEN 0 WHEN office_code = 'SPM' THEN 1 ELSE 2 END, id ASC
+        LIMIT 1");
+    if (!$stmt) {
+        return 0;
+    }
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc() ?: null;
+    $stmt->close();
+
+    return (int) ($row['id'] ?? 0);
+}
+
 function parse_useful_life_years_input($value): ?int
 {
     if (!is_int($value) && !is_string($value)) {

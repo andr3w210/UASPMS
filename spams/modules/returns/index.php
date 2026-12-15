@@ -77,36 +77,6 @@ function return_create_batch(mysqli $db, string $systemReference, string $itemTy
     return $batchId;
 }
 
-function return_resolve_spmu_office_id(mysqli $db): int
-{
-    $stmt = $db->prepare("
-        SELECT id
-        FROM offices
-        WHERE is_active = 1
-          AND (
-              office_code IN ('SPM', 'SPMU')
-              OR office_name LIKE '%Supply and Property Management Unit%'
-              OR office_name LIKE '%SPMU%'
-          )
-        ORDER BY
-            CASE
-                WHEN office_code = 'SPMU' THEN 0
-                WHEN office_code = 'SPM' THEN 1
-                ELSE 2
-            END,
-            id ASC
-        LIMIT 1
-    ");
-    if (!$stmt) {
-        return 0;
-    }
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc() ?: null;
-    $stmt->close();
-
-    return (int) ($row['id'] ?? 0);
-}
-
 function return_resolve_spmu_employee_id(mysqli $db, int $spmuOfficeId): int
 {
     if ($spmuOfficeId <= 0) {

@@ -73,6 +73,11 @@ $tests = [
             throw new RuntimeException('Return Pool still lets a return itself determine disposal.');
         }
     },
+    'Supply office resolver is shared by Return Pool and disposal requests' => static function (): void {
+        if (!function_exists('return_resolve_spmu_office_id')) {
+            throw new RuntimeException('Supply office resolver is not loaded from a shared helper.');
+        }
+    },
     'depreciation uses 5% residual and starts next month' => static function () use ($assertNear): void {
         $result = calculate_accumulated_depreciation(100000, '2024-01-15', 5, '2025-12-31');
 

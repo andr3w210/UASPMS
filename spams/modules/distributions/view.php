@@ -18,36 +18,6 @@ function distribution_correction_options(): array
     ];
 }
 
-function distribution_resolve_spmu_office_id(mysqli $db): int
-{
-    $stmt = $db->prepare("
-        SELECT id
-        FROM offices
-        WHERE is_active = 1
-          AND (
-              office_code IN ('SPM', 'SPMU')
-              OR office_name LIKE '%Supply and Property Management Unit%'
-              OR office_name LIKE '%SPMU%'
-          )
-        ORDER BY
-            CASE
-                WHEN office_code = 'SPMU' THEN 0
-                WHEN office_code = 'SPM' THEN 1
-                ELSE 2
-            END,
-            id ASC
-        LIMIT 1
-    ");
-    if (!$stmt) {
-        return 0;
-    }
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc() ?: null;
-    $stmt->close();
-
-    return (int) ($row['id'] ?? 0);
-}
-
 function distribution_ensure_correction_schema(mysqli $db): void
 {
     // Schema mutations are migration-only; keep request path read-only.
@@ -269,7 +239,7 @@ if ($db && $distributionId > 0 && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_PO
     }
 
     if (!$errors) {
-        $spmuOfficeId = distribution_resolve_spmu_office_id($db);
+        $spmuOfficeId = return_resolve_spmu_office_id($db);
         if ($spmuOfficeId <= 0) {
             $errors[] = 'SPMU office record could not be found. Please add or activate the Supply and Property Management Unit office first.';
         }
