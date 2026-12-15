@@ -53,6 +53,9 @@ if (!$db) {
         if (!$request || ($request['form_type'] ?? '') !== 'iirup') {
             $errors[] = 'The selected request is not an IIRUP request.';
             $request = null;
+        } elseif (($request['status'] ?? '') === 'draft') {
+            $errors[] = 'Submit this draft for paper approval before printing its IIRUP.';
+            $request = null;
         }
     }
     $accountDefaultSelect = $hasAccountDefaultUsefulLifeYears

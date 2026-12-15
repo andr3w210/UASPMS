@@ -36,6 +36,9 @@ if (!$db) {
             }
             if (!$request) {
                 $errors[] = 'The selected disposal request is not a WMR request.';
+            } elseif (($request['status'] ?? '') === 'draft') {
+                $errors[] = 'Submit this draft for paper approval before printing its WMR.';
+                $request = null;
             } else {
                 $snapshot = json_decode((string) ($request['signatories_snapshot'] ?? ''), true);
                 $snapshot = inventory_report_signatory_values(is_array($snapshot) ? $snapshot : []);

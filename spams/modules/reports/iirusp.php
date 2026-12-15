@@ -33,6 +33,9 @@ if (!$db) {
     if (!$request || ($request['form_type'] ?? '') !== 'iirusp') {
         $errors[] = 'The selected request is not an IIRUSP request.';
         $request = null;
+    } elseif (($request['status'] ?? '') === 'draft') {
+        $errors[] = 'Submit this draft for paper approval before printing its IIRUSP.';
+        $request = null;
     } else {
         $snapshot = json_decode((string) ($request['signatories_snapshot'] ?? ''), true);
         $signatories = inventory_report_signatory_values(is_array($snapshot) ? $snapshot : []);

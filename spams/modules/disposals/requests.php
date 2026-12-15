@@ -6,12 +6,14 @@ $db = db();
 $page_title = 'Disposal Requests';
 $errors = [];
 $flash = get_flash();
-$requestId = (int) ($_GET['id'] ?? 0);
+$requestId = max((int) ($_GET['id'] ?? 0), (int) ($_POST['request_id'] ?? 0));
 $preselectedReturnId = (int) ($_GET['return_id'] ?? 0);
+$hasExplicitFormType = isset($_GET['form_type']);
 $preselectedFormType = trim((string) ($_GET['form_type'] ?? 'iirup'));
 if (!in_array($preselectedFormType, ['iirup', 'iirusp', 'wmr'], true)) {
     $preselectedFormType = 'iirup';
 }
+$formTypeSelection = $preselectedFormType;
 $request = null;
 $requestItems = [];
 $availableReturns = [];
@@ -115,20 +117,82 @@ function disposal_request_item_rows(mysqli $db, int $id): array
     return $rows;
 }
 
+function disposal_request_draft_for_update(mysqli $db, int $id, int $userId, bool $isAdmin): ?array
+{
+    $stmt = $db->prepare("SELECT id, request_number, form_type, created_by FROM disposal_requests WHERE id = ? AND status = 'draft' AND (created_by = ? OR ? = 1) LIMIT 1 FOR UPDATE");
+    if (!$stmt) {
+        throw new RuntimeException('Unable to load the disposal request draft.');
+    }
+    $stmt->bind_param('iii', $id, $userId, $isAdmin);
+    if (!$stmt->execute()) {
+        $stmt->close();
+        throw new RuntimeException('Unable to load the disposal request draft.');
+    }
+    $draft = $stmt->get_result()->fetch_assoc() ?: null;
+    $stmt->close();
+    if (!$draft) {
+        throw new RuntimeException('Only a draft created by you or an Administrator may be changed.');
+    }
+    return $draft;
+}
+
+function disposal_request_validate_item_type(string $formType, array $candidate): void
+{
+    $candidateForm = disposal_request_form_type_for_item_type((string) ($candidate['item_type'] ?? ''));
+    if ($candidateForm === null) {
+        throw new RuntimeException('A selected return does not have a supported property type.');
+    }
+    if ($formType !== 'wmr' && $formType !== $candidateForm) {
+        throw new RuntimeException('IIRUP accepts equipment only and IIRUSP accepts semi-expendable items only.');
+    }
+}
+
+function disposal_request_assert_not_active(mysqli $db, int $returnId): void
+{
+    $stmt = $db->prepare("SELECT dr.id FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = ? AND dr.status IN ('pending_approval', 'approved') LIMIT 1 FOR UPDATE");
+    if (!$stmt) {
+        throw new RuntimeException('Unable to check whether the return is already in an active disposal request.');
+    }
+    $stmt->bind_param('i', $returnId);
+    $stmt->execute();
+    $activeRequest = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if ($activeRequest) {
+        throw new RuntimeException('This return is already held by a pending or approved disposal request.');
+    }
+}
+
 if (!$db) {
     $errors[] = 'Unable to connect to the database.';
 } elseif (!$schemaReady) {
-    $errors[] = 'Database schema is outdated. Apply migration 138 to enable disposal requests.';
+    $errors[] = 'Database schema is outdated. Apply migration 139 to enable disposal request drafts.';
 } elseif ($supplyOfficeId <= 0) {
     $errors[] = 'Configure the Supply Office before preparing a disposal request.';
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = trim((string) ($_POST['action'] ?? ''));
-    if ($action === 'create_request') {
+    if ($action === 'create_draft') {
         request_schema_enforce([
-            'action' => ['type' => 'enum', 'enum' => ['create_request'], 'required' => true],
+            'action' => ['type' => 'enum', 'enum' => ['create_draft'], 'required' => true],
             'form_type' => ['type' => 'enum', 'enum' => ['iirup', 'iirusp', 'wmr'], 'required' => true],
-            'return_ids' => ['type' => 'list', 'items' => ['type' => 'int', 'min' => 1], 'max_items' => 100, 'required' => true],
-        ], 'action', false, 'create_request');
+            'return_id' => ['type' => 'int', 'min' => 1],
+        ], 'action', false, 'create_draft');
+    } elseif ($action === 'add_draft_item') {
+        request_schema_enforce([
+            'action' => ['type' => 'enum', 'enum' => ['add_draft_item'], 'required' => true],
+            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'return_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+        ], 'action', false, 'add_draft_item');
+    } elseif ($action === 'remove_draft_item') {
+        request_schema_enforce([
+            'action' => ['type' => 'enum', 'enum' => ['remove_draft_item'], 'required' => true],
+            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'request_item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+        ], 'action', false, 'remove_draft_item');
+    } elseif (in_array($action, ['submit_draft', 'cancel_draft'], true)) {
+        request_schema_enforce([
+            'action' => ['type' => 'enum', 'enum' => ['submit_draft', 'cancel_draft'], 'required' => true],
+            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+        ], 'action', false, $action);
     } elseif ($action === 'record_approval') {
         request_schema_enforce([
             'action' => ['type' => 'enum', 'enum' => ['record_approval'], 'required' => true],
@@ -143,121 +207,269 @@ if (!$db) {
             'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
         ], 'action', false, 'cancel_request');
     } else {
-        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_request', 'record_approval', 'cancel_request'], 'required' => true]], 'action');
+        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_draft', 'add_draft_item', 'remove_draft_item', 'submit_draft', 'cancel_draft', 'record_approval', 'cancel_request'], 'required' => true]], 'action');
     }
 
     if (!csrf_verify()) {
         $errors[] = 'Invalid CSRF token.';
     }
 
-    if (!$errors && $action === 'create_request') {
-        $returnIds = array_values(array_unique(array_map('intval', (array) ($_POST['return_ids'] ?? []))));
-        $returnIds = array_values(array_filter($returnIds, static fn (int $id): bool => $id > 0));
-        if (!$returnIds || count($returnIds) > 100) {
-            $errors[] = 'Select between 1 and 100 returned assets for a request.';
-        }
-
-        if (!$errors) {
-            $db->begin_transaction();
-            try {
-                $eligible = [];
-                $formType = trim((string) ($_POST['form_type'] ?? ''));
-                foreach ($returnIds as $selectedReturnId) {
-                    $candidate = disposal_request_candidate($db, $selectedReturnId, $supplyOfficeId);
-                    if (!$candidate) {
-                        throw new RuntimeException('Return #' . $selectedReturnId . ' is no longer eligible in the Supply Pool. Refresh and try again.');
-                    }
-                    $candidateForm = disposal_request_form_type_for_item_type((string) ($candidate['item_type'] ?? ''));
-                    if ($candidateForm === null) {
-                        throw new RuntimeException('A selected return does not have a supported property type.');
-                    }
-                    if ($formType !== 'wmr' && $formType !== $candidateForm) {
-                        throw new RuntimeException('Create separate IIRUP and IIRUSP requests; a request cannot mix equipment and semi-expendable items.');
-                    }
-                    $lock = $db->prepare("SELECT dr.id FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = ? AND dr.status IN ('pending_approval', 'approved') LIMIT 1 FOR UPDATE");
-                    if (!$lock) {
-                        throw new RuntimeException('Unable to check existing disposal requests.');
-                    }
-                    $lock->bind_param('i', $selectedReturnId);
-                    $lock->execute();
-                    $alreadyRequested = $lock->get_result()->fetch_assoc();
-                    $lock->close();
-                    if ($alreadyRequested) {
-                        throw new RuntimeException('A selected return is already held by a pending or approved disposal request.');
-                    }
-                    $eligible[] = $candidate;
+    if (!$errors && $action === 'create_draft') {
+        $formType = trim((string) ($_POST['form_type'] ?? ''));
+        $selectedReturnId = (int) ($_POST['return_id'] ?? 0);
+        $formTypeSelection = $formType;
+        $db->begin_transaction();
+        try {
+            $candidate = null;
+            if ($selectedReturnId > 0) {
+                $candidate = disposal_request_candidate($db, $selectedReturnId, $supplyOfficeId);
+                if (!$candidate) {
+                    throw new RuntimeException('The selected return is no longer eligible in the Supply Pool. Refresh and try again.');
                 }
-
-                $signatoryValues = inventory_report_signatory_defaults();
-                foreach ($signatoryValues as $key => $default) {
-                    $signatoryValues[$key] = get_system_setting($db, $key, $default);
-                }
-                $requesterTitle = $formType === 'wmr'
-                    ? trim((string) $signatoryValues['wmr_requester_title'])
-                    : trim((string) $signatoryValues[$formType . '_requester_title']);
-                $requesterName = $formType === 'wmr'
-                    ? trim((string) $signatoryValues['wmr_requester_name'])
-                    : trim((string) $signatoryValues[$formType . '_requester_name']);
-                $snapshot = json_encode($signatoryValues, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                if (!is_string($snapshot)) {
-                    throw new RuntimeException('Unable to snapshot disposal request signatories.');
-                }
-                $temporaryNumber = 'PENDING-' . bin2hex(random_bytes(8));
-                $createdBy = (int) current_user_id();
-                $stmt = $db->prepare('INSERT INTO disposal_requests (request_number, form_type, status, requested_by_title, requested_by_name, signatories_snapshot, created_by) VALUES (?, ?, \'pending_approval\', ?, ?, ?, ?)');
-                if (!$stmt) {
-                    throw new RuntimeException('Unable to create the disposal request.');
-                }
-                $stmt->bind_param('sssssi', $temporaryNumber, $formType, $requesterTitle, $requesterName, $snapshot, $createdBy);
-                if (!$stmt->execute()) {
-                    $stmt->close();
-                    throw new RuntimeException('Unable to create the disposal request.');
-                }
-                $newRequestId = (int) $db->insert_id;
+                disposal_request_validate_item_type($formType, $candidate);
+                disposal_request_assert_not_active($db, $selectedReturnId);
+            }
+            $signatoryValues = inventory_report_signatory_defaults();
+            foreach ($signatoryValues as $key => $default) {
+                $signatoryValues[$key] = get_system_setting($db, $key, $default);
+            }
+            $requesterTitle = trim((string) $signatoryValues[$formType . '_requester_title']);
+            $requesterName = trim((string) $signatoryValues[$formType . '_requester_name']);
+            $snapshot = json_encode($signatoryValues, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if (!is_string($snapshot)) {
+                throw new RuntimeException('Unable to snapshot disposal request signatories.');
+            }
+            $temporaryNumber = 'DRAFT-' . bin2hex(random_bytes(8));
+            $createdBy = (int) current_user_id();
+            $stmt = $db->prepare("INSERT INTO disposal_requests (request_number, form_type, status, requested_by_title, requested_by_name, signatories_snapshot, created_by) VALUES (?, ?, 'draft', ?, ?, ?, ?)");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to create the disposal request draft.');
+            }
+            $stmt->bind_param('sssssi', $temporaryNumber, $formType, $requesterTitle, $requesterName, $snapshot, $createdBy);
+            if (!$stmt->execute()) {
                 $stmt->close();
-                $requestNumber = strtoupper($formType) . '-' . date('Y') . '-' . str_pad((string) $newRequestId, 6, '0', STR_PAD_LEFT);
-                $stmt = $db->prepare('UPDATE disposal_requests SET request_number = ? WHERE id = ?');
-                if (!$stmt) {
-                    throw new RuntimeException('Unable to assign the disposal request number.');
-                }
-                $stmt->bind_param('si', $requestNumber, $newRequestId);
-                if (!$stmt->execute()) {
-                    $stmt->close();
-                    throw new RuntimeException('Unable to assign the disposal request number.');
-                }
+                throw new RuntimeException('Unable to create the disposal request draft.');
+            }
+            $newRequestId = (int) $db->insert_id;
+            $stmt->close();
+            $requestNumber = strtoupper($formType) . '-' . date('Y') . '-' . str_pad((string) $newRequestId, 6, '0', STR_PAD_LEFT);
+            $stmt = $db->prepare("UPDATE disposal_requests SET request_number = ? WHERE id = ? AND status = 'draft'");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to assign the disposal request number.');
+            }
+            $stmt->bind_param('si', $requestNumber, $newRequestId);
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
                 $stmt->close();
-                $itemInsert = $db->prepare("INSERT INTO disposal_request_items (disposal_request_id, return_id) VALUES (?, ?)");
+                throw new RuntimeException('Unable to assign the disposal request number.');
+            }
+            $stmt->close();
+            if ($candidate) {
+                $itemInsert = $db->prepare("INSERT INTO disposal_request_items (disposal_request_id, return_id, status) VALUES (?, ?, 'draft')");
                 if (!$itemInsert) {
-                    throw new RuntimeException('Unable to add returned assets to the request.');
+                    throw new RuntimeException('Unable to add the selected return to the draft.');
                 }
-                foreach ($eligible as $candidate) {
-                    $candidateReturnId = (int) $candidate['return_id'];
-                    $itemInsert->bind_param('ii', $newRequestId, $candidateReturnId);
-                    if (!$itemInsert->execute()) {
-                        $itemInsert->close();
-                        throw new RuntimeException('Unable to add a returned asset to the request.');
-                    }
+                $itemInsert->bind_param('ii', $newRequestId, $selectedReturnId);
+                if (!$itemInsert->execute()) {
+                    $itemInsert->close();
+                    throw new RuntimeException('Unable to add the selected return to the draft.');
                 }
                 $itemInsert->close();
-                if (!write_audit_log($db, [
-                    'action' => 'create',
-                    'table_name' => 'disposal_requests',
-                    'record_id' => $newRequestId,
-                    'module_name' => 'disposals',
-                    'record_type' => 'disposal_request',
-                    'action_name' => 'create_disposal_request',
-                    'new_values' => ['request_number' => $requestNumber, 'form_type' => $formType, 'return_ids' => $returnIds],
-                    'description' => 'Prepared an unserviceable-property request; no disposal was posted.',
-                ])) {
-                    throw new RuntimeException('Unable to write the disposal request audit log.');
-                }
-                $db->commit();
-                set_flash('success', $requestNumber . ' prepared. The assets remain in the Return Pool pending approval.');
-                redirect('modules/disposals/requests.php?id=' . $newRequestId);
-            } catch (Throwable $e) {
-                $db->rollback();
-                $errors[] = $e->getMessage();
             }
+            if (!write_audit_log($db, [
+                'action' => 'create', 'table_name' => 'disposal_requests', 'record_id' => $newRequestId,
+                'module_name' => 'disposals', 'record_type' => 'disposal_request', 'action_name' => 'create_disposal_request_draft',
+                'new_values' => ['request_number' => $requestNumber, 'form_type' => $formType, 'return_id' => $selectedReturnId ?: null, 'status' => 'draft'],
+                'description' => 'Created a disposal request draft; returned assets remain available in the Supply Pool.',
+            ])) {
+                throw new RuntimeException('Unable to write the disposal request audit log.');
+            }
+            $db->commit();
+            set_flash('success', $requestNumber . ' draft saved. Add items one at a time; they remain available in the Return Pool until submission.');
+            redirect('modules/disposals/requests.php?id=' . $newRequestId);
+        } catch (Throwable $e) {
+            $db->rollback();
+            $errors[] = $e->getMessage();
+        }
+    } elseif (!$errors && $action === 'add_draft_item') {
+        $id = (int) ($_POST['request_id'] ?? 0);
+        $selectedReturnId = (int) ($_POST['return_id'] ?? 0);
+        $userId = (int) current_user_id();
+        $isAdmin = current_user_role() === 'Administrator';
+        $db->begin_transaction();
+        try {
+            $draft = disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
+            $candidate = disposal_request_candidate($db, $selectedReturnId, $supplyOfficeId);
+            if (!$candidate) {
+                throw new RuntimeException('This return is no longer eligible in the Supply Pool. Refresh and try again.');
+            }
+            disposal_request_validate_item_type((string) $draft['form_type'], $candidate);
+            disposal_request_assert_not_active($db, $selectedReturnId);
+            $duplicate = $db->prepare('SELECT id FROM disposal_request_items WHERE disposal_request_id = ? AND return_id = ? LIMIT 1 FOR UPDATE');
+            if (!$duplicate) {
+                throw new RuntimeException('Unable to check the draft item list.');
+            }
+            $duplicate->bind_param('ii', $id, $selectedReturnId);
+            $duplicate->execute();
+            $alreadyAdded = $duplicate->get_result()->fetch_assoc();
+            $duplicate->close();
+            if ($alreadyAdded) {
+                throw new RuntimeException('This return is already listed in the draft.');
+            }
+            $stmt = $db->prepare("INSERT INTO disposal_request_items (disposal_request_id, return_id, status) VALUES (?, ?, 'draft')");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to add the item to the draft.');
+            }
+            $stmt->bind_param('ii', $id, $selectedReturnId);
+            if (!$stmt->execute()) {
+                $stmt->close();
+                throw new RuntimeException('Unable to add the item to the draft.');
+            }
+            $requestItemId = (int) $db->insert_id;
+            $stmt->close();
+            if (!write_audit_log($db, [
+                'action' => 'create', 'table_name' => 'disposal_request_items', 'record_id' => $requestItemId,
+                'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'add_disposal_draft_item',
+                'new_values' => ['disposal_request_id' => $id, 'return_id' => $selectedReturnId, 'status' => 'draft'],
+                'description' => 'Added one returned asset to a disposal request draft; the asset remains available in the Supply Pool.',
+            ])) {
+                throw new RuntimeException('Unable to write the draft item audit log.');
+            }
+            $db->commit();
+            set_flash('success', 'One item added to the draft.');
+            redirect('modules/disposals/requests.php?id=' . $id);
+        } catch (Throwable $e) {
+            $db->rollback();
+            $errors[] = $e->getMessage();
+        }
+    } elseif (!$errors && $action === 'remove_draft_item') {
+        $id = (int) ($_POST['request_id'] ?? 0);
+        $requestItemId = (int) ($_POST['request_item_id'] ?? 0);
+        $userId = (int) current_user_id();
+        $isAdmin = current_user_role() === 'Administrator';
+        $db->begin_transaction();
+        try {
+            disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
+            $stmt = $db->prepare("DELETE FROM disposal_request_items WHERE id = ? AND disposal_request_id = ? AND status = 'draft'");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to remove the item from the draft.');
+            }
+            $stmt->bind_param('ii', $requestItemId, $id);
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+                $stmt->close();
+                throw new RuntimeException('The draft item could not be found or was already changed.');
+            }
+            $stmt->close();
+            if (!write_audit_log($db, [
+                'action' => 'delete', 'table_name' => 'disposal_request_items', 'record_id' => $requestItemId,
+                'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'remove_disposal_draft_item',
+                'new_values' => ['disposal_request_id' => $id],
+                'description' => 'Removed one item from a disposal request draft; the asset remains available in the Supply Pool.',
+            ])) {
+                throw new RuntimeException('Unable to write the draft item audit log.');
+            }
+            $db->commit();
+            set_flash('success', 'Item removed from the draft.');
+            redirect('modules/disposals/requests.php?id=' . $id);
+        } catch (Throwable $e) {
+            $db->rollback();
+            $errors[] = $e->getMessage();
+        }
+    } elseif (!$errors && $action === 'submit_draft') {
+        $id = (int) ($_POST['request_id'] ?? 0);
+        $userId = (int) current_user_id();
+        $isAdmin = current_user_role() === 'Administrator';
+        $db->begin_transaction();
+        try {
+            $draft = disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
+            $stmt = $db->prepare("SELECT return_id FROM disposal_request_items WHERE disposal_request_id = ? AND status = 'draft' ORDER BY id FOR UPDATE");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to load the saved draft items.');
+            }
+            $stmt->bind_param('i', $id);
+            if (!$stmt->execute()) {
+                $stmt->close();
+                throw new RuntimeException('Unable to load the saved draft items.');
+            }
+            $draftItems = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmt->close();
+            if (!$draftItems) {
+                throw new RuntimeException('Add at least one eligible returned asset before submitting this draft.');
+            }
+            foreach ($draftItems as $draftItem) {
+                $returnId = (int) $draftItem['return_id'];
+                $candidate = disposal_request_candidate($db, $returnId, $supplyOfficeId);
+                if (!$candidate) {
+                    throw new RuntimeException('Return #' . $returnId . ' is no longer eligible in the Supply Pool. Remove it from the draft and try again.');
+                }
+                disposal_request_validate_item_type((string) $draft['form_type'], $candidate);
+                disposal_request_assert_not_active($db, $returnId);
+            }
+            $stmt = $db->prepare("UPDATE disposal_request_items SET status = 'pending_disposal' WHERE disposal_request_id = ? AND status = 'draft'");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to submit the saved draft items.');
+            }
+            $stmt->bind_param('i', $id);
+            if (!$stmt->execute() || $stmt->affected_rows !== count($draftItems)) {
+                $stmt->close();
+                throw new RuntimeException('The draft items changed before submission. Refresh and try again.');
+            }
+            $stmt->close();
+            $stmt = $db->prepare("UPDATE disposal_requests SET status = 'pending_approval' WHERE id = ? AND status = 'draft'");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to submit the disposal request.');
+            }
+            $stmt->bind_param('i', $id);
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+                $stmt->close();
+                throw new RuntimeException('The draft has already changed. Refresh and try again.');
+            }
+            $stmt->close();
+            if (!write_audit_log($db, [
+                'action' => 'update', 'table_name' => 'disposal_requests', 'record_id' => $id,
+                'module_name' => 'disposals', 'record_type' => 'disposal_request', 'action_name' => 'submit_disposal_request_draft',
+                'new_values' => ['status' => 'pending_approval', 'item_count' => count($draftItems)],
+                'description' => 'Submitted a disposal request draft for paper approval after rechecking its items.',
+            ])) {
+                throw new RuntimeException('Unable to write the draft submission audit log.');
+            }
+            $db->commit();
+            set_flash('success', 'Draft submitted for paper approval. Its items are now held pending the approval decision.');
+            redirect('modules/disposals/requests.php?id=' . $id);
+        } catch (Throwable $e) {
+            $db->rollback();
+            $errors[] = $e->getMessage();
+        }
+    } elseif (!$errors && $action === 'cancel_draft') {
+        $id = (int) ($_POST['request_id'] ?? 0);
+        $userId = (int) current_user_id();
+        $isAdmin = current_user_role() === 'Administrator';
+        $db->begin_transaction();
+        try {
+            $draft = disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
+            $stmt = $db->prepare("UPDATE disposal_requests SET status = 'cancelled' WHERE id = ? AND status = 'draft'");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to cancel the disposal request draft.');
+            }
+            $stmt->bind_param('i', $id);
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+                $stmt->close();
+                throw new RuntimeException('The draft has already changed. Refresh and try again.');
+            }
+            $stmt->close();
+            if (!write_audit_log($db, [
+                'action' => 'update', 'table_name' => 'disposal_requests', 'record_id' => $id,
+                'module_name' => 'disposals', 'record_type' => 'disposal_request', 'action_name' => 'cancel_disposal_request_draft',
+                'new_values' => ['request_number' => $draft['request_number'], 'status' => 'cancelled'],
+                'description' => 'Cancelled an unsubmitted disposal request draft; its assets remain available in the Supply Pool.',
+            ])) {
+                throw new RuntimeException('Unable to write the draft cancellation audit log.');
+            }
+            $db->commit();
+            set_flash('success', 'Draft cancelled. Its items remain available in the Return Pool.');
+            redirect('modules/disposals/requests.php?id=' . $id);
+        } catch (Throwable $e) {
+            $db->rollback();
+            $errors[] = $e->getMessage();
         }
     } elseif (!$errors && $action === 'record_approval') {
         if (current_user_role() !== 'Administrator') {
@@ -343,7 +555,7 @@ if (!$db) {
     }
 }
 
-if ($schemaReady && !$errors) {
+if ($schemaReady) {
     if ($requestId > 0) {
         $stmt = $db->prepare('SELECT dr.*, u.full_name AS approval_recorder_name FROM disposal_requests dr LEFT JOIN users u ON u.id = dr.approval_recorded_by WHERE dr.id = ? LIMIT 1');
         if ($stmt) {
@@ -397,6 +609,29 @@ if ($schemaReady && !$errors) {
         $stmt->close();
     }
 
+    if (!$request && $preselectedReturnId > 0 && !$hasExplicitFormType) {
+        foreach ($availableReturns as $asset) {
+            if ((int) ($asset['return_id'] ?? 0) === $preselectedReturnId) {
+                $formTypeSelection = disposal_request_form_type_for_item_type((string) ($asset['item_type'] ?? '')) ?? $formTypeSelection;
+                break;
+            }
+        }
+    }
+
+    if ($request && ($request['status'] ?? '') === 'draft') {
+        $draftReturnIds = array_fill_keys(array_map('intval', array_column($requestItems, 'return_id')), true);
+        $availableReturns = array_values(array_filter($availableReturns, static function (array $asset) use ($draftReturnIds, $request): bool {
+            $returnId = (int) ($asset['return_id'] ?? 0);
+            if (isset($draftReturnIds[$returnId])) {
+                return false;
+            }
+            if (($request['form_type'] ?? '') === 'wmr') {
+                return true;
+            }
+            return disposal_request_form_type_for_item_type((string) ($asset['item_type'] ?? '')) === ($request['form_type'] ?? '');
+        }));
+    }
+
     $requestResult = $db->query("SELECT dr.id, dr.request_number, dr.form_type, dr.status, dr.created_at, dr.requested_by_name, COUNT(dri.id) AS item_count FROM disposal_requests dr LEFT JOIN disposal_request_items dri ON dri.disposal_request_id = dr.id GROUP BY dr.id ORDER BY dr.created_at DESC LIMIT 100");
     if ($requestResult) {
         $requests = $requestResult->fetch_all(MYSQLI_ASSOC);
@@ -412,27 +647,115 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <?php if ($flash): ?><div class="alert alert-<?php echo h($flash['type']); ?>"><?php echo h($flash['message']); ?></div><?php endif; ?>
     <?php if ($errors): ?><div class="alert alert-danger"><?php foreach ($errors as $error): ?><div><?php echo h($error); ?></div><?php endforeach; ?></div><?php endif; ?>
     <?php if ($request): ?>
-        <?php $snapshot = json_decode((string) ($request['signatories_snapshot'] ?? ''), true); $snapshot = is_array($snapshot) ? inventory_report_signatory_values($snapshot) : inventory_report_signatory_defaults(); ?>
-        <?php $requestReport = $request['form_type'] === 'iirup' ? 'iirup' : ($request['form_type'] === 'iirusp' ? 'iirusp' : 'wmr'); ?>
-        <div class="report-filter-card mb-3"><div class="d-flex flex-wrap justify-content-between gap-3"><div><h2 class="h5 mb-1"><?php echo h((string) $request['request_number']); ?></h2><div><?php echo h(strtoupper((string) $request['form_type'])); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', (string) $request['status']))); ?></span></div><div class="small text-muted mt-1">Requested by: <?php echo h(trim((string) $request['requested_by_title'] . ' ' . (string) $request['requested_by_name'])); ?> · Created <?php echo h(format_date($request['created_at'] ?? null)); ?></div></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" target="_blank" href="<?php echo h(base_url('modules/reports/' . $requestReport . '.php?request_id=' . $requestId . '&print=1')); ?>">Print <?php echo h(strtoupper((string) $request['form_type'])); ?></a></div></div></div>
-        <div class="table-responsive mb-4"><table class="table align-middle"><thead><tr><th>Property No.</th><th>Item</th><th>Serial No.</th><th>Type</th><th>Unit Cost</th><th>Return Date</th><th>Status</th><th></th></tr></thead><tbody><?php foreach ($requestItems as $item): ?><tr><td><?php echo h($item['property_number'] ?? ''); ?></td><td><?php echo h($item['item_description'] ?? ''); ?></td><td><?php echo h($item['serial_no'] ?? ''); ?></td><td><?php echo h(($item['item_type'] ?? '') === 'equipment' ? 'Equipment' : 'Semi-Expendable'); ?></td><td><?php echo h(format_currency((float) ($item['unit_cost'] ?? 0))); ?></td><td><?php echo h(format_date($item['return_date'] ?? null)); ?></td><td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['item_status']))); ?></td><td><?php if ($request['status'] === 'approved' && $item['item_status'] === 'pending_disposal'): ?><a class="btn btn-sm btn-outline-danger" href="<?php echo h(base_url('modules/disposals/index.php?request_id=' . $requestId . '&source=' . urlencode((string) $item['source_type']) . ($item['source_type'] === 'legacy' ? '&legacy_asset_id=' . (int) $item['asset_id'] : ''))); ?>">Post Disposal</a><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div>
-        <?php if (!empty($request['approval_reference'])): ?><div class="alert alert-info">Paper approval reference: <?php echo h((string) $request['approval_reference']); ?><?php if (!empty($request['approval_recorded_at'])): ?> · Recorded <?php echo h(format_date($request['approval_recorded_at'])); ?> by <?php echo h((string) ($request['approval_recorder_name'] ?? 'authorized staff')); ?><?php endif; ?></div><?php endif; ?>
-        <?php if ($request['status'] === 'pending_approval'): ?>
-            <?php if (current_user_role() === 'Administrator'): ?><form method="post" class="report-filter-card mb-4"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="record_approval"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><h3 class="h6">Record Paper Approval Decision</h3><div class="row g-3"><div class="col-md-3"><label class="form-label" for="decision">Decision</label><select class="form-select" name="decision" id="decision" required><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="col-md-5"><label class="form-label" for="approval_reference">Signed form / approval reference</label><input class="form-control" name="approval_reference" id="approval_reference" maxlength="180" placeholder="Required when approved"></div><div class="col-md-4"><label class="form-label" for="approval_remarks">Remarks</label><input class="form-control" name="approval_remarks" id="approval_remarks" maxlength="2000"></div><div class="col-12"><button class="btn btn-primary" type="submit">Record Decision</button></div></div><div class="form-text">The authority signs the paper form. This records the signed decision in SPAMS; it is not an electronic signature.</div></form><?php endif; ?>
-            <form method="post" class="mb-4"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="cancel_request"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-outline-secondary" type="submit">Cancel Request</button></form>
+        <?php
+        $snapshot = json_decode((string) ($request['signatories_snapshot'] ?? ''), true);
+        $snapshot = is_array($snapshot) ? inventory_report_signatory_values($snapshot) : inventory_report_signatory_defaults();
+        $requestStatus = (string) ($request['status'] ?? '');
+        $requestFormType = (string) ($request['form_type'] ?? '');
+        $requestReport = $requestFormType === 'iirup' ? 'iirup' : ($requestFormType === 'iirusp' ? 'iirusp' : 'wmr');
+        $canEditDraft = $requestStatus === 'draft' && ((int) ($request['created_by'] ?? 0) === (int) current_user_id() || current_user_role() === 'Administrator');
+        $canPostDisposal = $requestStatus === 'approved';
+        $canCancelRequest = $requestStatus === 'pending_approval' && ((int) ($request['created_by'] ?? 0) === (int) current_user_id() || current_user_role() === 'Administrator');
+        $requesterTitleKey = $requestFormType . '_requester_title';
+        $approverTitleKey = $requestFormType . '_approver_title';
+        ?>
+        <div class="report-filter-card mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h2 class="h5 mb-1"><?php echo h((string) $request['request_number']); ?></h2>
+                    <div><?php echo h(strtoupper($requestFormType)); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', $requestStatus))); ?></span></div>
+                    <div class="small text-muted mt-1">Requested by: <?php echo h(trim((string) $request['requested_by_title'] . ' ' . (string) $request['requested_by_name'])); ?> · Created <?php echo h(format_date($request['created_at'] ?? null)); ?></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary" href="<?php echo h(base_url('modules/disposals/requests.php')); ?>">All Requests</a>
+                    <?php if ($requestStatus !== 'draft'): ?><a class="btn btn-primary" target="_blank" href="<?php echo h(base_url('modules/reports/' . $requestReport . '.php?request_id=' . $requestId . '&print=1')); ?>">Print <?php echo h(strtoupper($requestFormType)); ?></a><?php endif; ?>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive mb-4">
+            <table class="table align-middle">
+                <thead><tr><th>Property No.</th><th>Item</th><th>Serial No.</th><th>Type</th><th>Unit Cost</th><th>Return Date</th><th>Status</th><?php if ($canEditDraft || $canPostDisposal): ?><th>Action</th><?php endif; ?></tr></thead>
+                <tbody>
+                <?php if ($requestItems): foreach ($requestItems as $item): ?>
+                    <tr>
+                        <td><?php echo h($item['property_number'] ?? ''); ?></td>
+                        <td><?php echo h($item['item_description'] ?? ''); ?></td>
+                        <td><?php echo h($item['serial_no'] ?? ''); ?></td>
+                        <td><?php echo h(($item['item_type'] ?? '') === 'equipment' ? 'Equipment' : 'Semi-Expendable'); ?></td>
+                        <td><?php echo h(format_currency((float) ($item['unit_cost'] ?? 0))); ?></td>
+                        <td><?php echo h(format_date($item['return_date'] ?? null)); ?></td>
+                        <td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['item_status']))); ?></td>
+                        <?php if ($canEditDraft || $canPostDisposal): ?><td><?php if ($canEditDraft): ?><form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="remove_draft_item"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form><?php elseif ($canPostDisposal && ($item['item_status'] ?? '') === 'pending_disposal'): ?><a class="btn btn-sm btn-outline-danger" href="<?php echo h(base_url('modules/disposals/index.php?request_id=' . $requestId . '&source=' . urlencode((string) $item['source_type']) . ($item['source_type'] === 'legacy' ? '&legacy_asset_id=' . (int) $item['asset_id'] : ''))); ?>">Post Disposal</a><?php endif; ?></td><?php endif; ?>
+                    </tr>
+                <?php endforeach; else: ?>
+                    <tr><td colspan="<?php echo ($canEditDraft || $canPostDisposal) ? '8' : '7'; ?>" class="text-center text-muted py-4">No items added yet. Add eligible returned assets below.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($requestStatus === 'draft' && $canEditDraft): ?>
+            <div class="report-filter-card mb-4">
+                <h3 class="h6">Add one item to this draft</h3>
+                <p class="small text-muted">Items remain available in the Return Pool until this draft is submitted for approval.</p>
+                <form method="post" id="add-draft-item-form">
+                    <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
+                    <input type="hidden" name="action" value="add_draft_item">
+                    <input type="hidden" name="request_id" value="<?php echo $requestId; ?>">
+                    <label class="form-label" for="draft-return-search">Search eligible returned items</label>
+                    <input class="form-control mb-3" type="search" id="draft-return-search" placeholder="Property number, serial number, or description">
+                    <div class="table-responsive">
+                        <table class="table align-middle" id="draft-return-table">
+                            <thead><tr><th>Select one</th><th>Property No.</th><th>Asset</th><th>Returned</th></tr></thead>
+                            <tbody>
+                            <?php if ($availableReturns): foreach ($availableReturns as $asset): $returnId = (int) $asset['return_id']; ?>
+                                <tr>
+                                    <td><input class="form-check-input" type="radio" name="return_id" value="<?php echo $returnId; ?>" required <?php echo $preselectedReturnId === $returnId ? 'checked' : ''; ?> aria-label="Select <?php echo h((string) ($asset['property_number'] ?? 'asset')); ?>"></td>
+                                    <td><?php echo h((string) ($asset['property_number'] ?? '')); ?><?php if (!empty($asset['serial_no'])): ?><div class="small text-muted">SN: <?php echo h((string) $asset['serial_no']); ?></div><?php endif; ?></td>
+                                    <td><div class="fw-semibold"><?php echo h((string) ($asset['item_description'] ?? '')); ?></div><span class="small text-muted"><?php echo h(($asset['item_type'] ?? '') === 'equipment' ? 'Equipment' : 'Semi-Expendable'); ?> · <?php echo h(ucfirst((string) ($asset['source_type'] ?? ''))); ?></span></td>
+                                    <td><?php echo h(format_date($asset['return_date'] ?? null)); ?></td>
+                                </tr>
+                            <?php endforeach; else: ?>
+                                <tr><td colspan="4" class="text-center text-muted py-4">No eligible returned items are available for this form.</td></tr>
+                            <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button class="btn btn-primary" type="submit" <?php echo !$availableReturns ? 'disabled' : ''; ?>>Add Selected Item</button>
+                </form>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="submit_draft"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-danger" type="submit" <?php echo !$requestItems ? 'disabled' : ''; ?>>Submit for Paper Approval</button></form>
+                <form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="cancel_draft"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-outline-secondary" type="submit">Cancel Draft</button></form>
+            </div>
+        <?php elseif ($requestStatus === 'draft'): ?>
+            <p class="text-muted">This draft can only be changed by its creator or an Administrator.</p>
         <?php endif; ?>
-        <?php $signatoryPrefix = in_array($request['form_type'], ['iirup', 'iirusp'], true) ? (string) $request['form_type'] : 'wmr'; $requesterTitleKey = $signatoryPrefix . '_requester_title'; $approverTitleKey = $signatoryPrefix . '_approver_title'; ?>
+        <?php if (!empty($request['approval_reference'])): ?><div class="alert alert-info">Paper approval reference: <?php echo h((string) $request['approval_reference']); ?><?php if (!empty($request['approval_recorded_at'])): ?> · Recorded <?php echo h(format_date($request['approval_recorded_at'])); ?> by <?php echo h((string) ($request['approval_recorder_name'] ?? 'authorized staff')); ?><?php endif; ?></div><?php endif; ?>
+        <?php if ($requestStatus === 'pending_approval'): ?>
+            <?php if (current_user_role() === 'Administrator'): ?><form method="post" class="report-filter-card mb-4"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="record_approval"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><h3 class="h6">Record Paper Approval Decision</h3><div class="row g-3"><div class="col-md-3"><label class="form-label" for="decision">Decision</label><select class="form-select" name="decision" id="decision" required><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div><div class="col-md-5"><label class="form-label" for="approval_reference">Signed form / approval reference</label><input class="form-control" name="approval_reference" id="approval_reference" maxlength="180" placeholder="Required when approved"></div><div class="col-md-4"><label class="form-label" for="approval_remarks">Remarks</label><input class="form-control" name="approval_remarks" id="approval_remarks" maxlength="2000"></div><div class="col-12"><button class="btn btn-primary" type="submit">Record Decision</button></div></div><div class="form-text">The authority signs the paper form. This records the signed decision in SPAMS; it is not an electronic signature.</div></form><?php endif; ?>
+            <?php if ($canCancelRequest): ?><form method="post" class="mb-4"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="cancel_request"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-outline-secondary" type="submit">Cancel Request</button></form><?php endif; ?>
+        <?php endif; ?>
         <h3 class="h5">Request Signatories Snapshot</h3><div class="small text-muted mb-4">Requester: <?php echo h((string) ($snapshot[$requesterTitleKey] ?? '')); ?> · Approver: <?php echo h((string) ($snapshot[$approverTitleKey] ?? '')); ?></div>
     <?php else: ?>
-        <div class="report-filter-card mb-4"><h2 class="h5">Prepare a Request</h2><p class="small text-muted">IIRUP is for equipment; IIRUSP is for semi-expendable property. WMR can be created separately for selected waste/scrap items. Selected items stay held in the Return Pool while approval is pending.</p>
-            <form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="create_request"><div class="row g-3 align-items-end mb-3"><div class="col-md-5"><label class="form-label" for="request-form-type">Request form</label><select class="form-select" name="form_type" id="request-form-type" required><option value="iirup" <?php echo $preselectedFormType === 'iirup' ? 'selected' : ''; ?>>IIRUP — Equipment only</option><option value="iirusp" <?php echo $preselectedFormType === 'iirusp' ? 'selected' : ''; ?>>IIRUSP — Semi-expendable only</option><option value="wmr" <?php echo $preselectedFormType === 'wmr' ? 'selected' : ''; ?>>WMR — Waste materials / scrap</option></select><div class="form-text">For IIRUP/IIRUSP, the selected items must match the form. WMR may include eligible returned equipment or semi-expendable items.</div></div></div><div class="mb-3"><label class="form-label" for="return-pool-search">Search returned items</label><input class="form-control" type="search" id="return-pool-search" placeholder="Property no., serial no., or description"></div><div class="table-responsive"><table class="table align-middle" id="return-pool-table"><thead><tr><th>Select</th><th>Property No.</th><th>Asset</th><th>Type</th><th>Returned</th></tr></thead><tbody><?php if ($availableReturns): foreach ($availableReturns as $asset): ?><tr><td><input class="form-check-input" type="checkbox" name="return_ids[]" value="<?php echo (int) $asset['return_id']; ?>" <?php echo $preselectedReturnId === (int) $asset['return_id'] ? 'checked' : ''; ?> aria-label="Select <?php echo h((string) ($asset['property_number'] ?? 'asset')); ?>"></td><td><?php echo h((string) ($asset['property_number'] ?? '')); ?><?php if (!empty($asset['serial_no'])): ?><div class="small text-muted">SN: <?php echo h((string) $asset['serial_no']); ?></div><?php endif; ?></td><td><?php echo h((string) ($asset['item_description'] ?? '')); ?></td><td><?php echo h(($asset['item_type'] ?? '') === 'equipment' ? 'Equipment' : 'Semi-Expendable'); ?></td><td><?php echo h(format_date($asset['return_date'] ?? null)); ?></td></tr><?php endforeach; else: ?><tr><td colspan="5" class="text-center text-muted">No eligible returned assets are available for a disposal request.</td></tr><?php endif; ?></tbody></table></div><button class="btn btn-danger" type="submit" <?php echo !$availableReturns ? 'disabled' : ''; ?>>Prepare Request</button></form></div>
+        <div class="report-filter-card mb-4">
+            <h2 class="h5">Start a Disposal Request</h2>
+            <p class="small text-muted">Create a saved draft, then add returned assets one at a time. Draft items stay available in the Return Pool until submission.</p>
+            <?php if ($preselectedReturnId > 0): ?><p class="small">The selected Return Pool item will be added to this draft when you create it.</p><?php endif; ?>
+            <form method="post" class="row g-3 align-items-end">
+                <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
+                <input type="hidden" name="action" value="create_draft">
+                <?php if ($preselectedReturnId > 0): ?><input type="hidden" name="return_id" value="<?php echo $preselectedReturnId; ?>"><?php endif; ?>
+                <div class="col-md-6"><label class="form-label" for="request-form-type">Request form</label><select class="form-select" name="form_type" id="request-form-type" required><option value="iirup" <?php echo $formTypeSelection === 'iirup' ? 'selected' : ''; ?>>IIRUP — Equipment only</option><option value="iirusp" <?php echo $formTypeSelection === 'iirusp' ? 'selected' : ''; ?>>IIRUSP — Semi-expendable only</option><option value="wmr" <?php echo $formTypeSelection === 'wmr' ? 'selected' : ''; ?>>WMR — Waste materials / scrap</option></select></div>
+                <div class="col-md-3"><button class="btn btn-primary" type="submit">Create Draft</button></div>
+            </form>
+        </div>
     <?php endif; ?>
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2"><h2 class="h5 mb-0">Recent Requests</h2><div><label class="form-label visually-hidden" for="disposal-request-search">Search recent requests</label><input class="form-control" type="search" id="disposal-request-search" placeholder="Search requests"></div></div><div class="table-responsive"><table class="table align-middle" id="disposal-requests-table"><thead><tr><th>Request</th><th>Form</th><th>Items</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody><?php if ($requests): foreach ($requests as $item): ?><tr><td><?php echo h((string) $item['request_number']); ?></td><td><?php echo h(strtoupper((string) $item['form_type'])); ?></td><td><?php echo number_format((int) $item['item_count']); ?></td><td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['status']))); ?></td><td><?php echo h(format_date($item['created_at'] ?? null)); ?></td><td><a class="btn btn-sm btn-outline-primary" href="<?php echo h(base_url('modules/disposals/requests.php?id=' . (int) $item['id'])); ?>">View</a></td></tr><?php endforeach; else: ?><tr><td colspan="6" class="text-center text-muted">No disposal requests have been prepared.</td></tr><?php endif; ?></tbody></table></div>
 </div></div></div></section>
 <script>
-document.querySelectorAll('#return-pool-search, #disposal-request-search').forEach(function (input) {
+document.querySelectorAll('#draft-return-search, #disposal-request-search').forEach(function (input) {
     input.addEventListener('input', function () {
-        var tableId = input.id === 'return-pool-search' ? 'return-pool-table' : 'disposal-requests-table';
+        var tableId = input.id === 'draft-return-search' ? 'draft-return-table' : 'disposal-requests-table';
         var table = document.getElementById(tableId);
         if (!table) return;
         var query = input.value.trim().toLocaleLowerCase();
