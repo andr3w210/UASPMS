@@ -172,42 +172,45 @@ if (!$db) {
     $action = trim((string) ($_POST['action'] ?? ''));
     if ($action === 'create_draft') {
         request_schema_enforce([
-            'action' => ['type' => 'enum', 'enum' => ['create_draft'], 'required' => true],
-            'form_type' => ['type' => 'enum', 'enum' => ['iirup', 'iirusp', 'wmr'], 'required' => true],
-            'return_id' => ['type' => 'int', 'min' => 1],
+            'create_draft' => [
+                'form_type' => ['type' => 'enum', 'enum' => ['iirup', 'iirusp', 'wmr'], 'required' => true],
+                'return_id' => ['type' => 'int', 'min' => 1],
+            ],
         ], 'action', false, 'create_draft');
     } elseif ($action === 'add_draft_item') {
         request_schema_enforce([
-            'action' => ['type' => 'enum', 'enum' => ['add_draft_item'], 'required' => true],
-            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
-            'return_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'add_draft_item' => [
+                'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'return_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            ],
         ], 'action', false, 'add_draft_item');
     } elseif ($action === 'remove_draft_item') {
         request_schema_enforce([
-            'action' => ['type' => 'enum', 'enum' => ['remove_draft_item'], 'required' => true],
-            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
-            'request_item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'remove_draft_item' => [
+                'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'request_item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            ],
         ], 'action', false, 'remove_draft_item');
     } elseif (in_array($action, ['submit_draft', 'cancel_draft'], true)) {
         request_schema_enforce([
-            'action' => ['type' => 'enum', 'enum' => ['submit_draft', 'cancel_draft'], 'required' => true],
-            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'submit_draft' => ['request_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+            'cancel_draft' => ['request_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
         ], 'action', false, $action);
     } elseif ($action === 'record_approval') {
         request_schema_enforce([
-            'action' => ['type' => 'enum', 'enum' => ['record_approval'], 'required' => true],
-            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
-            'decision' => ['type' => 'enum', 'enum' => ['approved', 'rejected'], 'required' => true],
-            'approval_reference' => ['type' => 'string', 'max' => 180],
-            'approval_remarks' => ['type' => 'string', 'max' => 2000],
+            'record_approval' => [
+                'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'decision' => ['type' => 'enum', 'enum' => ['approved', 'rejected'], 'required' => true],
+                'approval_reference' => ['type' => 'string', 'max' => 180],
+                'approval_remarks' => ['type' => 'string', 'max' => 2000],
+            ],
         ], 'action', false, 'record_approval');
     } elseif ($action === 'cancel_request') {
         request_schema_enforce([
-            'action' => ['type' => 'enum', 'enum' => ['cancel_request'], 'required' => true],
-            'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+            'cancel_request' => ['request_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
         ], 'action', false, 'cancel_request');
     } else {
-        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_draft', 'add_draft_item', 'remove_draft_item', 'submit_draft', 'cancel_draft', 'record_approval', 'cancel_request'], 'required' => true]], 'action');
+        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_draft', 'add_draft_item', 'remove_draft_item', 'submit_draft', 'cancel_draft', 'record_approval', 'cancel_request'], 'required' => true]]);
     }
 
     if (!csrf_verify()) {
