@@ -343,6 +343,35 @@ $tagPrintUrl = $detailId > 0
     ? base_url('modules/property/tags.php?detail_id=' . $detailId)
     : base_url('modules/property/tags.php?distribution_id=' . (int) $distributionId);
 
+if (($_GET['export'] ?? '') === 'xlsx') {
+    $xlsxRows = [
+        ['PROPERTY ACKNOWLEDGMENT RECEIPT'],
+        ['Entity Name', APP_NAME, 'PAR No.', (string) ($header['document_no'] ?? $header['system_reference'] ?? '')],
+        ['Fund Cluster', $fundCluster],
+        ['Quantity', 'Unit', 'Description', 'Property Number', 'Date Acquired', 'Amount'],
+    ];
+    foreach ($printItems as $it) {
+        $qty = (float) ($it['quantity_distributed'] ?? 0);
+        if ($qty <= 0) continue;
+        $classification = trim((string) ($it['classification_name'] ?? ''));
+        $description = trim((string) ($it['item_description'] ?? ''));
+        $description = trim($classification . ($classification !== '' && $description !== '' ? ' - ' : '') . $description);
+        $identities = array_map(static fn($line) => trim(html_entity_decode(strip_tags((string) $line), ENT_QUOTES, 'UTF-8')), $itemIdentityLines((array) $it));
+        if ($identities) $description .= "\n" . implode("\n", $identities);
+        $property = $isGrouped ? (string) ($it['property_number_range'] ?? '') : implode("\n", array_filter(array_map(static fn($d) => (string) ($d['property_number'] ?? ''), (array) ($it['details'] ?? []))));
+        if ($property === '' && !$isGrouped) $property = (string) ($it['property_number'] ?? '');
+        $xlsxRows[] = [$qty, trim((string) ($it['abbreviation'] ?? $it['uom_name'] ?? '')), $description, $property, (string) format_date($it['date_acquired'] ?? null, 'm/d/Y'), (float) ($it['line_total'] ?? 0)];
+    }
+    for ($i = 0; $i < $blankRows; $i++) $xlsxRows[] = ['', '', '', '', '', ''];
+    $xlsxRows[] = ['Received by:', '', '', 'Issued by:'];
+    $xlsxRows[] = [$recipientHeadName, '', '', $supplyHeadName];
+    $xlsxRows[] = ['Signature over Printed Name of End User', '', '', 'Signature over Printed Name of Supply and/or Property Custodian'];
+    $xlsxRows[] = [trim($recipientHeadTitle . ($recipientOfficeName !== '' ? ' / ' . $recipientOfficeName : '')), '', '', trim($supplyHeadTitle . ($supplyOfficeName !== '' ? ' / ' . $supplyOfficeName : ''))];
+    $xlsxRows[] = ['Designation/Office', '', '', 'Designation/Office'];
+    $xlsxRows[] = ['Date', '', '', 'Date'];
+    export_xlsx_matrix('PAR-' . (string) ($header['document_no'] ?? $header['system_reference'] ?? $distributionId) . '.xlsx', $xlsxRows, [12, 12, 48, 24, 16, 14]);
+}
+
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -421,6 +450,7 @@ $tagPrintUrl = $detailId > 0
                 <div class="d-flex gap-2 flex-wrap">
                 <a href="<?php echo base_url('modules/distributions/index.php?document_type=par'); ?>" class="btn btn-sm btn-outline-secondary no-print">Back</a>
                 <button onclick="window.print()" class="btn btn-sm btn-primary no-print">Print</button>
+                <a href="<?php echo h(base_url('modules/distributions/par.php?id=' . (int) $distributionId . $detailParam . '&export=xlsx&print_format=' . $printFormat . '&view_mode=' . $viewMode)); ?>" class="btn btn-sm btn-outline-success no-print">Export .xlsx</a>
                 <a href="<?php echo h(base_url('modules/distributions/par.php?id=' . (int) $distributionId . $detailParam . '&print_format=short&view_mode=' . $viewMode . '&extra_rows=' . $extraRows . '&copies=' . $copyCount)); ?>" class="btn btn-sm <?php echo $isShort ? 'btn-primary' : 'btn-outline-primary'; ?> no-print">Short</a>
                 <a href="<?php echo h(base_url('modules/distributions/par.php?id=' . (int) $distributionId . $detailParam . '&print_format=long&view_mode=' . $viewMode . '&extra_rows=' . $extraRows)); ?>" class="btn btn-sm <?php echo !$isShort ? 'btn-primary' : 'btn-outline-primary'; ?> no-print">Long</a>
                 <a href="<?php echo h(base_url('modules/distributions/par.php?id=' . (int) $distributionId . $detailParam . '&print_format=' . $printFormat . '&view_mode=grouped&extra_rows=' . $extraRows . ($isShort ? '&copies=' . $copyCount : ''))); ?>" class="btn btn-sm <?php echo $isGrouped ? 'btn-primary' : 'btn-outline-primary'; ?> no-print">Grouped</a>

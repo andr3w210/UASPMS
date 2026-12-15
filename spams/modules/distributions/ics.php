@@ -345,6 +345,37 @@ $detailParam = $detailId > 0 ? '&detail_id=' . $detailId : '';
 $tagPrintUrl = $detailId > 0
     ? base_url('modules/property/tags.php?detail_id=' . $detailId)
     : base_url('modules/property/tags.php?distribution_id=' . (int) $distributionId);
+
+if (($_GET['export'] ?? '') === 'xlsx') {
+    $xlsxRows = [
+        ['INVENTORY CUSTODIAN SLIP'],
+        ['Entity Name', APP_NAME, 'ICS No.', (string) ($header['document_no'] ?? $header['system_reference'] ?? '')],
+        ['Fund Cluster', $fundCluster],
+        ['Quantity', 'Unit', 'Unit Cost', 'Total Cost', 'Description', 'Inventory Item No.', 'Estimated Useful Life'],
+    ];
+    foreach ($printItems as $it) {
+        $qty = (float) ($it['quantity_distributed'] ?? 0);
+        if ($qty <= 0) continue;
+        $classification = trim((string) ($it['classification_name'] ?? ''));
+        $description = trim((string) ($it['item_description'] ?? ''));
+        $description = trim($classification . ($classification !== '' && $description !== '' ? ' - ' : '') . $description);
+        $identities = $itemIdentityLines((array) $it);
+        if ($identities) $description .= "\n" . implode("\n", $identities);
+        $property = $isGrouped ? (string) ($it['inventory_item_no'] ?? '') : implode("\n", array_filter(array_map(static fn($d) => (string) ($d['property_number'] ?? ''), (array) ($it['details'] ?? []))));
+        if ($property === '' && !$isGrouped) $property = (string) ($it['inventory_item_no'] ?? '');
+        $unitCost = (float) ($it['unit_cost'] ?? 0);
+        $useful = (int) ($it['useful_life_years'] ?? 0);
+        $xlsxRows[] = [$qty, trim((string) ($it['abbreviation'] ?? $it['uom_name'] ?? '')), $unitCost, $qty * $unitCost, $description, $property, $useful > 0 ? $useful . ' yr' . ($useful > 1 ? 's' : '') : ''];
+    }
+    for ($i = 0; $i < $blankRows; $i++) $xlsxRows[] = ['', '', '', '', '', '', ''];
+    $xlsxRows[] = ['Received from:', '', '', '', 'Received by:'];
+    $xlsxRows[] = [$supplyHeadName, '', '', '', $recipientHeadName];
+    $xlsxRows[] = ['Signature Over Printed Name', '', '', '', 'Signature Over Printed Name'];
+    $xlsxRows[] = [trim($supplyHeadTitle . ($supplyOfficeName !== '' ? ' / ' . $supplyOfficeName : '')), '', '', '', trim($recipientHeadTitle . ($recipientOfficeName !== '' ? ' / ' . $recipientOfficeName : ''))];
+    $xlsxRows[] = ['Designation/Office', '', '', '', 'Designation/Office'];
+    $xlsxRows[] = ['Date', '', '', '', 'Date'];
+    export_xlsx_matrix('ICS-' . (string) ($header['document_no'] ?? $header['system_reference'] ?? $distributionId) . '.xlsx', $xlsxRows, [12, 12, 14, 14, 48, 24, 20]);
+}
 ?><!doctype html>
 <html lang="en">
 <head>
@@ -419,6 +450,7 @@ $tagPrintUrl = $detailId > 0
         <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
             <a href="<?php echo base_url('modules/distributions/index.php?document_type=ics'); ?>" style="border:1px solid #666;padding:6px 10px;text-decoration:none;color:#111;">Back</a>
             <button onclick="window.print()" style="border:1px solid #0d6efd;background:#0d6efd;color:#fff;padding:6px 10px;">Print</button>
+            <a href="<?php echo h(base_url('modules/distributions/ics.php?id=' . (int) $distributionId . $detailParam . '&export=xlsx&print_format=' . $printFormat . '&view_mode=' . $viewMode)); ?>" style="border:1px solid #198754;padding:6px 10px;text-decoration:none;color:#146c43;">Export .xlsx</a>
             <a href="<?php echo h(base_url('modules/distributions/ics.php?id=' . (int) $distributionId . $detailParam . '&print_format=short&view_mode=' . $viewMode . '&extra_rows=' . $extraRows . '&copies=' . $copyCount)); ?>" style="border:1px solid #0d6efd;padding:6px 10px;text-decoration:none;color:<?php echo $isShort ? '#fff' : '#0d6efd'; ?>;background:<?php echo $isShort ? '#0d6efd' : '#fff'; ?>;">Short</a>
             <a href="<?php echo h(base_url('modules/distributions/ics.php?id=' . (int) $distributionId . $detailParam . '&print_format=long&view_mode=' . $viewMode . '&extra_rows=' . $extraRows)); ?>" style="border:1px solid #0d6efd;padding:6px 10px;text-decoration:none;color:<?php echo !$isShort ? '#fff' : '#0d6efd'; ?>;background:<?php echo !$isShort ? '#0d6efd' : '#fff'; ?>;">Long</a>
             <a href="<?php echo h(base_url('modules/distributions/ics.php?id=' . (int) $distributionId . $detailParam . '&print_format=' . $printFormat . '&view_mode=grouped&extra_rows=' . $extraRows . ($isShort ? '&copies=' . $copyCount : ''))); ?>" style="border:1px solid #0d6efd;padding:6px 10px;text-decoration:none;color:<?php echo $isGrouped ? '#fff' : '#0d6efd'; ?>;background:<?php echo $isGrouped ? '#0d6efd' : '#fff'; ?>;">Grouped</a>
