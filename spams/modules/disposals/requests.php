@@ -666,7 +666,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
                     <h2 class="h5 mb-1"><?php echo h((string) $request['request_number']); ?></h2>
-                    <div><?php echo h(strtoupper($requestFormType)); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', $requestStatus))); ?></span></div>
+                    <div><?php echo h(strtoupper($requestFormType)); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', $requestStatus))); ?></span> <span class="badge text-bg-primary"><?php echo number_format(count($requestItems)); ?> item<?php echo count($requestItems) === 1 ? '' : 's'; ?> selected</span></div>
                     <div class="small text-muted mt-1">Requested by: <?php echo h(trim((string) $request['requested_by_title'] . ' ' . (string) $request['requested_by_name'])); ?> · Created <?php echo h(format_date($request['created_at'] ?? null)); ?></div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
