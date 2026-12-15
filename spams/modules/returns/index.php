@@ -3,6 +3,11 @@ require_once __DIR__ . '/../../app/config/init.php';
 require_login();
 require_role('Administrator', 'Supply Officer', 'Property Officer');
 
+$activeTab = trim((string) ($_GET['tab'] ?? 'return-desk'));
+if (!in_array($activeTab, ['return-desk', 'posted-returns', 'supply-pool', 'return-forms'], true)) {
+    $activeTab = 'return-desk';
+}
+
 function return_asset_label(array $row): string
 {
     $prefix = trim(implode(' / ', array_filter([
@@ -1331,29 +1336,29 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                     <ul class="nav nav-pills return-module-tabs" id="returnsModuleTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="return-desk-tab" data-bs-toggle="pill" data-bs-target="#return-desk" type="button" role="tab" aria-controls="return-desk" aria-selected="true">
+                            <button class="nav-link <?php echo $activeTab === 'return-desk' ? 'active' : ''; ?>" id="return-desk-tab" data-bs-toggle="pill" data-bs-target="#return-desk" type="button" role="tab" aria-controls="return-desk" aria-selected="<?php echo $activeTab === 'return-desk' ? 'true' : 'false'; ?>">
                                 <i class="bi bi-arrow-counterclockwise me-1"></i>Return Desk
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="posted-returns-tab" data-bs-toggle="pill" data-bs-target="#posted-returns" type="button" role="tab" aria-controls="posted-returns" aria-selected="false">
+                            <button class="nav-link <?php echo $activeTab === 'posted-returns' ? 'active' : ''; ?>" id="posted-returns-tab" data-bs-toggle="pill" data-bs-target="#posted-returns" type="button" role="tab" aria-controls="posted-returns" aria-selected="<?php echo $activeTab === 'posted-returns' ? 'true' : 'false'; ?>">
                                 <i class="bi bi-clock-history me-1"></i>Posted Returns
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="supply-pool-tab" data-bs-toggle="pill" data-bs-target="#supply-pool" type="button" role="tab" aria-controls="supply-pool" aria-selected="false">
+                            <button class="nav-link <?php echo $activeTab === 'supply-pool' ? 'active' : ''; ?>" id="supply-pool-tab" data-bs-toggle="pill" data-bs-target="#supply-pool" type="button" role="tab" aria-controls="supply-pool" aria-selected="<?php echo $activeTab === 'supply-pool' ? 'true' : 'false'; ?>">
                                 <i class="bi bi-box-seam me-1"></i>Supply Pool
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="return-forms-tab" data-bs-toggle="pill" data-bs-target="#return-forms" type="button" role="tab" aria-controls="return-forms" aria-selected="false">
+                            <button class="nav-link <?php echo $activeTab === 'return-forms' ? 'active' : ''; ?>" id="return-forms-tab" data-bs-toggle="pill" data-bs-target="#return-forms" type="button" role="tab" aria-controls="return-forms" aria-selected="<?php echo $activeTab === 'return-forms' ? 'true' : 'false'; ?>">
                                 <i class="bi bi-file-earmark-text me-1"></i>Forms
                             </button>
                         </li>
                     </ul>
 
                     <div class="tab-content return-module-tab-content">
-                        <div class="tab-pane fade show active" id="return-desk" role="tabpanel" aria-labelledby="return-desk-tab">
+                        <div class="tab-pane fade <?php echo $activeTab === 'return-desk' ? 'show active' : ''; ?>" id="return-desk" role="tabpanel" aria-labelledby="return-desk-tab">
                     <div class="report-filter-card">
                         <h6 class="report-filter-title">Find Returnable Assets</h6>
                         <form method="get" class="row g-3 align-items-end">
@@ -1599,7 +1604,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     </div>
 
                         </div>
-                        <div class="tab-pane fade" id="supply-pool" role="tabpanel" aria-labelledby="supply-pool-tab">
+                        <div class="tab-pane fade <?php echo $activeTab === 'supply-pool' ? 'show active' : ''; ?>" id="supply-pool" role="tabpanel" aria-labelledby="supply-pool-tab">
                             <div class="report-filter-card mb-3">
                                 <h6 class="report-filter-title mb-1">Returned to Supply Pool</h6>
                                 <div class="small text-muted">Returned assets remain in the Asset Registry and Supply custody. Keep them on hold, mark repaired assets ready for reassignment, or prepare an unserviceable-property request. Disposal is posted only after approval.</div>
@@ -1672,7 +1677,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 </table>
                             </div>
                         </div>
-                        <div class="tab-pane fade" id="posted-returns" role="tabpanel" aria-labelledby="posted-returns-tab">
+                        <div class="tab-pane fade <?php echo $activeTab === 'posted-returns' ? 'show active' : ''; ?>" id="posted-returns" role="tabpanel" aria-labelledby="posted-returns-tab">
                     <div class="report-filter-card">
                         <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
                             <div>
@@ -1780,7 +1785,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </table>
                     </div>
                         </div>
-                        <div class="tab-pane fade" id="return-forms" role="tabpanel" aria-labelledby="return-forms-tab">
+                        <div class="tab-pane fade <?php echo $activeTab === 'return-forms' ? 'show active' : ''; ?>" id="return-forms" role="tabpanel" aria-labelledby="return-forms-tab">
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <div class="return-form-card">
