@@ -666,7 +666,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
                     <h2 class="h5 mb-1"><?php echo h((string) $request['request_number']); ?></h2>
-                    <div><?php echo h(strtoupper($requestFormType)); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', $requestStatus))); ?></span> <span class="badge text-bg-primary"><?php echo number_format(count($requestItems)); ?> item<?php echo count($requestItems) === 1 ? '' : 's'; ?> selected</span></div>
+                    <div><?php echo h(strtoupper($requestFormType)); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', $requestStatus))); ?></span> <span class="badge text-bg-primary"><?php echo number_format(count($requestItems)); ?> item<?php echo count($requestItems) === 1 ? '' : 's'; ?> saved in draft</span></div>
                     <div class="small text-muted mt-1">Requested by: <?php echo h(trim((string) $request['requested_by_title'] . ' ' . (string) $request['requested_by_name'])); ?> · Created <?php echo h(format_date($request['created_at'] ?? null)); ?></div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
@@ -699,7 +699,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
         <?php if ($requestStatus === 'draft' && $canEditDraft): ?>
             <div class="report-filter-card mb-4">
                 <h3 class="h6">Add one item to this draft</h3>
-                <p class="small text-muted">Items remain available in the Return Pool until this draft is submitted for approval.</p>
+                <p class="small text-muted">Select one asset, then click <strong>Add Selected Item</strong> to save it. Selecting a row alone does not add it; repeat for each asset. Items remain in the Return Pool until submission. <?php echo $requestFormType === 'iirup' ? 'IIRUP accepts equipment only; semi-expendable assets need a separate IIRUSP draft.' : ($requestFormType === 'iirusp' ? 'IIRUSP accepts semi-expendable assets only; equipment needs a separate IIRUP draft.' : 'WMR may include equipment or semi-expendable assets.'); ?></p>
                 <form method="post" id="add-draft-item-form">
                     <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                     <input type="hidden" name="action" value="add_draft_item">
