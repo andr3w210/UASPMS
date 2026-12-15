@@ -25,9 +25,11 @@ $typeFilter = trim((string) ($_GET['item_type'] ?? 'all'));
 $search = trim((string) ($_GET['q'] ?? ''));
 $preselectedDetailId = (int) ($_GET['detail_id'] ?? 0);
 $preselectedLegacyAssetId = (int) ($_GET['legacy_asset_id'] ?? 0);
+$preselectedRequestId = (int) ($_GET['request_id'] ?? $_POST['request_id'] ?? 0);
 $preselectedSourceType = trim((string) ($_GET['source'] ?? ''));
 $form = [
     'source_type' => 'system',
+    'request_id' => (string) $preselectedRequestId,
     'return_id' => '',
     'return_ids' => [],
     'legacy_asset_id' => '',
@@ -49,6 +51,8 @@ $form = [
     'wmr_certified_by' => '',
     'wmr_approved_by' => '',
 ];
+$requestApproval = null;
+$requestReturnIds = [];
 $reasonOptions = coa_disposal_reason_options();
 
 if (!in_array($typeFilter, ['all', 'semi_expendable', 'equipment'], true)) {
@@ -63,11 +67,17 @@ if (!$db) {
     $errors[] = 'Database schema is outdated: disposals.legacy_asset_id is missing. Apply latest migrations before continuing.';
 } elseif (!schema_has_column($db, 'disposals', 'inspection_committee')) {
     $errors[] = 'Database schema is outdated: apply migration 127 before recording disposal inspection, appraisal, proceeds, or WMR details.';
+} elseif (!schema_has_table($db, 'disposal_requests') || !schema_has_table($db, 'disposal_request_items')) {
+    $errors[] = 'Database schema is outdated: apply migration 138 before posting disposal requests.';
 } else {
     $schemaReady = true;
     $employeeResult = $db->query("SELECT id, first_name, middle_name, last_name, suffix_name FROM employees WHERE is_active = 1 ORDER BY last_name ASC, first_name ASC");
     if ($employeeResult) {
         $employees = $employeeResult->fetch_all(MYSQLI_ASSOC);
+    }
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        $form['wmr_certified_by'] = get_system_setting($db, 'wmr_certified_by_name', '');
+        $form['wmr_approved_by'] = get_system_setting($db, 'wmr_approved_by_name', '');
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -75,6 +85,7 @@ if (!$db) {
             'source_type' => ['type' => 'enum', 'enum' => ['system', 'legacy']],
             'return_id' => ['type' => 'int', 'min' => 0],
             'return_ids' => ['type' => 'list', 'items' => ['type' => 'int', 'min' => 1], 'max_items' => 500],
+            'request_id' => ['type' => 'int', 'min' => 0],
             'legacy_asset_id' => ['type' => 'int', 'min' => 0],
             'disposal_date' => ['type' => 'date'],
             'reason' => ['type' => 'string', 'max' => 100],
@@ -99,6 +110,7 @@ if (!$db) {
         }
 
         $form['source_type'] = trim((string) ($_POST['source_type'] ?? 'system'));
+        $form['request_id'] = trim((string) ($_POST['request_id'] ?? '0'));
         $form['return_id'] = trim((string) ($_POST['return_id'] ?? ''));
         $postedReturnIds = $_POST['return_ids'] ?? [];
         if (!is_array($postedReturnIds)) {
@@ -128,6 +140,7 @@ if (!$db) {
             $form['return_ids'] = [$returnId];
         }
         $returnIds = $form['return_ids'];
+        $requestId = (int) $form['request_id'];
         $legacyAssetId = (int) ($form['legacy_asset_id'] !== '' ? $form['legacy_asset_id'] : 0);
         $approvedBy = (int) ($form['approved_by'] !== '' ? $form['approved_by'] : 0);
 
@@ -139,6 +152,22 @@ if (!$db) {
             $errors[] = 'Select at least one returned asset to dispose.';
         } elseif (count($returnIds) > 100) {
             $errors[] = 'You can post up to 100 returned assets per disposal transaction.';
+        }
+        if ($requestId <= 0) {
+            $errors[] = 'Returned property may only be disposed through an approved IIRUP, IIRUSP, or WMR request.';
+        } elseif (!$errors) {
+            $requestStmt = $db->prepare('SELECT id, status, form_type FROM disposal_requests WHERE id = ? LIMIT 1');
+            if (!$requestStmt) {
+                $errors[] = 'Unable to verify the approved disposal request.';
+            } else {
+                $requestStmt->bind_param('i', $requestId);
+                $requestStmt->execute();
+                $requestApproval = $requestStmt->get_result()->fetch_assoc() ?: null;
+                $requestStmt->close();
+                if (!$requestApproval || !disposal_request_status_allows_posting((string) $requestApproval['status'])) {
+                    $errors[] = 'Only an approved disposal request may be posted.';
+                }
+            }
         }
         if ($form['disposal_date'] === '') {
             $errors[] = 'Disposal date is required.';
@@ -203,10 +232,10 @@ if (!$db) {
                                   COALESCE(NULLIF(la.acquisition_cost, 0), la.unit_cost) AS unit_cost,
                                   c.useful_life_years AS classification_useful_life_years,
                                   ac.default_useful_life_years AS account_default_useful_life_years,
-                                  (SELECT COALESCE(rt.disposition_status, 'pending_inspection')
+                                  (SELECT rt.id
                                    FROM returns rt
                                    WHERE rt.source_type = 'legacy' AND rt.legacy_asset_id = la.id AND rt.status = 'posted'
-                                   ORDER BY rt.id DESC LIMIT 1) AS latest_return_disposition
+                                   ORDER BY rt.id DESC LIMIT 1) AS latest_return_id
                                FROM legacy_assets la
                                LEFT JOIN classifications c ON c.id = la.classification_id
                                LEFT JOIN account_codes ac ON ac.id = la.account_code_id
@@ -221,8 +250,24 @@ if (!$db) {
                 if (!$asset) {
                     $errors[] = 'The selected legacy asset could not be found.';
                 } else {
-                    if (!empty($asset['latest_return_disposition']) && $asset['latest_return_disposition'] !== 'for_disposal') {
-                        $errors[] = 'This returned asset must be marked For Disposal in the Supply Pool before disposal.';
+                    $legacyReturnId = (int) ($asset['latest_return_id'] ?? 0);
+                    if ($legacyReturnId <= 0) {
+                        $errors[] = 'A legacy asset must be returned to the Supply Pool and included in an approved request before disposal.';
+                    } else {
+                        $requestItemStmt = $db->prepare("SELECT 1 FROM disposal_request_items WHERE disposal_request_id = ? AND return_id = ? AND status = 'pending_disposal' LIMIT 1");
+                        if (!$requestItemStmt) {
+                            $errors[] = 'Unable to verify the legacy asset against its approved request.';
+                        } else {
+                            $requestItemStmt->bind_param('ii', $requestId, $legacyReturnId);
+                            $requestItemStmt->execute();
+                            $requestItem = $requestItemStmt->get_result()->fetch_assoc();
+                            $requestItemStmt->close();
+                            if (!$requestItem || !disposal_request_allows_return((string) ($requestApproval['status'] ?? ''), (string) ($requestApproval['form_type'] ?? ''), (string) ($asset['item_type'] ?? ''))) {
+                                $errors[] = 'This legacy asset is not included in the approved request or the request form type does not match.';
+                            } else {
+                                $requestReturnIds[] = $legacyReturnId;
+                            }
+                        }
                     }
                     $dupStmt = $db->prepare("SELECT id FROM disposals WHERE source_type = 'legacy' AND legacy_asset_id = ? AND status = 'posted' LIMIT 1");
                     if ($dupStmt) {
@@ -292,8 +337,22 @@ if (!$db) {
                             continue;
                         }
 
-                        if (($assetRow['disposition_status'] ?? 'pending_inspection') !== 'for_disposal') {
-                            $errors[] = 'Asset ' . ((string) ($assetRow['property_number'] ?? ('#' . $selectedReturnId))) . ' must be marked For Disposal in the Supply Pool before disposal.';
+                        if (!disposal_request_allows_return((string) ($requestApproval['status'] ?? ''), (string) ($requestApproval['form_type'] ?? ''), (string) ($assetRow['item_type'] ?? ''))) {
+                            $errors[] = 'Asset ' . ((string) ($assetRow['property_number'] ?? ('#' . $selectedReturnId))) . ' does not match the approved disposal request form.';
+                            continue;
+                        }
+
+                        $requestItemStmt = $db->prepare("SELECT 1 FROM disposal_request_items WHERE disposal_request_id = ? AND return_id = ? AND status = 'pending_disposal' LIMIT 1");
+                        if (!$requestItemStmt) {
+                            $errors[] = 'Unable to verify the returned asset against its approved request.';
+                            continue;
+                        }
+                        $requestItemStmt->bind_param('ii', $requestId, $selectedReturnId);
+                        $requestItemStmt->execute();
+                        $requestItem = $requestItemStmt->get_result()->fetch_assoc();
+                        $requestItemStmt->close();
+                        if (!$requestItem) {
+                            $errors[] = 'Asset ' . ((string) ($assetRow['property_number'] ?? ('#' . $selectedReturnId))) . ' is not a pending item in this approved request.';
                             continue;
                         }
 
@@ -307,6 +366,7 @@ if (!$db) {
                         }
 
                         $systemAssets[] = $assetRow;
+                        $requestReturnIds[] = $selectedReturnId;
                     }
 
                     $assetStmt->close();
@@ -324,6 +384,18 @@ if (!$db) {
             try {
                 $userId = current_user_id();
                 $postedCount = 0;
+
+                $requestLock = $db->prepare("SELECT status, form_type FROM disposal_requests WHERE id = ? LIMIT 1 FOR UPDATE");
+                if (!$requestLock) {
+                    throw new RuntimeException('Unable to lock the approved disposal request.');
+                }
+                $requestLock->bind_param('i', $requestId);
+                $requestLock->execute();
+                $lockedRequest = $requestLock->get_result()->fetch_assoc() ?: [];
+                $requestLock->close();
+                if (!disposal_request_status_allows_posting((string) ($lockedRequest['status'] ?? ''))) {
+                    throw new RuntimeException('The disposal request is no longer approved. Refresh and try again.');
+                }
 
                 $ins = $db->prepare("
                     INSERT INTO disposals (
@@ -514,6 +586,50 @@ if (!$db) {
                     $systemUpd->close();
                 }
 
+                $requestItemUpdate = $db->prepare("UPDATE disposal_request_items SET status = 'posted', posted_at = NOW() WHERE disposal_request_id = ? AND return_id = ? AND status = 'pending_disposal'");
+                if (!$requestItemUpdate) {
+                    throw new RuntimeException('Unable to update the approved request item history.');
+                }
+                foreach (array_unique($requestReturnIds) as $postedReturnId) {
+                    $requestItemUpdate->bind_param('ii', $requestId, $postedReturnId);
+                    if (!$requestItemUpdate->execute() || $requestItemUpdate->affected_rows !== 1) {
+                        $requestItemUpdate->close();
+                        throw new RuntimeException('A disposal request item was already posted or is no longer pending.');
+                    }
+                }
+                $requestItemUpdate->close();
+                $pendingItems = $db->prepare("SELECT COUNT(*) AS pending_count FROM disposal_request_items WHERE disposal_request_id = ? AND status = 'pending_disposal'");
+                if (!$pendingItems) {
+                    throw new RuntimeException('Unable to check remaining disposal request items.');
+                }
+                $pendingItems->bind_param('i', $requestId);
+                $pendingItems->execute();
+                $pendingCount = (int) ($pendingItems->get_result()->fetch_assoc()['pending_count'] ?? 0);
+                $pendingItems->close();
+                if ($pendingCount === 0) {
+                    $markRequest = $db->prepare("UPDATE disposal_requests SET status = 'posted' WHERE id = ? AND status = 'approved'");
+                    if (!$markRequest) {
+                        throw new RuntimeException('Unable to mark the disposal request as posted.');
+                    }
+                    $markRequest->bind_param('i', $requestId);
+                    if (!$markRequest->execute() || $markRequest->affected_rows !== 1) {
+                        $markRequest->close();
+                        throw new RuntimeException('Unable to mark the disposal request as posted.');
+                    }
+                    $markRequest->close();
+                }
+                if (!write_audit_log($db, [
+                    'action' => 'update',
+                    'table_name' => 'disposal_requests',
+                    'record_id' => $requestId,
+                    'module_name' => 'disposals',
+                    'record_type' => 'disposal_request',
+                    'action_name' => 'post_approved_disposal_request',
+                    'new_values' => ['posted_return_ids' => array_values(array_unique($requestReturnIds)), 'status' => $pendingCount === 0 ? 'posted' : 'approved'],
+                    'description' => 'Posted disposal for approved request items.',
+                ])) {
+                    throw new RuntimeException('Unable to write the disposal request audit record.');
+                }
                 $db->commit();
                 set_flash('success', $postedCount > 1
                     ? ('Disposals recorded successfully for ' . number_format($postedCount) . ' assets.')
@@ -552,6 +668,8 @@ if (!$db) {
             e.last_name,
             e.suffix_name
         FROM returns rt
+        INNER JOIN disposal_request_items dri ON dri.return_id = rt.id AND dri.status = 'pending_disposal'
+        INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id AND dr.status = 'approved'
         INNER JOIN distribution_item_details did ON did.id = rt.distribution_item_detail_id
         INNER JOIN distribution_items di ON di.id = did.distribution_item_id
         INNER JOIN distributions d ON d.id = di.distribution_id AND d.status = 'posted'
@@ -564,13 +682,14 @@ if (!$db) {
         LEFT JOIN offices o ON o.id = COALESCE(rt.office_id, d.office_id)
         LEFT JOIN employees e ON e.id = COALESCE(rt.employee_id, d.employee_id)
         WHERE rt.status = 'posted'
-                    AND COALESCE(rt.disposition_status, 'pending_inspection') = 'for_disposal'
+          AND dr.id = ?
+          AND dr.form_type IN ('iirup', 'iirusp', 'wmr')
           AND did.is_distributed = 0
           AND (did.is_disposed IS NULL OR did.is_disposed = 0)
           AND COALESCE(poi.item_type, si.item_type) IN ('semi_expendable', 'equipment')
     ";
-    $types = '';
-    $params = [];
+    $types = 'i';
+    $params = [$preselectedRequestId];
     if ($typeFilter !== 'all') {
         $availableSql .= " AND COALESCE(poi.item_type, si.item_type) = ?";
         $types .= 's';
@@ -601,7 +720,10 @@ if (!$db) {
         $availableStmt->close();
     }
 
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $preselectedDetailId > 0) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $preselectedRequestId > 0 && $preselectedSourceType !== 'legacy') {
+        $form['return_ids'] = array_values(array_unique(array_map(static fn (array $assetRow): int => (int) ($assetRow['return_id'] ?? 0), $available)));
+        $form['return_ids'] = array_values(array_filter($form['return_ids'], static fn (int $id): bool => $id > 0));
+    } elseif ($_SERVER['REQUEST_METHOD'] !== 'POST' && $preselectedDetailId > 0) {
         foreach ($available as $assetRow) {
             if ((int) ($assetRow['id'] ?? 0) === $preselectedDetailId) {
                 $form['source_type'] = 'system';
@@ -701,7 +823,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <div class="report-toolbar">
                         <div>
                             <h5 class="report-toolbar-title mb-0">Disposals</h5>
-                            <p class="report-toolbar-copy">Select items already returned and received back by the Supply Office, then record which returned assets will proceed to final disposal.</p>
+                            <p class="report-toolbar-copy">Post only items from an approved IIRUP, IIRUSP, or WMR request. Returned property cannot be disposed directly from the Return Pool.</p>
                         </div>
                         <div class="report-toolbar-actions">
                             <?php if ($schemaReady): ?>
@@ -774,6 +896,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
                         <form method="post" class="row g-3 align-items-end" id="disposalForm" data-submit-loading="1">
                             <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
+                            <input type="hidden" name="request_id" value="<?php echo h((string) $form['request_id']); ?>">
                             <div class="col-md-3">
                                 <label class="form-label">Asset Source</label>
                                 <select name="source_type" class="form-select" id="sourceTypeSelect">
@@ -861,8 +984,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <div class="col-md-2"><label class="form-label">Proceeds Amount</label><input type="number" name="proceeds_amount" class="form-control" min="0" step="0.01" value="<?php echo h($form['proceeds_amount']); ?>"></div>
                             <div class="col-md-2"><label class="form-label">WMR Quantity</label><input type="number" name="wmr_quantity" class="form-control" min="0" step="0.001" value="<?php echo h($form['wmr_quantity']); ?>"></div>
                             <div class="col-md-2"><label class="form-label">WMR Unit</label><input type="text" name="wmr_unit" class="form-control" maxlength="50" value="<?php echo h($form['wmr_unit']); ?>"></div>
-                            <div class="col-md-3"><label class="form-label">WMR Certified By</label><input type="text" name="wmr_certified_by" class="form-control" maxlength="200" value="<?php echo h($form['wmr_certified_by']); ?>"></div>
-                            <div class="col-md-3"><label class="form-label">WMR Approved By</label><input type="text" name="wmr_approved_by" class="form-control" maxlength="200" value="<?php echo h($form['wmr_approved_by']); ?>"></div>
+                            <div class="col-md-3"><label class="form-label">WMR Certified By (<?php echo h(get_system_setting($db, 'wmr_certified_by_title', 'Certified By')); ?>)</label><input type="text" name="wmr_certified_by" class="form-control" maxlength="200" value="<?php echo h($form['wmr_certified_by']); ?>"></div>
+                            <div class="col-md-3"><label class="form-label">WMR Approved By (<?php echo h(get_system_setting($db, 'wmr_approved_by_title', 'University President')); ?>)</label><input type="text" name="wmr_approved_by" class="form-control" maxlength="200" value="<?php echo h($form['wmr_approved_by']); ?>"></div>
                             <div class="col-md-10">
                                 <label class="form-label">Remarks</label>
                                 <input type="text" name="remarks" class="form-control" value="<?php echo h($form['remarks']); ?>" placeholder="Optional disposal notes or basis">

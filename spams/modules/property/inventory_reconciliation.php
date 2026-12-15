@@ -537,7 +537,6 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/transfers/index.php?asset_key=' . urlencode($assetKey))); ?>">Transfer</a>
                                             <?php if (!$isLegacy): ?>
                                                 <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/maintenance/index.php?detail_id=' . $detailId)); ?>">Maintenance</a>
-                                                <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/disposals/index.php?detail_id=' . $detailId)); ?>">Dispose</a>
                                                 <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/returns/index.php?detail_id=' . $detailId)); ?>">Return</a>
                                             <?php endif; ?>
                                         </div>

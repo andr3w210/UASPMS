@@ -97,12 +97,94 @@ function inventory_report_signatory_settings(): array
 {
     return [
         'inventory_accountable_officer_name' => 'Name of Accountable Officer (IIRUP)',
+        'inventory_accountable_officer_title' => 'Role/Title of Accountable Officer (IIRUP)',
+        'inventory_accountable_officer_designation' => 'Official Designation of Accountable Officer',
+        'inventory_accountable_officer_station' => 'Station of Accountable Officer',
         'inventory_committee_name' => 'Inventory Committee Chair and Members',
+        'inventory_committee_title' => 'Role/Title of Inventory Committee (IIRUP)',
         'coa_representative_name' => 'COA Representative',
+        'coa_representative_title' => 'Role/Title of COA Representative',
         'inventory_report_approver_name' => 'Head of Agency/Entity or Authorized Representative',
+        'inventory_report_approver_title' => 'Role/Title of RPCI Approver',
         'iirup_inspection_officer_name' => 'IIRUP Inspection Officer',
+        'iirup_inspection_officer_title' => 'Role/Title of IIRUP Inspection Officer',
         'iirup_disposal_witness_name' => 'IIRUP Disposal Witness',
+        'iirup_disposal_witness_title' => 'Role/Title of IIRUP Disposal Witness',
+        'iirup_requester_title' => 'IIRUP Requested By — Role/Title',
+        'iirup_requester_name' => 'IIRUP Requested By — Name',
+        'iirup_approver_title' => 'IIRUP Approved By — Role/Title',
+        'iirup_approver_name' => 'IIRUP Approved By — Name',
+        'iirusp_requester_title' => 'IIRUSP Requested By — Role/Title',
+        'iirusp_requester_name' => 'IIRUSP Requested By — Name',
+        'iirusp_approver_title' => 'IIRUSP Approved By — Role/Title',
+        'iirusp_approver_name' => 'IIRUSP Approved By — Name',
+        'iirusp_inspection_officer_title' => 'Role/Title of IIRUSP Inspection Officer',
+        'iirusp_inspection_officer_name' => 'IIRUSP Inspection Officer',
+        'iirusp_disposal_witness_title' => 'Role/Title of IIRUSP Disposal Witness',
+        'iirusp_disposal_witness_name' => 'IIRUSP Disposal Witness',
+        'wmr_requester_title' => 'WMR Requested By — Role/Title',
+        'wmr_requester_name' => 'WMR Requested By — Name',
+        'wmr_approver_title' => 'WMR Approved By — Role/Title',
+        'wmr_approver_name' => 'WMR Approved By — Name',
+        'wmr_certified_by_title' => 'WMR Certified By — Role/Title',
+        'wmr_certified_by_name' => 'WMR Certified By — Name',
+        'wmr_approved_by_title' => 'WMR Approved By — Role/Title',
+        'wmr_approved_by_name' => 'WMR Approved By — Name',
     ];
+}
+
+/** Default editable authority titles used by request forms when no setting exists. */
+function inventory_report_signatory_defaults(): array
+{
+    return [
+        'inventory_accountable_officer_title' => 'Accountable Officer',
+        'inventory_accountable_officer_name' => '',
+        'inventory_accountable_officer_designation' => '',
+        'inventory_accountable_officer_station' => '',
+        'inventory_committee_title' => 'Inventory Committee Chair and Members',
+        'inventory_committee_name' => '',
+        'coa_representative_title' => 'COA Representative',
+        'coa_representative_name' => '',
+        'inventory_report_approver_title' => 'Head of Agency/Entity or Authorized Representative',
+        'inventory_report_approver_name' => '',
+        'iirup_inspection_officer_title' => 'Inspection Committee/Inspector',
+        'iirup_inspection_officer_name' => '',
+        'iirup_disposal_witness_title' => 'Witness to Disposal',
+        'iirup_disposal_witness_name' => '',
+        'iirup_requester_title' => 'Supply Officer',
+        'iirup_requester_name' => '',
+        'iirup_approver_title' => 'University President',
+        'iirup_approver_name' => '',
+        'iirusp_requester_title' => 'Supply Officer',
+        'iirusp_requester_name' => '',
+        'iirusp_approver_title' => 'University President',
+        'iirusp_approver_name' => '',
+        'iirusp_inspection_officer_title' => 'Inspection Committee/Inspector',
+        'iirusp_inspection_officer_name' => '',
+        'iirusp_disposal_witness_title' => 'Witness to Disposal',
+        'iirusp_disposal_witness_name' => '',
+        'wmr_requester_title' => 'Supply Officer',
+        'wmr_requester_name' => '',
+        'wmr_approver_title' => 'University President',
+        'wmr_approver_name' => '',
+        'wmr_certified_by_title' => 'Certified By',
+        'wmr_certified_by_name' => '',
+        'wmr_approved_by_title' => 'University President',
+        'wmr_approved_by_name' => '',
+    ];
+}
+
+/** Normalize saved role/title and name fields with defaults for unset keys. */
+function inventory_report_signatory_values(array $stored): array
+{
+    $values = inventory_report_signatory_defaults();
+    foreach ($values as $key => $default) {
+        if (array_key_exists($key, $stored)) {
+            $values[$key] = trim((string) $stored[$key]);
+        }
+    }
+
+    return $values;
 }
 
 /** Read accountable-officer details from the selected count session for its RPCI. */

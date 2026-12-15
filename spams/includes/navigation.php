@@ -129,6 +129,7 @@ $menuGroups = [
             ['label' => 'Distribution', 'path' => 'modules/distributions/index.php', 'needle' => '/distributions/', 'icon' => 'bi bi-diagram-3', 'roles' => ['Administrator', 'Supply Officer', 'Property Officer']],
             ['label' => 'Transfer of Accountability', 'path' => 'modules/transfers/index.php', 'needle' => '/transfers/', 'icon' => 'bi bi-arrow-left-right', 'roles' => ['Administrator', 'Supply Officer', 'Property Officer']],
             ['label' => 'Returns', 'path' => 'modules/returns/index.php', 'needle' => '/returns/', 'icon' => 'bi bi-arrow-counterclockwise', 'roles' => ['Administrator', 'Supply Officer', 'Property Officer']],
+            ['label' => 'Disposal Requests', 'path' => 'modules/disposals/requests.php', 'needle' => '/disposals/requests.php', 'icon' => 'bi bi-file-earmark-check', 'roles' => ['Administrator', 'Supply Officer', 'Property Officer']],
             ['label' => 'Maintenance Log', 'path' => 'modules/maintenance/index.php', 'needle' => '/maintenance/', 'icon' => 'bi bi-wrench-adjustable-circle', 'roles' => ['Administrator', 'Supply Officer', 'Property Officer']],
             ['label' => 'Disposals', 'path' => 'modules/disposals/index.php', 'needle' => '/disposals/', 'icon' => 'bi bi-trash3', 'roles' => ['Administrator', 'Supply Officer', 'Property Officer']],
         ],

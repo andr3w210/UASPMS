@@ -141,11 +141,19 @@ $sections = [
             ],
             [
                 'appendix' => 'Appendix 74',
-                'title' => 'IIRUP',
-                'description' => 'Inventory and Inspection Report of Unserviceable Property drawn from posted disposal transactions.',
-                'path' => 'modules/reports/iirup.php',
+                'title' => 'IIRUP Disposal Requests',
+                'description' => 'Prepare and track equipment IIRUP requests; disposal posting remains locked until paper approval is recorded.',
+                'path' => 'modules/disposals/requests.php',
                 'icon' => 'bi bi-clipboard2-pulse',
                 'tags' => ['Equipment', 'Unserviceable'],
+            ],
+            [
+                'appendix' => 'Annex A.10',
+                'title' => 'IIRUSP Disposal Requests',
+                'description' => 'Prepare and track semi-expendable IIRUSP requests without applying PPE depreciation.',
+                'path' => 'modules/disposals/requests.php',
+                'icon' => 'bi bi-clipboard2-pulse',
+                'tags' => ['Semi-Expendable', 'Unserviceable'],
             ],
             [
                 'appendix' => 'WMR',
@@ -154,6 +162,14 @@ $sections = [
                 'path' => 'modules/reports/wmr.php',
                 'icon' => 'bi bi-recycle',
                 'tags' => ['Waste', 'Scrap', 'Disposal'],
+            ],
+            [
+                'appendix' => 'WMR Request',
+                'title' => 'Prepare WMR Disposal Request',
+                'description' => 'Prepare a separate WMR request from selected returned assets; disposal remains gated on recorded paper approval.',
+                'path' => 'modules/disposals/requests.php',
+                'icon' => 'bi bi-clipboard2-pulse',
+                'tags' => ['Waste', 'Scrap', 'Approval'],
             ],
             [
                 'appendix' => 'Appendix 75',

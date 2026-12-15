@@ -955,6 +955,52 @@ function resolve_effective_useful_life_years($classificationUsefulLifeYears, $ac
     return null;
 }
 
+/** Whether a returned asset's request state permits final disposal posting. */
+function disposal_request_status_allows_posting(string $status): bool
+{
+    return $status === 'approved';
+}
+
+/** Whether a disposal request must keep its selected return item out of reissue. */
+function disposal_request_status_locks_asset(string $status): bool
+{
+    return in_array($status, ['pending_approval', 'approved'], true);
+}
+
+/** Resolve the COA unserviceable-property request form for a tracked asset type. */
+function disposal_request_form_type_for_item_type(string $itemType): ?string
+{
+    return match (trim($itemType)) {
+        'equipment' => 'iirup',
+        'semi_expendable' => 'iirusp',
+        default => null,
+    };
+}
+
+/** Confirm an approved request matches the returned asset's COA property type. */
+function disposal_request_allows_return(string $status, string $formType, string $itemType): bool
+{
+    $expectedFormType = disposal_request_form_type_for_item_type($itemType);
+    return disposal_request_status_allows_posting($status)
+        && $expectedFormType !== null
+        && (hash_equals($expectedFormType, trim($formType)) || trim($formType) === 'wmr');
+}
+
+/** Allowed Supply Pool custody states; disposal is a request/approval lifecycle, not a return disposition. */
+function return_pool_disposition_options(): array
+{
+    return [
+        'pending_inspection' => 'Pending Assessment / Hold',
+        'ready_for_reissue' => 'Ready for Reissue',
+    ];
+}
+
+/** Normalize the retired pre-approval disposal flag to a neutral hold state. */
+function return_pool_normalize_disposition(string $status): string
+{
+    return $status === 'ready_for_reissue' ? 'ready_for_reissue' : 'pending_inspection';
+}
+
 function parse_useful_life_years_input($value): ?int
 {
     if (!is_int($value) && !is_string($value)) {

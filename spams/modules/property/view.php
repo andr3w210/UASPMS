@@ -2495,7 +2495,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <li><a class="dropdown-item" href="<?php echo $publicLookupUrl; ?>" target="_blank">Public Lookup</a></li>
                                     <li><hr class="dropdown-divider"></li>
                                     <?php if ((int) ($asset['is_disposed'] ?? 0) === 0): ?>
-                                        <li><a class="dropdown-item text-danger" href="<?php echo base_url('modules/disposals/index.php?detail_id=' . (int) $asset['id']); ?>">Disposal</a></li>
+                                        <li><a class="dropdown-item" href="<?php echo base_url('modules/returns/index.php?detail_id=' . (int) $asset['id']); ?>">Return to Supply Pool</a></li>
                                     <?php else: ?>
                                         <li><span class="dropdown-item-text text-muted small">Disposal already posted for this asset.</span></li>
                                     <?php endif; ?>
@@ -2503,7 +2503,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <li><span class="dropdown-item-text text-muted small">Maintenance: available for system assets only.</span></li>
                                     <li><a class="dropdown-item" href="<?php echo $publicLookupUrl; ?>" target="_blank">Public Lookup</a></li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item text-danger" href="<?php echo base_url('modules/disposals/index.php?source=legacy&legacy_asset_id=' . (int) $asset['id']); ?>">Disposal</a></li>
+                                    <li><a class="dropdown-item" href="<?php echo base_url('modules/returns/index.php?source=legacy&legacy_asset_id=' . (int) $asset['id']); ?>">Return to Supply Pool</a></li>
                                     <?php if ($canDeleteLegacy): ?>
                                         <li>
                                             <form method="post" data-submit-loading="1" onsubmit="return confirm('Delete this legacy asset? This will hide it from the active legacy list.');">

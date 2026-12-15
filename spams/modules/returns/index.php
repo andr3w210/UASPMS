@@ -198,7 +198,7 @@ if (!$db) {
         request_schema_enforce([
             'action' => ['type' => 'enum', 'enum' => ['update_return_disposition'], 'required' => true],
             'return_id' => ['type' => 'int', 'min' => 1, 'required' => true],
-            'disposition_status' => ['type' => 'enum', 'enum' => ['pending_inspection', 'ready_for_reissue', 'for_disposal'], 'required' => true],
+            'disposition_status' => ['type' => 'enum', 'enum' => ['pending_inspection', 'ready_for_reissue'], 'required' => true],
         ]);
         if (!csrf_verify()) {
             $errors[] = 'Invalid CSRF token.';
@@ -206,7 +206,7 @@ if (!$db) {
 
         $returnId = (int) ($_POST['return_id'] ?? 0);
         $disposition = trim((string) ($_POST['disposition_status'] ?? ''));
-        if ($returnId <= 0 || !in_array($disposition, ['pending_inspection', 'ready_for_reissue', 'for_disposal'], true)) {
+        if ($returnId <= 0 || !array_key_exists($disposition, return_pool_disposition_options())) {
             $errors[] = 'Choose a valid return record and disposition.';
         }
 
@@ -221,10 +221,49 @@ if (!$db) {
             }
         }
 
+        if (!$errors && schema_has_table($db, 'disposal_requests') && schema_has_table($db, 'disposal_request_items')) {
+            $stmt = $db->prepare("SELECT dr.status FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = ? AND dr.status IN ('pending_approval', 'approved') LIMIT 1");
+            if (!$stmt) {
+                $errors[] = 'Unable to check whether this return is held by a disposal request.';
+            } else {
+                $stmt->bind_param('i', $returnId);
+                $stmt->execute();
+                $activeRequest = $stmt->get_result()->fetch_assoc();
+                $stmt->close();
+                if ($activeRequest) {
+                    $errors[] = 'This return is locked by a pending or approved disposal request.';
+                }
+            }
+        }
+
         if (!$errors) {
             $userId = (int) current_user_id();
             $db->begin_transaction();
             try {
+                $returnLock = $db->prepare("SELECT id FROM returns WHERE id = ? AND status = 'posted' LIMIT 1 FOR UPDATE");
+                if (!$returnLock) {
+                    throw new RuntimeException('Unable to lock the returned asset record.');
+                }
+                $returnLock->bind_param('i', $returnId);
+                $returnLock->execute();
+                $lockedReturn = $returnLock->get_result()->fetch_assoc();
+                $returnLock->close();
+                if (!$lockedReturn) {
+                    throw new RuntimeException('This return is no longer available for a Supply Pool update.');
+                }
+                if (schema_has_table($db, 'disposal_requests') && schema_has_table($db, 'disposal_request_items')) {
+                    $activeLock = $db->prepare("SELECT dr.id FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = ? AND dr.status IN ('pending_approval', 'approved') LIMIT 1 FOR UPDATE");
+                    if (!$activeLock) {
+                        throw new RuntimeException('Unable to check active disposal requests.');
+                    }
+                    $activeLock->bind_param('i', $returnId);
+                    $activeLock->execute();
+                    $activeRequest = $activeLock->get_result()->fetch_assoc();
+                    $activeLock->close();
+                    if ($activeRequest) {
+                        throw new RuntimeException('This return is locked by a pending or approved disposal request.');
+                    }
+                }
                 if ($disposition === 'ready_for_reissue' && ($returnAsset['source_type'] ?? '') === 'system') {
                     $detailId = (int) ($returnAsset['distribution_item_detail_id'] ?? 0);
                     $stmt = $db->prepare("SELECT did.receiving_item_detail_id, did.is_disposed FROM distribution_item_details did WHERE did.id = ? LIMIT 1 FOR UPDATE");
@@ -299,7 +338,7 @@ if (!$db) {
                     throw new RuntimeException('Unable to write the return disposition audit log.');
                 }
                 $db->commit();
-                $label = ['pending_inspection' => 'Pending inspection', 'ready_for_reissue' => 'Ready for reissue', 'for_disposal' => 'For disposal'][$disposition];
+                $label = return_pool_disposition_options()[$disposition];
                 set_flash('success', 'Return disposition updated: ' . $label . '.');
                 redirect('modules/returns/index.php?tab=supply-pool');
             } catch (Throwable $e) {
@@ -1177,12 +1216,16 @@ if (!$db) {
     }
 
     if ($supplyOfficeId > 0) {
+        $activeRequestSelect = schema_has_table($db, 'disposal_requests') && schema_has_table($db, 'disposal_request_items')
+            ? "(SELECT dr.status FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = rt.id AND dr.status IN ('pending_approval', 'approved') LIMIT 1) AS active_disposal_request_status"
+            : 'NULL AS active_disposal_request_status';
         $poolSql = "
             SELECT 'system' AS source_type, did.id AS asset_id, rt.id AS return_id, did.property_number,
                    did.serial_no, COALESCE(poi.item_type, si.item_type) AS item_type,
                    COALESCE(poi.item_description, si.item_description) AS item_description,
                      ro.office_name AS previous_office_name, re.first_name AS previous_first_name, re.middle_name AS previous_middle_name, re.last_name AS previous_last_name, re.suffix_name AS previous_suffix_name,
-                   rt.return_date, COALESCE(rt.disposition_status, 'pending_inspection') AS disposition_status
+                   rt.return_date, COALESCE(rt.disposition_status, 'pending_inspection') AS disposition_status,
+                   {$activeRequestSelect}
             FROM distribution_item_details did
             JOIN (SELECT distribution_item_detail_id, MAX(id) AS latest_id FROM returns WHERE source_type='system' AND status='posted' GROUP BY distribution_item_detail_id) latest ON latest.distribution_item_detail_id=did.id
             JOIN returns rt ON rt.id=latest.latest_id
@@ -1201,7 +1244,8 @@ if (!$db) {
             SELECT 'legacy' AS source_type, la.id AS asset_id, rt.id AS return_id, la.property_number,
                      la.serial_no, la.item_type, la.item_description, ro.office_name AS previous_office_name,
                      re.first_name AS previous_first_name, re.middle_name AS previous_middle_name, re.last_name AS previous_last_name, re.suffix_name AS previous_suffix_name,
-                   rt.return_date, COALESCE(rt.disposition_status, 'pending_inspection') AS disposition_status
+                   rt.return_date, COALESCE(rt.disposition_status, 'pending_inspection') AS disposition_status,
+                   {$activeRequestSelect}
             FROM legacy_assets la
             JOIN (SELECT legacy_asset_id, MAX(id) AS latest_id FROM returns WHERE source_type='legacy' AND status='posted' GROUP BY legacy_asset_id) latest ON latest.legacy_asset_id=la.id
             JOIN returns rt ON rt.id=latest.latest_id
@@ -1594,7 +1638,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <div class="tab-pane fade" id="supply-pool" role="tabpanel" aria-labelledby="supply-pool-tab">
                             <div class="report-filter-card mb-3">
                                 <h6 class="report-filter-title mb-1">Returned to Supply Pool</h6>
-                                <div class="small text-muted">Returned assets remain in Supply custody while awaiting inspection. Mark repaired assets ready for reassignment, or send unserviceable assets to disposal.</div>
+                                <div class="small text-muted">Returned assets remain in the Asset Registry and Supply custody. Keep them on hold, mark repaired assets ready for reassignment, or prepare an unserviceable-property request. Disposal is posted only after approval.</div>
                             </div>
                             <div class="report-table-card table-responsive mobile-table-frame mb-4">
                                 <table class="table align-middle">
@@ -1602,31 +1646,32 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <tbody>
                                         <?php if ($supplyPoolAssets): ?>
                                             <?php foreach ($supplyPoolAssets as $poolAsset): ?>
-                                                <?php $poolDisposition = (string) ($poolAsset['disposition_status'] ?? 'pending_inspection'); ?>
+                                                    <?php $poolDisposition = return_pool_normalize_disposition((string) ($poolAsset['disposition_status'] ?? 'pending_inspection')); ?>
+                                                    <?php $activeRequestStatus = (string) ($poolAsset['active_disposal_request_status'] ?? ''); ?>
                                                 <tr>
                                                     <td class="fw-semibold"><?php echo h((string) ($poolAsset['property_number'] ?? '')); ?><?php if (!empty($poolAsset['serial_no'])): ?><div class="small text-muted">SN: <?php echo h((string) $poolAsset['serial_no']); ?></div><?php endif; ?></td>
                                                     <td><div class="fw-semibold"><?php echo h(return_asset_label($poolAsset)); ?></div><div class="small text-muted"><?php echo h(($poolAsset['item_type'] ?? '') === 'equipment' ? 'Equipment' : 'Semi-Expendable'); ?> · <?php echo h(ucfirst((string) ($poolAsset['source_type'] ?? ''))); ?></div></td>
                                                     <td><?php echo h(trim(implode(' / ', array_filter([$poolAsset['previous_office_name'] ?? '', return_asset_person_label($poolAsset, 'previous_')])))); ?></td>
                                                     <td><?php echo h(!empty($poolAsset['return_date']) ? date('M d, Y', strtotime((string) $poolAsset['return_date'])) : ''); ?></td>
-                                                    <td><span class="badge <?php echo $poolDisposition === 'ready_for_reissue' ? 'text-bg-success' : ($poolDisposition === 'for_disposal' ? 'text-bg-danger' : 'text-bg-warning'); ?>"><?php echo h(['pending_inspection' => 'Pending Inspection', 'ready_for_reissue' => 'Ready for Reissue', 'for_disposal' => 'For Disposal'][$poolDisposition] ?? 'Pending Inspection'); ?></span></td>
+                                                    <td><span class="badge <?php echo $poolDisposition === 'ready_for_reissue' ? 'text-bg-success' : 'text-bg-warning'; ?>"><?php echo h(return_pool_disposition_options()[$poolDisposition] ?? 'Pending Assessment / Hold'); ?></span><?php if ($activeRequestStatus !== ''): ?><div class="small text-info mt-1">Disposal request <?php echo h(str_replace('_', ' ', ucfirst($activeRequestStatus))); ?></div><?php endif; ?></td>
                                                     <td>
-                                                        <?php if ($poolDisposition !== 'for_disposal'): ?>
+                                                        <?php if ($activeRequestStatus === ''): ?>
                                                             <form method="post" class="d-flex gap-2 flex-wrap">
                                                                 <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                                                                 <input type="hidden" name="action" value="update_return_disposition">
                                                                 <input type="hidden" name="return_id" value="<?php echo (int) ($poolAsset['return_id'] ?? 0); ?>">
                                                                 <select name="disposition_status" class="form-select form-select-sm" aria-label="Return disposition">
-                                                                    <option value="pending_inspection" <?php echo $poolDisposition === 'pending_inspection' ? 'selected' : ''; ?>>Pending Inspection</option>
+                                                                    <option value="pending_inspection" <?php echo $poolDisposition === 'pending_inspection' ? 'selected' : ''; ?>>Pending Assessment / Hold</option>
                                                                     <option value="ready_for_reissue" <?php echo $poolDisposition === 'ready_for_reissue' ? 'selected' : ''; ?>>Ready for Reissue</option>
-                                                                    <option value="for_disposal" <?php echo $poolDisposition === 'for_disposal' ? 'selected' : ''; ?>>For Disposal</option>
                                                                 </select>
                                                                 <button type="submit" class="btn btn-sm btn-primary">Update</button>
                                                             </form>
                                                             <?php if ($poolDisposition === 'ready_for_reissue'): ?>
                                                                 <a class="btn btn-sm btn-outline-primary mt-2" href="<?php echo h(base_url('modules/transfers/index.php?mode=direct&asset_key=' . urlencode((string) ($poolAsset['source_type'] ?? '') . ':' . (int) ($poolAsset['asset_id'] ?? 0)))); ?>">Property Transfer</a>
                                                             <?php endif; ?>
+                                                            <a class="btn btn-sm btn-outline-danger mt-2" href="<?php echo h(base_url('modules/disposals/requests.php?return_id=' . (int) ($poolAsset['return_id'] ?? 0))); ?>">Prepare Disposal Request</a>
                                                         <?php else: ?>
-                                                            <a class="btn btn-sm btn-outline-danger" href="<?php echo h(base_url(($poolAsset['source_type'] ?? '') === 'legacy' ? 'modules/disposals/index.php?source=legacy&legacy_asset_id=' . (int) ($poolAsset['asset_id'] ?? 0) : 'modules/disposals/index.php?detail_id=' . (int) ($poolAsset['asset_id'] ?? 0))); ?>">Open Disposal</a>
+                                                            <span class="small text-muted">Held until the request is rejected, cancelled, or posted.</span>
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>

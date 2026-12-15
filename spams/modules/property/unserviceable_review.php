@@ -307,7 +307,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/property/view.php?source=' . urlencode((string) $row['source_type']) . '&id=' . $assetId)); ?>">Open Asset</a>
                                             <?php if (!$isLegacy): ?>
                                                 <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/maintenance/index.php?detail_id=' . $detailId)); ?>">Maintenance</a>
-                                                <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/disposals/index.php?detail_id=' . $detailId)); ?>">Dispose</a>
+                                                <a class="btn btn-sm btn-outline-secondary" href="<?php echo h(base_url('modules/returns/index.php?detail_id=' . $detailId)); ?>">Return to Supply Pool</a>
                                             <?php else: ?>
                                                 <span class="small text-muted">Legacy follow-up continues from the asset detail page.</span>
                                             <?php endif; ?>

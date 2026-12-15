@@ -16,6 +16,63 @@ $assertNear = static function (float $actual, float $expected, float $tolerance 
 };
 
 $tests = [
+    'only approved disposal requests may be posted and active requests lock their assets' => static function (): void {
+        foreach (['draft', 'pending_approval', 'rejected', 'cancelled', 'posted', 'legacy'] as $status) {
+            if (disposal_request_status_allows_posting($status)) {
+                throw new RuntimeException('Non-approved request status allowed disposal posting: ' . $status);
+            }
+        }
+        if (!disposal_request_status_allows_posting('approved')) {
+            throw new RuntimeException('Approved requests must be eligible for disposal posting.');
+        }
+        foreach (['pending_approval', 'approved'] as $status) {
+            if (!disposal_request_status_locks_asset($status)) {
+                throw new RuntimeException('Active request status must lock its asset: ' . $status);
+            }
+        }
+        foreach (['draft', 'rejected', 'cancelled', 'posted'] as $status) {
+            if (disposal_request_status_locks_asset($status)) {
+                throw new RuntimeException('Inactive request status must release its asset: ' . $status);
+            }
+        }
+    },
+    'request form type follows COA property type and excludes unsupported types' => static function (): void {
+        if (!function_exists('disposal_request_form_type_for_item_type')) {
+            throw new RuntimeException('Disposal request form-type mapping is not available.');
+        }
+        if (disposal_request_form_type_for_item_type('equipment') !== 'iirup'
+            || disposal_request_form_type_for_item_type('semi_expendable') !== 'iirusp'
+            || disposal_request_form_type_for_item_type('supply') !== null) {
+            throw new RuntimeException('Returned asset was routed to the wrong unserviceable-property form.');
+        }
+    },
+    'disposal posting requires an approved request with the matching COA form type' => static function (): void {
+        if (!function_exists('disposal_request_allows_return')) {
+            throw new RuntimeException('Disposal approval-to-item validation is not available.');
+        }
+        if (!disposal_request_allows_return('approved', 'iirup', 'equipment')
+            || !disposal_request_allows_return('approved', 'iirusp', 'semi_expendable')
+            || !disposal_request_allows_return('approved', 'wmr', 'equipment')
+            || !disposal_request_allows_return('approved', 'wmr', 'semi_expendable')
+            || disposal_request_allows_return('pending_approval', 'iirup', 'equipment')
+            || disposal_request_allows_return('rejected', 'iirup', 'equipment')
+            || disposal_request_allows_return('approved', 'iirusp', 'equipment')
+            || disposal_request_allows_return('approved', 'iirup', 'semi_expendable')
+            || disposal_request_allows_return('approved', 'wmr', 'supply')) {
+            throw new RuntimeException('Disposal posting accepted a missing, inactive, or mismatched form approval.');
+        }
+    },
+    'return pool dispositions cannot pre-mark property for disposal' => static function (): void {
+        if (!function_exists('return_pool_disposition_options')) {
+            throw new RuntimeException('Neutral Return Pool disposition options are not available.');
+        }
+        $options = return_pool_disposition_options();
+        if (array_key_exists('for_disposal', $options)
+            || return_pool_normalize_disposition('for_disposal') !== 'pending_inspection'
+            || return_pool_normalize_disposition('ready_for_reissue') !== 'ready_for_reissue') {
+            throw new RuntimeException('Return Pool still lets a return itself determine disposal.');
+        }
+    },
     'depreciation uses 5% residual and starts next month' => static function () use ($assertNear): void {
         $result = calculate_accumulated_depreciation(100000, '2024-01-15', 5, '2025-12-31');
 
@@ -313,8 +370,6 @@ $tests = [
         }
     },
     'RPCI and IIRUP signatory settings include all required print roles' => static function (): void {
-        $keys = array_keys(inventory_report_signatory_settings());
-        sort($keys);
         $expected = [
             'coa_representative_name',
             'iirup_disposal_witness_name',
@@ -323,9 +378,49 @@ $tests = [
             'inventory_committee_name',
             'inventory_report_approver_name',
         ];
-        sort($expected);
-        if ($keys !== $expected) {
-            throw new RuntimeException('Unexpected inventory report signatory setting keys.');
+        $settings = inventory_report_signatory_settings();
+        foreach ($expected as $key) {
+            if (!array_key_exists($key, $settings)) {
+                throw new RuntimeException('A legacy report signatory setting is missing: ' . $key);
+            }
+        }
+    },
+    'disposal request signatory titles default to Supply Officer and University President and accept editable overrides' => static function (): void {
+        if (!function_exists('inventory_report_signatory_values')) {
+            throw new RuntimeException('Signatory role/name normalization is not available.');
+        }
+        $defaults = inventory_report_signatory_values([]);
+        if (($defaults['iirup_requester_title'] ?? '') !== 'Supply Officer'
+            || ($defaults['iirup_approver_title'] ?? '') !== 'University President'
+            || ($defaults['iirusp_requester_title'] ?? '') !== 'Supply Officer'
+            || ($defaults['iirusp_approver_title'] ?? '') !== 'University President'
+            || ($defaults['wmr_requester_title'] ?? '') !== 'Supply Officer'
+            || ($defaults['wmr_approver_title'] ?? '') !== 'University President') {
+            throw new RuntimeException('Request form authority titles do not have the agreed defaults.');
+        }
+        $custom = inventory_report_signatory_values([
+            'iirup_requester_title' => 'Custom Requester Role',
+            'iirup_requester_name' => 'Requester Name',
+            'iirup_approver_title' => 'Custom Approver Role',
+            'iirup_approver_name' => 'Approver Name',
+        ]);
+        if ($custom['iirup_requester_title'] !== 'Custom Requester Role'
+            || $custom['iirup_requester_name'] !== 'Requester Name'
+            || $custom['iirup_approver_title'] !== 'Custom Approver Role'
+            || $custom['iirup_approver_name'] !== 'Approver Name') {
+            throw new RuntimeException('Saved signatory role/title and name overrides were not preserved.');
+        }
+    },
+    'request and approval authorities are editable in report signatory settings' => static function (): void {
+        $settings = inventory_report_signatory_settings();
+        foreach ([
+            'iirup_requester_title', 'iirup_requester_name', 'iirup_approver_title', 'iirup_approver_name',
+            'iirusp_requester_title', 'iirusp_requester_name', 'iirusp_approver_title', 'iirusp_approver_name',
+            'wmr_certified_by_title', 'wmr_certified_by_name', 'wmr_approved_by_title', 'wmr_approved_by_name',
+        ] as $key) {
+            if (!array_key_exists($key, $settings)) {
+                throw new RuntimeException('Missing editable authority setting: ' . $key);
+            }
         }
     },
     'RPCI print rows are grouped by fund cluster without dropping unclassified rows' => static function (): void {
