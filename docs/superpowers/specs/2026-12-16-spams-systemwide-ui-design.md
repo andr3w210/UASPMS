@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed for review. This document describes a visual redesign only; it does not authorize changes to workflows, data, permissions, or official printed forms.
+Approved for implementation planning on 2026-12-16. This document covers a visual redesign only; it does not authorize changes to workflows, data, permissions, or official printed forms.
 
 ## Intent
 
@@ -88,6 +88,6 @@ The actual dashboard content remains role-aware. For example, a Requesting Offic
 - Existing print/PDF forms retain their approved dimensions and layout.
 - No workflow, database, authorization, or audit behavior changes are included without a separate explicit requirement.
 
-## Open Review Point
+## Approved Dashboard Order
 
-This is a visual direction proposal, not implementation approval. Confirm the direction and whether the proposed dashboard ordering should foreground pending work before KPI cards; after approval, create an implementation plan and reviewable dashboard prototype before the module rollout.
+Foreground pending work and important exceptions before key metric cards. Keep the remaining sequence as shown in the dashboard sketch. This preserves the design goal of making actionable work easy to notice first.
