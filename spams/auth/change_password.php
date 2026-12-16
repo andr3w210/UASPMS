@@ -103,10 +103,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $db) {
     }
 }
 
+$body_class = 'ua-auth';
 require_once __DIR__ . '/../includes/header.php';
 ?>
-<main class="min-vh-100 d-flex align-items-center justify-content-center px-3 py-5">
-    <div class="card shadow-sm" style="max-width: 460px; width: 100%;">
+<main class="ua-auth-shell ua-auth-shell-compact">
+    <div class="card ua-auth-card">
         <div class="card-body p-4 p-md-5">
             <div class="text-center mb-4">
                 <div class="topbar-avatar mx-auto mb-3">S</div>
