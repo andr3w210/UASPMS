@@ -20,7 +20,8 @@ $availableReturns = [];
 $requests = [];
 $schemaReady = $db
     && schema_has_table($db, 'disposal_requests')
-    && schema_has_table($db, 'disposal_request_items');
+    && schema_has_table($db, 'disposal_request_items')
+    && schema_has_column($db, 'disposal_request_items', 'accumulated_impairment_losses');
 $supplyOfficeId = $db ? return_resolve_spmu_office_id($db) : 0;
 
 function disposal_request_candidate(mysqli $db, int $returnId, int $supplyOfficeId): ?array
@@ -88,13 +89,15 @@ function disposal_request_item_rows(mysqli $db, int $id): array
 {
     $stmt = $db->prepare("
         SELECT dri.id AS request_item_id, dri.return_id, dri.status AS item_status,
+               dri.accumulated_impairment_losses,
                rt.source_type, rt.return_date,
                COALESCE(did.id, la.id) AS asset_id,
                COALESCE(did.property_number, la.property_number) AS property_number,
                COALESCE(did.serial_no, la.serial_no) AS serial_no,
                COALESCE(poi.item_type, si.item_type, la.item_type) AS item_type,
                COALESCE(poi.item_description, si.item_description, la.item_description) AS item_description,
-               COALESCE(ri.unit_cost, la.unit_cost, la.acquisition_cost) AS unit_cost
+               COALESCE(ri.unit_cost, NULLIF(la.unit_cost, 0), la.acquisition_cost / GREATEST(la.quantity, 1)) AS unit_cost,
+               GREATEST(COALESCE(la.quantity, 1), 1) AS quantity
         FROM disposal_request_items dri
         INNER JOIN returns rt ON rt.id = dri.return_id
         LEFT JOIN distribution_item_details did ON did.id = rt.distribution_item_detail_id
@@ -165,7 +168,7 @@ function disposal_request_assert_not_active(mysqli $db, int $returnId): void
 if (!$db) {
     $errors[] = 'Unable to connect to the database.';
 } elseif (!$schemaReady) {
-    $errors[] = 'Database schema is outdated. Apply migration 139 to enable disposal request drafts.';
+    $errors[] = 'Database schema is outdated. Apply migrations 138 through 140 to enable disposal request balance fields.';
 } elseif ($supplyOfficeId <= 0) {
     $errors[] = 'Configure the Supply Office before preparing a disposal request.';
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -191,6 +194,14 @@ if (!$db) {
                 'request_item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
             ],
         ], 'action', false, 'remove_draft_item');
+    } elseif ($action === 'save_iirusp_balances') {
+        request_schema_enforce([
+            'save_iirusp_balances' => [
+                'request_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'request_item_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                'accumulated_impairment_losses' => ['type' => 'float', 'min' => 0, 'max' => 999999999999.99, 'required' => true],
+            ],
+        ], 'action', false, 'save_iirusp_balances');
     } elseif (in_array($action, ['submit_draft', 'cancel_draft'], true)) {
         request_schema_enforce([
             'submit_draft' => ['request_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
@@ -214,7 +225,7 @@ if (!$db) {
             'delete_draft' => ['request_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
         ], 'action', false, 'delete_draft');
     } else {
-        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_draft', 'add_draft_item', 'remove_draft_item', 'submit_draft', 'cancel_draft', 'record_approval', 'cancel_request', 'delete_draft'], 'required' => true]]);
+        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_draft', 'add_draft_item', 'remove_draft_item', 'save_iirusp_balances', 'submit_draft', 'cancel_draft', 'record_approval', 'cancel_request', 'delete_draft'], 'required' => true]]);
     }
 
     if (!csrf_verify()) {
@@ -343,6 +354,60 @@ if (!$db) {
             }
             $db->commit();
             set_flash('success', 'One item added to the draft.');
+            redirect('modules/disposals/requests.php?id=' . $id);
+        } catch (Throwable $e) {
+            $db->rollback();
+            $errors[] = $e->getMessage();
+        }
+    } elseif (!$errors && $action === 'save_iirusp_balances') {
+        $id = (int) ($_POST['request_id'] ?? 0);
+        $requestItemId = (int) ($_POST['request_item_id'] ?? 0);
+        $accumulatedImpairmentLosses = round((float) ($_POST['accumulated_impairment_losses'] ?? 0), 2);
+        $userId = (int) current_user_id();
+        $isAdmin = current_user_role() === 'Administrator';
+        $db->begin_transaction();
+        try {
+            $draft = disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
+            if (($draft['form_type'] ?? '') !== 'iirusp') {
+                throw new RuntimeException('Accounting balances can only be entered on an IIRUSP draft.');
+            }
+            $itemRow = null;
+            foreach (disposal_request_item_rows($db, $id) as $candidateRow) {
+                if ((int) ($candidateRow['request_item_id'] ?? 0) === $requestItemId
+                    && ($candidateRow['item_status'] ?? '') === 'draft'
+                    && ($candidateRow['item_type'] ?? '') === 'semi_expendable') {
+                    $itemRow = $candidateRow;
+                    break;
+                }
+            }
+            if (!$itemRow) {
+                throw new RuntimeException('The IIRUSP draft item could not be found or has already been submitted.');
+            }
+            $totalCost = (float) ($itemRow['unit_cost'] ?? 0) * max(1, (int) ($itemRow['quantity'] ?? 1));
+            if ($accumulatedImpairmentLosses > $totalCost + 0.005) {
+                throw new RuntimeException('Accumulated impairment losses cannot exceed the item total cost.');
+            }
+            $stmt = $db->prepare("UPDATE disposal_request_items SET accumulated_impairment_losses = ? WHERE id = ? AND disposal_request_id = ? AND status = 'draft'");
+            if (!$stmt) {
+                throw new RuntimeException('Unable to save the IIRUSP accounting balances.');
+            }
+            $stmt->bind_param('dii', $accumulatedImpairmentLosses, $requestItemId, $id);
+            if (!$stmt->execute()) {
+                $stmt->close();
+                throw new RuntimeException('Unable to save the IIRUSP accounting balances.');
+            }
+            $stmt->close();
+            if (!write_audit_log($db, [
+                'action' => 'update', 'table_name' => 'disposal_request_items', 'record_id' => $requestItemId,
+                'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'save_iirusp_accounting_balances',
+                'old_values' => ['accumulated_impairment_losses' => (float) ($itemRow['accumulated_impairment_losses'] ?? 0)],
+                'new_values' => ['accumulated_impairment_losses' => $accumulatedImpairmentLosses],
+                'description' => 'Updated accumulated impairment balance on an IIRUSP draft item.',
+            ])) {
+                throw new RuntimeException('Unable to write the IIRUSP balance audit log.');
+            }
+            $db->commit();
+            set_flash('success', 'IIRUSP accounting balances saved.');
             redirect('modules/disposals/requests.php?id=' . $id);
         } catch (Throwable $e) {
             $db->rollback();
@@ -750,21 +815,33 @@ require_once __DIR__ . '/../../includes/topbar.php';
         </div>
         <div class="table-responsive mobile-table-frame mb-4">
             <table class="table align-middle">
-                <thead><tr><th scope="col">Property No.</th><th scope="col">Item</th><th scope="col">Serial No.</th><th scope="col">Type</th><th scope="col">Unit Cost</th><th scope="col">Return Date</th><th scope="col">Status</th><?php if ($canEditDraft || $canPostDisposal): ?><th scope="col">Action</th><?php endif; ?></tr></thead>
+                <thead><tr><th scope="col">Property No.</th><th scope="col">Item</th><th scope="col">Serial No.</th><th scope="col">Type</th><th scope="col">Unit Cost</th><?php if ($requestFormType === 'iirusp'): ?><th scope="col">Accumulated Depreciation</th><th scope="col">Accumulated Impairment Losses</th><th scope="col">Carrying Amount</th><?php endif; ?><th scope="col">Return Date</th><th scope="col">Status</th><?php if ($canEditDraft || $canPostDisposal): ?><th scope="col">Action</th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php if ($requestItems): foreach ($requestItems as $item): ?>
+                    <?php
+                    $itemTotalCost = (float) ($item['unit_cost'] ?? 0) * max(1, (int) ($item['quantity'] ?? 1));
+                    $itemAccumulatedDepreciation = 0.0;
+                    $itemAccumulatedImpairmentLosses = (float) ($item['accumulated_impairment_losses'] ?? 0);
+                    $itemCarryingAmount = max(0, $itemTotalCost - $itemAccumulatedDepreciation - $itemAccumulatedImpairmentLosses);
+                    $balanceFormId = 'iirusp-balances-' . (int) $item['request_item_id'];
+                    ?>
                     <tr>
                         <td><?php echo h($item['property_number'] ?? ''); ?></td>
                         <td><?php echo h($item['item_description'] ?? ''); ?></td>
                         <td><?php echo h($item['serial_no'] ?? ''); ?></td>
                         <td><?php echo h(($item['item_type'] ?? '') === 'equipment' ? 'Equipment' : 'Semi-Expendable'); ?></td>
                         <td><?php echo h(format_currency((float) ($item['unit_cost'] ?? 0))); ?></td>
+                        <?php if ($requestFormType === 'iirusp'): ?>
+                            <td><?php echo h(format_currency($itemAccumulatedDepreciation)); ?> <span class="small text-muted">Not applicable</span></td>
+                            <td><?php if ($canEditDraft): ?><input class="form-control form-control-sm" type="number" step="0.01" min="0" max="<?php echo h(number_format($itemTotalCost, 2, '.', '')); ?>" name="accumulated_impairment_losses" value="<?php echo h(number_format($itemAccumulatedImpairmentLosses, 2, '.', '')); ?>" form="<?php echo h($balanceFormId); ?>" aria-label="Accumulated impairment losses for item <?php echo (int) $item['request_item_id']; ?>"><?php else: ?><?php echo h(format_currency($itemAccumulatedImpairmentLosses)); ?><?php endif; ?></td>
+                            <td><?php echo h(format_currency($itemCarryingAmount)); ?></td>
+                        <?php endif; ?>
                         <td><?php echo h(format_date($item['return_date'] ?? null)); ?></td>
                         <td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['item_status']))); ?></td>
-                        <?php if ($canEditDraft || $canPostDisposal): ?><td><?php if ($canEditDraft): ?><form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="remove_draft_item"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form><?php elseif ($canPostDisposal && ($item['item_status'] ?? '') === 'pending_disposal'): ?><a class="btn btn-sm btn-outline-danger" href="<?php echo h(base_url('modules/disposals/index.php?request_id=' . $requestId . '&source=' . urlencode((string) $item['source_type']) . ($item['source_type'] === 'legacy' ? '&legacy_asset_id=' . (int) $item['asset_id'] : ''))); ?>">Post Disposal</a><?php endif; ?></td><?php endif; ?>
+                        <?php if ($canEditDraft || $canPostDisposal): ?><td><?php if ($canEditDraft): ?><?php if ($requestFormType === 'iirusp'): ?><form method="post" id="<?php echo h($balanceFormId); ?>" class="mb-2"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="save_iirusp_balances"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-primary" type="submit">Save Balances</button></form><?php endif; ?><form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="remove_draft_item"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form><?php elseif ($canPostDisposal && ($item['item_status'] ?? '') === 'pending_disposal'): ?><a class="btn btn-sm btn-outline-danger" href="<?php echo h(base_url('modules/disposals/index.php?request_id=' . $requestId . '&source=' . urlencode((string) $item['source_type']) . ($item['source_type'] === 'legacy' ? '&legacy_asset_id=' . (int) $item['asset_id'] : ''))); ?>">Post Disposal</a><?php endif; ?></td><?php endif; ?>
                     </tr>
                 <?php endforeach; else: ?>
-                    <tr><td colspan="<?php echo ($canEditDraft || $canPostDisposal) ? '8' : '7'; ?>" class="text-center text-muted py-4">No items added yet. Add eligible returned assets below.</td></tr>
+                    <tr><td colspan="<?php echo 7 + ($requestFormType === 'iirusp' ? 3 : 0) + (($canEditDraft || $canPostDisposal) ? 1 : 0); ?>" class="text-center text-muted py-4">No items added yet. Add eligible returned assets below.</td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
@@ -772,7 +849,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
         <?php if ($requestStatus === 'draft' && $canEditDraft): ?>
             <div class="report-filter-card mb-4">
                 <h3 class="h6">Add one item to this draft</h3>
-                <p class="small text-muted">Select one asset, then click <strong>Add Selected Item</strong> to save it. Selecting a row alone does not add it; repeat for each asset. Items remain in the Return Pool until submission. <?php echo $requestFormType === 'iirup' ? 'IIRUP accepts equipment only; semi-expendable assets need a separate IIRUSP draft.' : ($requestFormType === 'iirusp' ? 'IIRUSP accepts semi-expendable assets only; equipment needs a separate IIRUP draft.' : 'WMR may include equipment or semi-expendable assets.'); ?></p>
+                <p class="small text-muted">Select one asset, then click <strong>Add Selected Item</strong> to save it. Selecting a row alone does not add it; repeat for each asset. Items remain in the Return Pool until submission. <?php echo $requestFormType === 'iirup' ? 'IIRUP accepts equipment only; semi-expendable assets need a separate IIRUSP draft.' : ($requestFormType === 'iirusp' ? 'IIRUSP accepts semi-expendable assets only; equipment needs a separate IIRUP draft. Enter accumulated balances from accounting records; the system does not calculate depreciation for semi-expendable property.' : 'WMR may include equipment or semi-expendable assets.'); ?></p>
                 <form method="post" id="add-draft-item-form">
                     <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                     <input type="hidden" name="action" value="add_draft_item">
