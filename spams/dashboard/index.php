@@ -964,39 +964,16 @@ require_once __DIR__ . '/../includes/topbar.php';
 
     <section id="today" class="dashboard-v2-section mb-4" aria-labelledby="today-heading">
         <h2 id="today-heading" class="visually-hidden">Today</h2>
-        <div class="row g-3 mb-4">
-            <?php
-                if ($isRequestingOfficer) {
-                $overviewMetrics = [
-                    ['label' => 'Open physical counts', 'value' => $summary['open_inventory_counts'], 'href' => base_url('modules/property/inventory_counts.php')],
-                    ['label' => 'Active PPE in your office', 'value' => $summary['distributed_items'], 'href' => base_url('modules/property/index.php')],
-                    ['label' => 'Unresolved findings', 'value' => $summary['unresolved_property_discrepancies'], 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],
-                    ['label' => 'Office distributions', 'value' => $officeDistributions, 'href' => base_url('modules/distributions/index.php')],
-                ];
-                } else {
-                $overviewMetrics = [
-                    ['label' => 'Awaiting receiving', 'value' => $summary['pending_receivings'], 'icon' => 'bi-inbox', 'tone' => 'warning', 'href' => base_url('modules/receivings/index.php')],
-                    ['label' => 'Ready to distribute', 'value' => $summary['pending_distribution_units'], 'icon' => 'bi-send-check', 'tone' => 'primary', 'href' => base_url('modules/distributions/index.php')],
-                    ['label' => 'Assets in circulation', 'value' => $summary['distributed_items'], 'icon' => 'bi-boxes', 'tone' => 'success', 'href' => base_url('modules/property/index.php')],
-                    ['label' => 'Unresolved discrepancies', 'value' => $summary['unresolved_property_discrepancies'], 'icon' => 'bi-exclamation-triangle', 'tone' => 'danger', 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],
-                ];
-            }
-            ?>
-            <?php foreach ($overviewMetrics as $metric): ?>
-                <?php if ($cardVisibleForRole(['href' => $metric['href']])): ?>
-                    <div class="col-12 col-sm-6 col-xxl-3">
-                        <a href="<?php echo h($metric['href']); ?>" class="card h-100 text-decoration-none border-0 shadow-sm dashboard-v2-metric">
-                            <div class="card-body d-flex align-items-center gap-3">
-                                <span class="flex-grow-1">
-                                    <span class="d-block small text-secondary"><?php echo h($metric['label']); ?></span>
-                                    <strong class="d-block fs-3 text-body lh-1 mt-1"><?php echo number_format((int) $metric['value']); ?></strong>
-                                </span>
-                            </div>
-                        </a>
-                    </div>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </div>
+        <?php if ($cardVisibleForRole(['href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')])): ?>
+            <?php $unresolvedDiscrepancyCount = (int) ($summary['unresolved_property_discrepancies'] ?? 0); ?>
+            <a class="alert <?php echo $unresolvedDiscrepancyCount > 0 ? 'alert-warning' : 'alert-success'; ?> d-flex align-items-center justify-content-between gap-3 text-decoration-none mb-3" href="<?php echo base_url('modules/property/inventory_reconciliation.php?resolution=unresolved'); ?>">
+                <span>
+                    <strong>Important exceptions</strong>
+                    <span class="d-block small"><?php echo $unresolvedDiscrepancyCount > 0 ? 'Inventory discrepancies need review.' : 'No unresolved inventory discrepancies.'; ?></span>
+                </span>
+                <span class="badge <?php echo $unresolvedDiscrepancyCount > 0 ? 'text-bg-warning' : 'text-bg-success'; ?> fs-6"><?php echo number_format($unresolvedDiscrepancyCount); ?></span>
+            </a>
+        <?php endif; ?>
 
         <div class="row g-4 mx-0">
             <div class="col-12 col-xl-7">
@@ -1091,6 +1068,43 @@ require_once __DIR__ . '/../includes/topbar.php';
                     </div>
                 </article>
             </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
+            <h2 class="h5 fw-bold mb-0">Key indicators</h2>
+        </div>
+        <div class="row g-3">
+            <?php
+                if ($isRequestingOfficer) {
+                $overviewMetrics = [
+                    ['label' => 'Open physical counts', 'value' => $summary['open_inventory_counts'], 'href' => base_url('modules/property/inventory_counts.php')],
+                    ['label' => 'Active PPE in your office', 'value' => $summary['distributed_items'], 'href' => base_url('modules/property/index.php')],
+                    ['label' => 'Unresolved findings', 'value' => $summary['unresolved_property_discrepancies'], 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],
+                    ['label' => 'Office distributions', 'value' => $officeDistributions, 'href' => base_url('modules/distributions/index.php')],
+                ];
+                } else {
+                $overviewMetrics = [
+                    ['label' => 'Awaiting receiving', 'value' => $summary['pending_receivings'], 'icon' => 'bi-inbox', 'tone' => 'warning', 'href' => base_url('modules/receivings/index.php')],
+                    ['label' => 'Ready to distribute', 'value' => $summary['pending_distribution_units'], 'icon' => 'bi-send-check', 'tone' => 'primary', 'href' => base_url('modules/distributions/index.php')],
+                    ['label' => 'Assets in circulation', 'value' => $summary['distributed_items'], 'icon' => 'bi-boxes', 'tone' => 'success', 'href' => base_url('modules/property/index.php')],
+                    ['label' => 'Unresolved discrepancies', 'value' => $summary['unresolved_property_discrepancies'], 'icon' => 'bi-exclamation-triangle', 'tone' => 'danger', 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],
+                ];
+            }
+            ?>
+            <?php foreach ($overviewMetrics as $metric): ?>
+                <?php if ($cardVisibleForRole(['href' => $metric['href']])): ?>
+                    <div class="col-12 col-sm-6 col-xxl-3">
+                        <a href="<?php echo h($metric['href']); ?>" class="card h-100 text-decoration-none border-0 shadow-sm dashboard-v2-metric">
+                            <div class="card-body d-flex align-items-center gap-3">
+                                <span class="flex-grow-1">
+                                    <span class="d-block small text-secondary"><?php echo h($metric['label']); ?></span>
+                                    <strong class="d-block fs-3 text-body lh-1 mt-1"><?php echo number_format((int) $metric['value']); ?></strong>
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
         </div>
     </section>
 
