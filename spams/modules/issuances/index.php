@@ -325,18 +325,24 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4 mx-0">
+<section class="row g-4 page-section mx-0">
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
-                <h5 class="card-title mb-3">Encode Issuance</h5>
+                <div class="workspace-header mb-3">
+                    <div class="workspace-header-copy">
+                        <h2 class="page-title h3 fw-bold mb-1">Encode Issuance</h2>
+                    </div>
+                </div>
                 <?php if ($errors): ?><div class="alert alert-danger"><?php foreach ($errors as $error): ?><div><?php echo h($error); ?></div><?php endforeach; ?></div><?php endif; ?>
                 <?php if ($flash): ?><div class="alert alert-<?php echo $flash['type'] === 'success' ? 'success' : 'info'; ?>"><?php echo h($flash['message']); ?></div><?php endif; ?>
 
                 <form method="post">
                     <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                     <input type="hidden" name="po_id" value="<?php echo (int) $selectedPoId; ?>">
-                    <div class="row g-3 mb-4">
+                    <section class="workspace-form-section mb-4" aria-labelledby="issuance-details-heading">
+                        <h3 id="issuance-details-heading" class="h6 fw-bold mb-3">Issuance details</h3>
+                        <div class="row g-3">
                         <div class="col-md-3">
                             <label class="form-label">System Reference</label>
                             <input type="text" class="form-control" value="<?php echo h($form['system_reference']); ?>" readonly>
@@ -378,7 +384,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <label for="remarks" class="form-label">Remarks</label>
                             <textarea class="form-control" id="remarks" name="remarks" rows="2"><?php echo h($form['remarks']); ?></textarea>
                         </div>
-                    </div>
+                        </div>
+                    </section>
 
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                         <div>
@@ -388,28 +395,22 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <span class="small text-muted"><?php echo count($stockItems); ?> stock lot(s) loaded</span>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-4">
-                            <div class="border rounded-3 p-3 bg-light-subtle h-100">
-                                <div class="text-muted small">Loaded Stock Lots</div>
-                                <div class="fs-5 fw-semibold"><?php echo h(number_format($stockLotCount)); ?></div>
-                            </div>
+                    <div class="workspace-summary-grid mb-3">
+                        <div class="workspace-summary-card">
+                            <div class="workspace-summary-label">Loaded Stock Lots</div>
+                            <div class="workspace-summary-value"><?php echo h(number_format($stockLotCount)); ?></div>
                         </div>
-                        <div class="col-md-4">
-                            <div class="border rounded-3 p-3 bg-light-subtle h-100">
-                                <div class="text-muted small">Total On Hand</div>
-                                <div class="fs-5 fw-semibold"><?php echo h(format_quantity($stockOnHandTotal)); ?></div>
-                            </div>
+                        <div class="workspace-summary-card">
+                            <div class="workspace-summary-label">Total On Hand</div>
+                            <div class="workspace-summary-value"><?php echo h(format_quantity($stockOnHandTotal)); ?></div>
                         </div>
-                        <div class="col-md-4">
-                            <div class="border rounded-3 p-3 bg-light-subtle h-100">
-                                <div class="text-muted small">Estimated Stock Value</div>
-                                <div class="fs-5 fw-semibold"><?php echo h(number_format($stockValueTotal, 2)); ?></div>
-                            </div>
+                        <div class="workspace-summary-card">
+                            <div class="workspace-summary-label">Estimated Stock Value</div>
+                            <div class="workspace-summary-value"><?php echo h(number_format($stockValueTotal, 2)); ?></div>
                         </div>
                     </div>
 
-                    <div class="row g-2 align-items-end mb-3">
+                    <div class="row g-2 align-items-end mb-3 workspace-filter-panel">
                         <div class="col-md-3">
                             <label for="poFilter" class="form-label mb-0">Purchase Order</label>
                             <select id="poFilter" class="form-select form-select-sm">
@@ -447,14 +448,14 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <table class="table table-sm align-middle" data-no-table-search id="stockTable">
                             <thead>
                                 <tr>
-                                    <th>Stock Ref</th>
-                                    <th>Type</th>
-                                    <th>Account / Class / Description</th>
-                                    <th class="text-end">Received</th>
-                                    <th class="text-end">Issued</th>
-                                    <th class="text-end">On Hand</th>
-                                    <th class="ua-style-width-130px-29dbf95">Issue Qty</th>
-                                    <th class="ua-style-width-220px-13bf890">Line Remarks</th>
+                                    <th scope="col">Stock Ref</th>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Account / Class / Description</th>
+                                    <th scope="col" class="text-end">Received</th>
+                                    <th scope="col" class="text-end">Issued</th>
+                                    <th scope="col" class="text-end">On Hand</th>
+                                    <th scope="col" class="ua-style-width-130px-29dbf95">Issue Qty</th>
+                                    <th scope="col" class="ua-style-width-220px-13bf890">Line Remarks</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -528,20 +529,20 @@ require_once __DIR__ . '/../../includes/topbar.php';
         <div class="card">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                    <h5 class="card-title mb-0">Issued Records</h5>
+                    <h2 class="h4 fw-bold mb-0">Issued Records</h2>
                     <span class="badge text-bg-light"><?php echo count($issuances); ?> record(s)</span>
                 </div>
                 <div class="table-responsive mobile-table-frame">
                     <table class="table align-middle">
                         <thead>
                             <tr>
-                                <th data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="date">Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="office">Office <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="employee">Employee <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th class="text-end" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                                <th>Actions</th>
+                                <th scope="col" data-sort="ref">Reference <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="date">Date <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="office">Office <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="employee">Employee <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col" class="text-end" data-sort="amount">Amount <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                                <th scope="col">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
