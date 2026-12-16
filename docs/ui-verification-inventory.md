@@ -33,6 +33,8 @@ Non-screen routes such as `auth/logout.php`, `auth/keep_alive.php`, `messages/po
 - Diff reviews were limited to screen markup/classes and screen CSS. No SQL, request schemas, CSRF checks, authorization, audit, data operations, numbering, accounting calculations, or print templates were changed.
 - The authenticated Administrator session reviewed the pushed worktree Dashboard, Employees list and blank Add Employee form, Purchase Orders list, Receiving, Disposal Requests, Global Search, and Trip Schedule Calendar at 360px, 768px, and 1280px. All had no horizontal document overflow after the calendar-header correction below.
 - On the Dashboard, the first four keyboard stops showed visible `:focus-visible` outlines (2px on links). With reduced motion emulated, dashboard metric transitions and animations computed to `0s`. On Employees, the Office Select2 menu opened at 360px and remained within the viewport (279px wide).
+- On Employees at 360px, the Actions dropdown opened with View Profile, Edit, and Deactivate; its 178px menu stayed within the 345px client viewport. No action was selected.
+- Messages runtime review was intentionally not opened: its default General-channel page marks messages as read on load. The unread count was zero; verify this route with an appropriate test account or controlled message if runtime review is required.
 - The Trip Schedule Calendar rendered its empty/fallback calendar, but reported that it could not connect to the separate trip-ticket database. Therefore, schedule-data states and interactions were not verified.
 - The shared live page `http://localhost/UASPMS/spams/dashboard/index.php` serves the original `C:\xampp\htdocs\UASPMS` checkout, not this worktree; its 1135px baseline and its separate 360/768/1280px checks are not branch verification.
 - The worktree preview uses a workstation-local, ignored `spams/.env`, which was not staged. Its separate trip-ticket database remains unavailable in the preview.
@@ -47,7 +49,7 @@ The preceding version of this inventory recorded a separate authenticated baseli
 
 ## Remaining runtime review
 
-- Review Messages and remaining high-risk route interactions at representative viewports.
+- Review Messages and remaining high-risk route interactions at representative viewports. Messages remains pending because opening the page can mark channel messages as read; do not use an operational inbox for this check.
 - Review Supply Officer and Requesting Officer dashboards; only the Administrator session was available. Confirm Requesting Officer office-scoped runtime data.
 - Confirm official print previews. Source review found no print-template changes, but representative mixed screen/print previews were not rendered during this runtime pass.
 - Configure access to the separate trip-ticket database before reviewing populated schedule states.
