@@ -847,7 +847,7 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="section fuel-ris-workspace">
+<section class="section page-section fuel-ris-workspace">
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-start gap-3">
             <div>

@@ -65,7 +65,7 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="section">
+<section class="section page-section">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h4 class="mb-1">Trip Tickets</h4>
@@ -108,21 +108,21 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
     <div class="card shadow-sm">
         <div class="card-body">
-            <div class="table-responsive">
+            <div class="table-responsive mobile-table-frame">
                 <table class="table table-hover align-middle">
                     <thead>
                         <tr>
-                            <th data-sort="no">Trip Ticket No. <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                            <th data-sort="ris">RIS No. <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                            <th data-sort="dates">Travel Dates <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                            <th data-sort="vehicle">Vehicle <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                            <th data-sort="driver">Driver <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                            <th data-sort="dest">Destination <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                            <th data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
-                            <th class="text-end">Passengers</th>
-                            <th class="text-end">Distance</th>
-                            <th class="text-end">Fuel (L)</th>
-                            <th class="text-end">Actions</th>
+                            <th scope="col" data-sort="no">Trip Ticket No. <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                            <th scope="col" data-sort="ris">RIS No. <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                            <th scope="col" data-sort="dates">Travel Dates <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                            <th scope="col" data-sort="vehicle">Vehicle <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                            <th scope="col" data-sort="driver">Driver <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                            <th scope="col" data-sort="dest">Destination <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                            <th scope="col" data-sort="status">Status <i class="bi bi-arrow-down-up text-muted small"></i></th>
+                            <th scope="col" class="text-end">Passengers</th>
+                            <th scope="col" class="text-end">Distance</th>
+                            <th scope="col" class="text-end">Fuel (L)</th>
+                            <th scope="col" class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>

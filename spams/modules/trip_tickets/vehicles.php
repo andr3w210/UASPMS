@@ -195,10 +195,10 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="section">
+<section class="section page-section">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h4 class="mb-1">Trip Vehicles</h4>
+            <h1 class="h3 page-title fw-bold mb-1">Trip Vehicles</h1>
             <div class="text-muted">Vehicle master for the trip ticket module.</div>
         </div>
         <a href="<?php echo base_url('modules/trip_tickets/index.php'); ?>" class="btn btn-outline-secondary">Back to Trip Tickets</a>
@@ -273,17 +273,17 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </select>
                         </div>
                     </div>
-                    <div class="table-responsive">
+                    <div class="table-responsive mobile-table-frame">
                         <table class="table table-hover align-middle" id="vehicleTable" data-no-table-search="true">
                             <thead>
                                 <tr>
-                                    <th>Plate No.</th>
-                                    <th>Vehicle</th>
-                                    <th>Type</th>
-                                    <th>Fuel</th>
-                                    <th class="text-end">Capacity</th>
-                                    <th>Status</th>
-                                    <th class="text-end">Actions</th>
+                                    <th scope="col">Plate No.</th>
+                                    <th scope="col">Vehicle</th>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Fuel</th>
+                                    <th scope="col" class="text-end">Capacity</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col" class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
