@@ -16,7 +16,7 @@ This maps every user-facing module family under `spams/modules/` to the rollout 
 | Procurement and transaction operations | `purchase_orders/`, `receivings/`, `issuances/`, `distributions/`, `transfers/` | Existing workspace patterns retained; legacy Issuances screen aligned to the shared header, detail, summary, filter, and responsive-table patterns. |
 | Property and lifecycle | `property/`, `returns/`, `disposals/` | Registry, detail, count, reconciliation, return-pool, and disposal screens source-reviewed. Disposal request/draft tables use responsive frames and explicit column headers. |
 | Reports and system utilities | `reports/`, `settings/`, `messages/`, `search/`, `audit_log/`, `maintenance/` | Reports hub, audit log, and maintenance already use the shared components. Search, Settings landing, and Messages were aligned. Report calculations, exports, actions, and setting semantics were not changed. |
-| Trip tickets and transport | `trip_tickets/` | Ticket list/encoding, schedule, vehicle, and Fuel RIS screen spacing aligned; dense trip/vehicle tables are mobile-framed. Dedicated calendar and Fuel RIS styles retained. |
+| Trip tickets and transport | `trip_tickets/` | Ticket list/encoding, schedule, vehicle, and Fuel RIS screen spacing aligned; dense trip/vehicle tables are mobile-framed. Dedicated calendar and Fuel RIS styles retained. The schedule heading/action row now wraps on narrow viewports. |
 | Authentication and remaining entry routes | `auth/login.php`, `auth/forgot_password.php`, `auth/reset_password.php`, `auth/change_password.php`, `modules/index.php` | Login already uses the UA auth design; password flows now share its compact form surface. `modules/index.php` remains an intentional redirect to Dashboard/Login. |
 
 ## Print and non-screen exclusions
@@ -29,10 +29,13 @@ Non-screen routes such as `auth/logout.php`, `auth/keep_alive.php`, `messages/po
 
 - Focused source smoke checks passed for dashboard ordering and role guards (4), shared master-data patterns (5), Issuances (5), disposal requests (5), reports/utilities (4), transport (6), and authentication (7).
 - PHP syntax lint passed for every changed PHP file in its checkpoint. `git diff --check` passed at each checkpoint.
+- A 360px browser assertion reproduced Trip Schedule Calendar overflow before the fix (document scroll width 372px against a 345px client width). Wrapping the header and its action group removed it; the calendar now passes overflow checks at 360px, 768px, and 1280px.
 - Diff reviews were limited to screen markup/classes and screen CSS. No SQL, request schemas, CSRF checks, authorization, audit, data operations, numbering, accounting calculations, or print templates were changed.
-- The authenticated live browser page `http://localhost/UASPMS/spams/dashboard/index.php` was inspected as a **baseline**. Its current 1135-pixel content width had no horizontal body overflow. It serves the original `C:\xampp\htdocs\UASPMS` checkout, not this worktree, so it does not display the pushed branch changes.
-- In a follow-up live baseline check, the same original-checkout Dashboard had no horizontal document overflow at 360px, 768px, or 1280px viewport widths. These measurements do not verify the pushed worktree branch.
-- The worktree URL `http://localhost/UASPMS.worktrees/okay-proceed/spams/dashboard/index.php` is routed by localhost but stops at the app environment check because this worktree has no `spams/.env` (`DB_USER` is unset). Credentials were not copied or exposed to make the worktree live.
+- The authenticated Administrator session reviewed the pushed worktree Dashboard, Employees list and blank Add Employee form, Purchase Orders list, Receiving, Disposal Requests, Global Search, and Trip Schedule Calendar at 360px, 768px, and 1280px. All had no horizontal document overflow after the calendar-header correction below.
+- On the Dashboard, the first four keyboard stops showed visible `:focus-visible` outlines (2px on links). With reduced motion emulated, dashboard metric transitions and animations computed to `0s`. On Employees, the Office Select2 menu opened at 360px and remained within the viewport (279px wide).
+- The Trip Schedule Calendar rendered its empty/fallback calendar, but reported that it could not connect to the separate trip-ticket database. Therefore, schedule-data states and interactions were not verified.
+- The shared live page `http://localhost/UASPMS/spams/dashboard/index.php` serves the original `C:\xampp\htdocs\UASPMS` checkout, not this worktree; its 1135px baseline and its separate 360/768/1280px checks are not branch verification.
+- The worktree preview uses a workstation-local, ignored `spams/.env`, which was not staged. Its separate trip-ticket database remains unavailable in the preview.
 
 ## Historical baseline checks (2026-12-09)
 
@@ -44,8 +47,9 @@ The preceding version of this inventory recorded a separate authenticated baseli
 
 ## Remaining runtime review
 
-- Review the pushed branch in an authenticated app environment at desktop, tablet, and phone widths, including the Dashboard, a master-data list/form, a purchase-order or receiving workspace, Disposal Requests, Messages, Search, and Trip Schedule Calendar.
-- Confirm keyboard focus and `prefers-reduced-motion`, verify Select2/dropdown/modal overlays, and review an Administrator/Supply Officer and Requesting Officer dashboard. Requesting Officer runtime data-scope review remains pending; the source guards were preserved and smoke-checked.
-- Confirm official print previews in that environment. Source review found no print-template changes, but no modified worktree print preview could be rendered locally without its own environment configuration.
+- Review Messages and remaining high-risk route interactions at representative viewports.
+- Review Supply Officer and Requesting Officer dashboards; only the Administrator session was available. Confirm Requesting Officer office-scoped runtime data.
+- Confirm official print previews. Source review found no print-template changes, but representative mixed screen/print previews were not rendered during this runtime pass.
+- Configure access to the separate trip-ticket database before reviewing populated schedule states.
 
-The above runtime items are explicitly pending; the authenticated baseline review is not presented as visual verification of this branch.
+The remaining runtime items above are explicitly pending; the completed Administrator review is recorded separately and is not presented as a whole-project visual audit.
