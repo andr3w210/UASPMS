@@ -89,7 +89,7 @@ Explicit print or mixed print/screen routes retained their existing output: `dis
 - The worktree preview's base URL serves shared CSS from the original checkout, so final worktree CSS verification explicitly loaded the changed worktree `app.css` asset. The original checkout must be updated to the pushed `main` commit before its live URL can receive this final CSS correction.
 - Messages was opened only after the Administrator header showed zero unread items. At 360px, 768px, and 1280px it returned HTTP 200 with no horizontal overflow; the General channel was empty and unread count remained zero. The New Message form was opened and closed without sending; no message was changed.
 - The WMR print preview returned HTTP 200, displayed its explicit empty state, used a portrait `@page` rule, and did not load the shared screen stylesheets. Opening it created the standard print-preview audit record; the browser Print command was not invoked.
-- The Trip Schedule Calendar rendered its empty/fallback calendar, but reported that it could not connect to the separate trip-ticket database. Therefore, schedule-data states and interactions were not verified.
+- The Trip Schedule Calendar returned HTTP 200 with no horizontal overflow at 360px, but showed `Unable to connect to the trip ticket database. Import database/081_trip_ticket_module.sql first.` Populated schedule states and interactions remain unverified.
 - The live page `http://localhost/UASPMS/spams/dashboard/index.php` serves the original checkout, not this worktree. Its local `main` ref is behind the pushed `origin/main`; it must be fast-forwarded to the latest `main` commit before users of that URL see these final audit updates and CSS correction. The separate worktree preview remains a different checkout.
 - The worktree preview uses a workstation-local, ignored `spams/.env`, which was not staged. Its separate trip-ticket database remains unavailable in the preview.
 
@@ -104,8 +104,8 @@ The preceding version of this inventory recorded a separate authenticated baseli
 ## Remaining runtime review
 
 - Review role-specific and remaining high-risk route interactions; the Messages screen was safely reviewed with zero unread items and an empty General channel, but no message was sent or altered.
-- Review Supply Officer and Requesting Officer dashboards; only the Administrator session was available. Confirm Requesting Officer office-scoped runtime data.
+- Review Supply Officer and Requesting Officer dashboards; only the Administrator session was available. The Users screen currently lists four accounts (two Administrators, one Supply Officer, one Transport Officer) and no Requesting Officer account. Confirm office-scoped data with a configured Requesting Officer test account and review Supply Officer dashboard with that role's session.
 - Review remaining official print previews requiring posted records or transaction data. IIRUP, PAR, ICS, one active PAR acknowledgment receipt, and an empty WMR preview were rendered as noted above; other record-dependent previews remain pending, and no physical print output was produced.
-- Configure access to the separate trip-ticket database before reviewing populated schedule states.
+- Configure the separate trip-ticket database and apply `database/081_trip_ticket_module.sql` there before reviewing populated schedule states.
 
 The remaining runtime items above are explicitly pending; the completed Administrator review is recorded separately and is not presented as a whole-project visual audit.
