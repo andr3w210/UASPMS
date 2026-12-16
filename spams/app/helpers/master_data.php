@@ -626,10 +626,10 @@ function master_data_page_list(string $key): void
 
     master_data_render_open($cfg['title']);
     ?>
-<section class="section">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<section class="section master-data-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 master-data-page-header">
         <div>
-            <h4 class="mb-1"><?php echo h($cfg['title']); ?></h4>
+            <h2 class="h3 fw-bold mb-1"><?php echo h($cfg['title']); ?></h2>
             <div class="text-muted"><?php echo (int) $total; ?> record<?php echo $total === 1 ? '' : 's'; ?> found. <?php echo h($cfg['intro']); ?></div>
         </div>
         <a href="<?php echo h(master_data_url($cfg, 'form')); ?>" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add <?php echo h($cfg['singular']); ?></a>
@@ -642,7 +642,7 @@ function master_data_page_list(string $key): void
         <div class="alert alert-danger"><?php echo h($error); ?></div>
     <?php endforeach; ?>
 
-    <form method="get" class="card shadow-sm mb-3">
+    <form method="get" class="card master-data-filter-card mb-3">
         <div class="card-body">
             <div class="row g-2 align-items-end">
                 <div class="col-lg-6 col-md-12">
@@ -666,24 +666,24 @@ function master_data_page_list(string $key): void
                     </select>
                 </div>
                 <div class="col-lg-1 col-12 d-flex gap-1">
-                    <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i></button>
-                    <a class="btn btn-outline-secondary" href="<?php echo h(master_data_url($cfg, 'index')); ?>" title="Reset"><i class="bi bi-x-lg"></i></a>
+                    <button class="btn btn-primary flex-fill" type="submit" aria-label="Apply filters"><i class="bi bi-funnel" aria-hidden="true"></i></button>
+                    <a class="btn btn-outline-secondary" href="<?php echo h(master_data_url($cfg, 'index')); ?>" title="Reset" aria-label="Reset filters"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
                 </div>
             </div>
         </div>
     </form>
 
-    <div class="card shadow-sm">
+    <div class="card master-data-table-card">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" data-no-table-search="true">
                 <thead>
                     <tr>
-                        <th><?php echo h($cfg['singular']); ?></th>
+                        <th scope="col"><?php echo h($cfg['singular']); ?></th>
                         <?php foreach ($cfg['columns'] as $col): ?>
-                            <th class="<?php echo h($col['class'] ?? ''); ?>"><?php echo h($col['label']); ?></th>
+                            <th scope="col" class="<?php echo h($col['class'] ?? ''); ?>"><?php echo h($col['label']); ?></th>
                         <?php endforeach; ?>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -915,10 +915,10 @@ function master_data_page_form(string $key): void
     $backUrl = $isEdit ? master_data_url($cfg, 'view', ['id' => $recordId]) : master_data_url($cfg, 'index');
     master_data_render_open($title);
     ?>
-<section class="section">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<section class="section master-data-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 master-data-page-header">
         <div>
-            <h4 class="mb-1"><?php echo h($title); ?></h4>
+            <h2 class="h3 fw-bold mb-1"><?php echo h($title); ?></h2>
             <div class="text-muted"><?php echo h($cfg['intro']); ?></div>
         </div>
         <a href="<?php echo h($backUrl); ?>" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
@@ -931,11 +931,11 @@ function master_data_page_form(string $key): void
         <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
         <input type="hidden" name="action" value="save">
         <input type="hidden" name="id" value="<?php echo (int) $recordId; ?>">
-        <div class="card shadow-sm mb-3">
+        <div class="card master-data-form-card mb-3">
             <div class="card-header"><h5 class="card-title mb-0"><?php echo h($cfg['singular']); ?> details</h5></div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label"><?php echo h($codeCfg['label']); ?><?php echo $generated ? '' : ' <span class="text-danger">*</span>'; ?></label>
                         <?php if ($generated): ?>
                             <input type="text" class="form-control" value="<?php echo h($isEdit ? (string) $existing[$codeCol] : ($autoCode ? $codePreview : 'Generated from name on save')); ?>" readonly>
@@ -944,7 +944,7 @@ function master_data_page_form(string $key): void
                         <?php endif; ?>
                     </div>
                     <?php foreach ($cfg['fields'] as $field): $col = $field['col']; $isArea = $field['type'] === 'textarea'; ?>
-                        <div class="<?php echo $isArea ? 'col-12' : 'col-md-8'; ?>">
+                        <div class="<?php echo $isArea ? 'col-12' : 'col-12 col-md-6'; ?>">
                             <label class="form-label"><?php echo h($field['label']); ?><?php echo !empty($field['required']) ? ' <span class="text-danger">*</span>' : ''; ?></label>
                             <?php if ($field['type'] === 'select'): ?>
                                 <select class="form-select" name="<?php echo h($col); ?>" <?php echo !empty($field['required']) ? 'required' : ''; ?>>
@@ -966,7 +966,7 @@ function master_data_page_form(string $key): void
                 </div>
             </div>
         </div>
-        <div class="card shadow-sm mb-3">
+        <div class="card master-data-form-card mb-3">
             <div class="card-body">
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" name="is_active" value="1" id="isActive" <?php echo $form['is_active'] ? 'checked' : ''; ?>>
@@ -1024,16 +1024,16 @@ function master_data_page_view(string $key): void
 
     master_data_render_open($cfg['singular'] . ': ' . $primary);
     ?>
-<section class="section">
+<section class="section master-data-page">
     <?php if ($flash): ?>
         <div class="alert alert-<?php echo h($flash['type'] === 'error' ? 'danger' : $flash['type']); ?>"><?php echo h($flash['message']); ?></div>
     <?php endif; ?>
-    <div class="card shadow-sm mb-3">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div class="card master-data-profile-hero mb-3">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3 master-data-page-header">
             <div class="d-flex align-items-center gap-3">
                 <?php echo employees_avatar_html(['first_name' => $primary, 'last_name' => '', 'photo_path' => ''], 64); ?>
                 <div>
-                    <h4 class="mb-1"><?php echo h($primary); ?></h4>
+                    <h2 class="h4 fw-bold mb-1"><?php echo h($primary); ?></h2>
                     <div class="text-muted"><?php echo h($cfg['singular']); ?> &middot; <?php echo h((string) ($row[$codeCol] ?? '')); ?> &nbsp; <?php echo master_data_status_badge($active); ?></div>
                 </div>
             </div>
@@ -1052,7 +1052,7 @@ function master_data_page_view(string $key): void
     </ul>
     <div class="tab-content">
         <div class="tab-pane fade show active" id="tab-overview">
-            <div class="card shadow-sm">
+            <div class="card master-data-profile-card">
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-4"><div class="text-muted small"><?php echo h($cfg['code']['label']); ?></div><div class="fw-semibold"><?php echo h((string) ($row[$codeCol] ?? '—')); ?></div></div>
@@ -1081,10 +1081,10 @@ function master_data_page_view(string $key): void
         </div>
         <?php if (!empty($cfg['related'])): $rel = $cfg['related']; ?>
             <div class="tab-pane fade" id="tab-related">
-                <div class="card shadow-sm">
+                <div class="card master-data-profile-card">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0" data-no-table-search="true">
-                            <thead><tr><?php foreach ($rel['cols'] as $label): ?><th><?php echo h($label); ?></th><?php endforeach; ?><th>Status</th></tr></thead>
+                            <thead><tr><?php foreach ($rel['cols'] as $label): ?><th scope="col"><?php echo h($label); ?></th><?php endforeach; ?><th scope="col">Status</th></tr></thead>
                             <tbody>
                             <?php if (!$related): ?>
                                 <tr><td colspan="<?php echo count($rel['cols']) + 1; ?>" class="text-center text-muted py-4">Nothing linked yet.</td></tr>

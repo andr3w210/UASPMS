@@ -327,9 +327,8 @@ body.ua-skin.module-master-data textarea.form-control {
 body.ua-skin.module-master-data .form-control:focus,
 body.ua-skin.module-master-data .form-select:focus {
     border-color: var(--ua-navy);
-    box-shadow: none;
-    outline: 2px solid var(--ua-navy);
-    outline-offset: 1px;
+    box-shadow: var(--ua-focus-ring);
+    outline: none;
 }
 
 body.ua-skin.module-master-data .card,
@@ -350,6 +349,30 @@ body.ua-skin.module-master-data .card {
 
 body.ua-skin.module-master-data .form-label {
     letter-spacing: 0.02em;
+}
+
+@media screen {
+    body.ua-skin.module-master-data .master-data-page-header h2 {
+        color: var(--ua-navy-deep);
+        letter-spacing: -0.02em;
+    }
+
+    body.ua-skin.module-master-data .master-data-filter-card,
+    body.ua-skin.module-master-data .master-data-table-card,
+    body.ua-skin.module-master-data .master-data-form-card,
+    body.ua-skin.module-master-data .master-data-profile-card,
+    body.ua-skin.module-master-data .master-data-profile-hero {
+        border-color: var(--ua-border-subtle);
+        box-shadow: var(--ua-shadow-card);
+    }
+
+    body.ua-skin.module-master-data .master-data-filter-card .card-body {
+        padding: 1rem 1.25rem;
+    }
+
+    body.ua-skin.module-master-data .master-data-profile-hero .card-body {
+        padding: 1.25rem;
+    }
 }
 
 /* Login */
