@@ -645,8 +645,8 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4 mx-0"><div class="col-12"><div class="card"><div class="card-body p-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4"><div><h1 class="h3 mb-1">Disposal Requests</h1><p class="text-muted mb-0">Prepare IIRUP, IIRUSP, or separate WMR paperwork and record paper approval here. This does not post a disposal.</p></div><a class="btn btn-outline-secondary" href="<?php echo h(base_url('modules/returns/index.php?tab=supply-pool')); ?>">Return Pool</a></div>
+<section class="row g-4 page-section mx-0"><div class="col-12"><div class="card"><div class="card-body p-4">
+    <div class="workspace-header mb-4"><div class="workspace-header-copy"><h1 class="page-title h3 fw-bold mb-1">Disposal Requests</h1><p class="text-muted mb-0">Prepare IIRUP, IIRUSP, or separate WMR paperwork and record paper approval here. This does not post a disposal.</p></div><div class="workspace-actions"><a class="btn btn-outline-secondary" href="<?php echo h(base_url('modules/returns/index.php?tab=supply-pool')); ?>">Return Pool</a></div></div>
     <?php if ($flash): ?><div class="alert alert-<?php echo h($flash['type']); ?>"><?php echo h($flash['message']); ?></div><?php endif; ?>
     <?php if ($errors): ?><div class="alert alert-danger"><?php foreach ($errors as $error): ?><div><?php echo h($error); ?></div><?php endforeach; ?></div><?php endif; ?>
     <?php if ($request): ?>
@@ -675,9 +675,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 </div>
             </div>
         </div>
-        <div class="table-responsive mb-4">
+        <div class="table-responsive mobile-table-frame mb-4">
             <table class="table align-middle">
-                <thead><tr><th>Property No.</th><th>Item</th><th>Serial No.</th><th>Type</th><th>Unit Cost</th><th>Return Date</th><th>Status</th><?php if ($canEditDraft || $canPostDisposal): ?><th>Action</th><?php endif; ?></tr></thead>
+                <thead><tr><th scope="col">Property No.</th><th scope="col">Item</th><th scope="col">Serial No.</th><th scope="col">Type</th><th scope="col">Unit Cost</th><th scope="col">Return Date</th><th scope="col">Status</th><?php if ($canEditDraft || $canPostDisposal): ?><th scope="col">Action</th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php if ($requestItems): foreach ($requestItems as $item): ?>
                     <tr>
@@ -706,9 +706,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <input type="hidden" name="request_id" value="<?php echo $requestId; ?>">
                     <label class="form-label" for="draft-return-search">Search eligible returned items</label>
                     <input class="form-control mb-3" type="search" id="draft-return-search" placeholder="Property number, serial number, or description">
-                    <div class="table-responsive">
+                    <div class="table-responsive mobile-table-frame mb-3">
                         <table class="table align-middle" id="draft-return-table">
-                            <thead><tr><th>Select one</th><th>Property No.</th><th>Asset</th><th>Returned</th></tr></thead>
+                            <thead><tr><th scope="col">Select one</th><th scope="col">Property No.</th><th scope="col">Asset</th><th scope="col">Returned</th></tr></thead>
                             <tbody>
                             <?php if ($availableReturns): foreach ($availableReturns as $asset): $returnId = (int) $asset['return_id']; ?>
                                 <tr>
@@ -753,7 +753,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             </form>
         </div>
     <?php endif; ?>
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2"><h2 class="h5 mb-0">Recent Requests</h2><div><label class="form-label visually-hidden" for="disposal-request-search">Search recent requests</label><input class="form-control" type="search" id="disposal-request-search" placeholder="Search requests"></div></div><div class="table-responsive"><table class="table align-middle" id="disposal-requests-table"><thead><tr><th>Request</th><th>Form</th><th>Items</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody><?php if ($requests): foreach ($requests as $item): ?><tr><td><?php echo h((string) $item['request_number']); ?></td><td><?php echo h(strtoupper((string) $item['form_type'])); ?></td><td><?php echo number_format((int) $item['item_count']); ?></td><td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['status']))); ?></td><td><?php echo h(format_date($item['created_at'] ?? null)); ?></td><td><a class="btn btn-sm btn-outline-primary" href="<?php echo h(base_url('modules/disposals/requests.php?id=' . (int) $item['id'])); ?>">View</a></td></tr><?php endforeach; else: ?><tr><td colspan="6" class="text-center text-muted">No disposal requests have been prepared.</td></tr><?php endif; ?></tbody></table></div>
+    <div class="workspace-header mb-2"><h2 class="h5 fw-bold mb-0">Recent Requests</h2><label class="form-label visually-hidden" for="disposal-request-search">Search recent requests</label><input class="form-control" type="search" id="disposal-request-search" placeholder="Search requests"></div><div class="table-responsive mobile-table-frame"><table class="table table-hover align-middle" id="disposal-requests-table"><thead><tr><th scope="col">Request</th><th scope="col">Form</th><th scope="col">Items</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead><tbody><?php if ($requests): foreach ($requests as $item): ?><tr><td><?php echo h((string) $item['request_number']); ?></td><td><?php echo h(strtoupper((string) $item['form_type'])); ?></td><td><?php echo number_format((int) $item['item_count']); ?></td><td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['status']))); ?></td><td><?php echo h(format_date($item['created_at'] ?? null)); ?></td><td><a class="btn btn-sm btn-outline-primary" href="<?php echo h(base_url('modules/disposals/requests.php?id=' . (int) $item['id'])); ?>">View</a></td></tr><?php endforeach; else: ?><tr><td colspan="6" class="text-center text-muted">No disposal requests have been prepared.</td></tr><?php endif; ?></tbody></table></div>
 </div></div></div></section>
 <script>
 document.querySelectorAll('#draft-return-search, #disposal-request-search').forEach(function (input) {
