@@ -976,7 +976,7 @@ require_once __DIR__ . '/../includes/topbar.php';
         <?php endif; ?>
 
         <div class="row g-4 mx-0">
-            <div class="col-12 col-xl-7">
+            <div class="col-12">
                 <article class="card h-100 border-0 shadow-sm">
                     <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-start gap-3">
                         <div>
@@ -1034,40 +1034,6 @@ require_once __DIR__ . '/../includes/topbar.php';
                 </article>
             </div>
 
-            <div class="col-12 col-xl-5">
-                <article class="card h-100 border-0 shadow-sm">
-                    <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-start gap-2">
-                        <div>
-                            <h2 class="h5 fw-bold mb-1">Recent purchase orders</h2>
-                            <p class="small text-secondary mb-0">Latest procurement activity.</p>
-                        </div>
-                        <a class="btn btn-sm btn-outline-secondary" href="<?php echo base_url('modules/purchase_orders/index.php'); ?>">All orders</a>
-                    </div>
-                    <div class="card-body px-4 pt-2">
-                        <?php if ($recentPurchaseOrders): ?>
-                            <div class="list-group list-group-flush">
-                                <?php foreach ($recentPurchaseOrders as $po): ?>
-                                    <?php
-                                        $poStatus = (string) ($po['status'] ?? 'pending');
-                                        $poBadge = $poStatus === 'completed' ? 'text-bg-success' : ($poStatus === 'cancelled' ? 'text-bg-secondary' : 'text-bg-warning');
-                                    ?>
-                                    <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-3">
-                                        <div class="min-w-0">
-                                            <div class="fw-semibold text-truncate"><?php echo h((string) ($po['po_number'] ?? 'No PO Number')); ?></div>
-                                            <div class="small text-secondary text-truncate"><?php echo h((string) ($po['supplier_name'] ?? 'No supplier')); ?>
-                                                <span class="mx-1">·</span><?php echo !empty($po['po_date']) ? h(date('M d, Y', strtotime($po['po_date']))) : 'No date'; ?>
-                                            </div>
-                                        </div>
-                                        <span class="badge <?php echo $poBadge; ?>"><?php echo h(ucfirst($poStatus)); ?></span>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php else: ?>
-                            <p class="text-secondary mb-0 py-3"><?php echo $isRequestingOfficer ? 'Purchase order activity is not included in this office-scoped view.' : 'No purchase orders yet.'; ?></p>
-                        <?php endif; ?>
-                    </div>
-                </article>
-            </div>
         </div>
 
         <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
@@ -1287,6 +1253,38 @@ require_once __DIR__ . '/../includes/topbar.php';
                     </div>
                 <?php else: ?>
                     <p class="text-secondary mb-0 py-3">No distribution records yet.</p>
+                <?php endif; ?>
+            </div>
+        </article>
+        <article class="card border-0 shadow-sm mt-3">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-start gap-2">
+                <div>
+                    <h3 class="h6 fw-bold mb-1">Recent purchase orders</h3>
+                    <p class="small text-secondary mb-0">Latest procurement activity.</p>
+                </div>
+                <a class="btn btn-sm btn-outline-secondary" href="<?php echo base_url('modules/purchase_orders/index.php'); ?>">All orders</a>
+            </div>
+            <div class="card-body px-4 pt-2">
+                <?php if ($recentPurchaseOrders): ?>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($recentPurchaseOrders as $po): ?>
+                            <?php
+                                $poStatus = (string) ($po['status'] ?? 'pending');
+                                $poBadge = $poStatus === 'completed' ? 'text-bg-success' : ($poStatus === 'cancelled' ? 'text-bg-secondary' : 'text-bg-warning');
+                            ?>
+                            <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-3">
+                                <div class="min-w-0">
+                                    <div class="fw-semibold text-truncate"><?php echo h((string) ($po['po_number'] ?? 'No PO Number')); ?></div>
+                                    <div class="small text-secondary text-truncate"><?php echo h((string) ($po['supplier_name'] ?? 'No supplier')); ?>
+                                        <span class="mx-1">·</span><?php echo !empty($po['po_date']) ? h(date('M d, Y', strtotime($po['po_date']))) : 'No date'; ?>
+                                    </div>
+                                </div>
+                                <span class="badge <?php echo $poBadge; ?>"><?php echo h(ucfirst($poStatus)); ?></span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <p class="text-secondary mb-0 py-3"><?php echo $isRequestingOfficer ? 'Purchase order activity is not included in this office-scoped view.' : 'No purchase orders yet.'; ?></p>
                 <?php endif; ?>
             </div>
         </article>
