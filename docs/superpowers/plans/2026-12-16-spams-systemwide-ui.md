@@ -4,6 +4,8 @@
 
 **Goal:** Apply the approved University of Antique visual system consistently across SPAMS' user-facing modules, retaining each module's current content, workflow, permissions, and official print output.
 
+**Progress:** Implementation Tasks 1–8 have been completed and checkpointed (see the plan ledger and UI verification inventory). Task 9 is the active closeout: route-level coverage and runtime checks that need additional roles, a controlled Messages account, or the separate trip-ticket database remain explicitly pending.
+
 **Architecture:** Extend the existing shared CSS tokens and stylesheets as the single visual source of truth, then apply them in module-family batches. Use the dashboard as the first reviewed exemplar; keep PHP changes limited to presentation structure and preserve all existing queries, handlers, validations, URLs, and role checks.
 
 **Tech Stack:** Plain PHP, existing Tabler/Bootstrap styles, shared CSS (`tokens.css`, `app.css`, `ua-theme.css`, `ui-patterns.css`), browser-based visual review.
@@ -60,12 +62,12 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: the existing UA color tokens, Tabler variables, shared shell markup, and existing responsive/overlay rules.
 - Produces: consistent semantic surface, text, border, shadow, spacing, focus, state, and motion tokens usable by all module batches.
 
-- [ ] Add/reconcile semantic tokens for app surfaces, text, borders, elevation, spacing, and short motion timings without changing existing UA brand colors.
-- [ ] Apply tokens to shared shell, page headers, cards, buttons, tables, form controls, status badges, dropdowns, and focus-visible states; keep selector scope under existing application classes where practical.
-- [ ] Add concise, non-blocking state transitions; ensure all motion resolves immediately under `prefers-reduced-motion` and does not introduce layout shift.
-- [ ] Manually review an authenticated list route, a complex form route, a dropdown/Select2 route, and a print preview at desktop and narrow widths; confirm print output is unchanged.
-- [ ] Run `C:\xampp\php\php.exe -l` on any changed PHP file (none expected); inspect CSS diff and `git diff --check`.
-- [ ] Commit and push the shared-foundation checkpoint.
+- [x] Add/reconcile semantic tokens for app surfaces, text, borders, elevation, spacing, and short motion timings without changing existing UA brand colors.
+- [x] Apply tokens to shared shell, page headers, cards, buttons, tables, form controls, status badges, dropdowns, and focus-visible states; keep selector scope under existing application classes where practical.
+- [x] Add concise, non-blocking state transitions; ensure all motion resolves immediately under `prefers-reduced-motion` and does not introduce layout shift.
+- [x] Manually review an authenticated list route, a complex form route, a dropdown/Select2 route, and a print preview at desktop and narrow widths; confirm print output is unchanged.
+- [x] Run `C:\xampp\php\php.exe -l` on any changed PHP file (none expected); inspect CSS diff and `git diff --check`.
+- [x] Commit and push the shared-foundation checkpoint.
 
 ### Task 2: Dashboard as the Design Exemplar
 
@@ -77,12 +79,12 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: shared design tokens/components from Task 1 and the dashboard's existing role-aware data structures.
 - Produces: the approved dashboard order and visual pattern for later module batches; no new data/query behavior.
 
-- [ ] Reorder existing sections to put pending work/actionable queue and important exceptions before key metric cards, then inventory/movement, recent activity, and analytics.
-- [ ] Present the existing welcome/context, quick actions, metric cards, queue, alerts, charts, and report links with consistent spacing, hierarchy, and mobile stacking.
-- [ ] Retain current values, URLs, role conditions, and empty states; do not add count-up animation or fictitious live indicators.
-- [ ] Review Administrator/Supply role and Requesting Officer dashboard paths if test accounts are already available; otherwise statically verify role guards are unchanged and record runtime role review as pending.
-- [ ] Visually review desktop/tablet/phone widths, keyboard focus, and reduced-motion behavior; lint PHP and inspect diff.
-- [ ] Commit and push the dashboard checkpoint.
+- [x] Reorder existing sections to put pending work/actionable queue and important exceptions before key metric cards, then inventory/movement, recent activity, and analytics.
+- [x] Present the existing welcome/context, quick actions, metric cards, queue, alerts, charts, and report links with consistent spacing, hierarchy, and mobile stacking.
+- [x] Retain current values, URLs, role conditions, and empty states; do not add count-up animation or fictitious live indicators.
+- [x] Review Administrator/Supply role and Requesting Officer dashboard paths if test accounts are already available; otherwise statically verify role guards are unchanged and record runtime role review as pending.
+- [x] Visually review desktop/tablet/phone widths, keyboard focus, and reduced-motion behavior; lint PHP and inspect diff.
+- [x] Commit and push the dashboard checkpoint.
 
 ### Task 3: Master Data, Catalog, and Identity Screens
 
@@ -95,11 +97,11 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: shared shell and component tokens from Task 1; the dashboard exemplar from Task 2.
 - Produces: consistent list/profile/form styling, including exceptions such as COA-sensitive classifications and account codes without changing their behavior.
 
-- [ ] Apply the list/profile/form visual patterns to routes using `master_data_page_list`, `master_data_page_view`, and `master_data_page_form` through the shared helper first.
-- [ ] Review standalone modules and preserve module-specific columns, filters, validation, role-gated actions, Select2 behavior, and existing action dropdowns.
-- [ ] Review representative master-data list, profile, create/edit form, and COA-specific classification/account-code pages at desktop and narrow widths.
-- [ ] Lint each changed PHP file; inspect diffs for accidental changes to SQL, request schemas, CSRF, or save handlers.
-- [ ] Commit and push the master-data checkpoint.
+- [x] Apply the list/profile/form visual patterns to routes using `master_data_page_list`, `master_data_page_view`, and `master_data_page_form` through the shared helper first.
+- [x] Review standalone modules and preserve module-specific columns, filters, validation, role-gated actions, Select2 behavior, and existing action dropdowns.
+- [x] Review representative master-data list, profile, create/edit form, and COA-specific classification/account-code pages at desktop and narrow widths.
+- [x] Lint each changed PHP file; inspect diffs for accidental changes to SQL, request schemas, CSRF, or save handlers.
+- [x] Commit and push the master-data checkpoint.
 
 ### Task 4: Procurement, Receiving, Issuance, Distribution, and Transfer Screens
 
@@ -111,12 +113,12 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: shared tokens/components and module-family patterns from Tasks 1–3.
 - Produces: consistent operational list, detail, encoding, and review screens while preserving existing transaction behavior.
 
-- [ ] Apply the shared page-heading, filter, form-section, summary-card, table, status, and action hierarchy to applicable routes.
-- [ ] Preserve all multi-step workflows, CSRF/schema validation, action availability, saved input, document numbering, and role checks.
-- [ ] Keep PAR/ICS, IAR, RIS, PTR/ITR, acknowledgment, and other official print areas unchanged; apply screen changes only around them.
-- [ ] Review long forms, sticky actions, table overflow, Select2, dropdowns, and confirmation dialogs at desktop and narrow widths.
-- [ ] Lint changed PHP files and inspect diffs for changes outside presentation.
-- [ ] Commit and push the operational-workflow checkpoint.
+- [x] Apply the shared page-heading, filter, form-section, summary-card, table, status, and action hierarchy to applicable routes.
+- [x] Preserve all multi-step workflows, CSRF/schema validation, action availability, saved input, document numbering, and role checks.
+- [x] Keep PAR/ICS, IAR, RIS, PTR/ITR, acknowledgment, and other official print areas unchanged; apply screen changes only around them.
+- [x] Review long forms, sticky actions, table overflow, Select2, dropdowns, and confirmation dialogs at desktop and narrow widths.
+- [x] Lint changed PHP files and inspect diffs for changes outside presentation.
+- [x] Commit and push the operational-workflow checkpoint.
 
 ### Task 5: Property Registry and Asset Lifecycle Screens
 
@@ -128,12 +130,12 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: shared visual system and workflow patterns from Tasks 1–4.
 - Produces: consistent registry, asset detail, return-pool, count, reconciliation, disposal-request, and disposal screens.
 
-- [ ] Apply the shared visual patterns to registry lists/details, return-pool screens, disposal request lists/drafts, inspection/posting screens, reconciliation, and inventory count screens.
-- [ ] Preserve asset state, item availability, cancellation, approval, deletion, audit, search/filter, and save-draft behaviors exactly.
-- [ ] Preserve any COA calculations and existing printable inventory/count/ledger layouts; no data or accounting logic changes.
-- [ ] Review asset-detail actions, large filters, dense lists, draft-selection summaries, and responsive table treatment.
-- [ ] Lint changed PHP files and inspect diffs for altered data operations or state transitions.
-- [ ] Commit and push the property-lifecycle checkpoint.
+- [x] Apply the shared visual patterns to registry lists/details, return-pool screens, disposal request lists/drafts, inspection/posting screens, reconciliation, and inventory count screens.
+- [x] Preserve asset state, item availability, cancellation, approval, deletion, audit, search/filter, and save-draft behaviors exactly.
+- [x] Preserve any COA calculations and existing printable inventory/count/ledger layouts; no data or accounting logic changes.
+- [x] Review asset-detail actions, large filters, dense lists, draft-selection summaries, and responsive table treatment.
+- [x] Lint changed PHP files and inspect diffs for altered data operations or state transitions.
+- [x] Commit and push the property-lifecycle checkpoint.
 
 ### Task 6: Reports, Settings, Messages, Search, Audit, and Maintenance Screens
 
@@ -145,12 +147,12 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: shared visual system and reviewed operational patterns from Tasks 1–5.
 - Produces: consistent report landing/filter screens and system utility/settings screens.
 
-- [ ] Apply shared headings, filters, forms, summary cards, tables, alerts, and action placement to report screens and system utilities.
-- [ ] Keep report queries, calculations, export formats, route permissions, setting semantics, and message actions unchanged.
-- [ ] Do not restyle print-only HTML, print CSS, or official report form layouts; when a PHP file mixes screen and print output, restrict new rules to non-print content.
-- [ ] Review report filters/exports, settings forms, empty/error states, audit-log tables, and message screens at narrow widths and with keyboard navigation.
-- [ ] Lint changed PHP files and inspect diffs for any non-visual report or settings behavior changes.
-- [ ] Commit and push the reports-and-utilities checkpoint.
+- [x] Apply shared headings, filters, forms, summary cards, tables, alerts, and action placement to report screens and system utilities.
+- [x] Keep report queries, calculations, export formats, route permissions, setting semantics, and message actions unchanged.
+- [x] Do not restyle print-only HTML, print CSS, or official report form layouts; when a PHP file mixes screen and print output, restrict new rules to non-print content.
+- [x] Review report filters/exports, settings forms, empty/error states, audit-log tables, and message screens at narrow widths and with keyboard navigation.
+- [x] Lint changed PHP files and inspect diffs for any non-visual report or settings behavior changes.
+- [x] Commit and push the reports-and-utilities checkpoint.
 
 ### Task 7: Trip Ticket and Transport Screens
 
@@ -162,11 +164,11 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: shared visual system and form/table patterns from Tasks 1–6.
 - Produces: visually consistent transport, schedule, vehicle, fuel-RIS, and transport-report screens without changing the separate trip-ticket database behavior.
 
-- [ ] Apply shared page, calendar, form, table, status, and action patterns to transport screens.
-- [ ] Preserve role visibility, trip workflow, SMS gateway interactions, fuel RIS behavior, and database boundaries.
-- [ ] Keep trip ticket/fuel RIS print layouts unchanged and review responsive calendar/table behavior.
-- [ ] Lint changed PHP files and inspect diffs for changes to SQL, validations, or transport workflow logic.
-- [ ] Commit and push the transport checkpoint.
+- [x] Apply shared page, calendar, form, table, status, and action patterns to transport screens.
+- [x] Preserve role visibility, trip workflow, SMS gateway interactions, fuel RIS behavior, and database boundaries.
+- [x] Keep trip ticket/fuel RIS print layouts unchanged and review responsive calendar/table behavior.
+- [x] Lint changed PHP files and inspect diffs for changes to SQL, validations, or transport workflow logic.
+- [x] Commit and push the transport checkpoint.
 
 ### Task 8: Authentication and Remaining User-Facing Routes
 
@@ -178,10 +180,10 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: all shared patterns produced by Tasks 1–7.
 - Produces: consistent entry, account, and remaining module screens across the user-facing application.
 
-- [ ] Review the route inventory and account for every non-print user-facing PHP route in `spams/` not yet covered; apply the appropriate shared pattern or document a justified exception.
-- [ ] Align login, password/account, module landing, and remaining routes with the approved brand and shared components while preserving authentication/security behavior.
-- [ ] Lint all changed PHP files; inspect diffs for altered authentication, CSRF, role, or session behavior.
-- [ ] Commit and push the remaining-routes checkpoint.
+- [x] Review the route inventory and account for every non-print user-facing PHP route in `spams/` not yet covered; apply the appropriate shared pattern or document a justified exception.
+- [x] Align login, password/account, module landing, and remaining routes with the approved brand and shared components while preserving authentication/security behavior.
+- [x] Lint all changed PHP files; inspect diffs for altered authentication, CSRF, role, or session behavior.
+- [x] Commit and push the remaining-routes checkpoint.
 
 ### Task 9: Cross-Module Visual Audit and Rollout Record
 
