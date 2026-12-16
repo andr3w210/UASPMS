@@ -105,6 +105,7 @@ The preceding version of this inventory recorded a separate authenticated baseli
 
 - Review role-specific and remaining high-risk route interactions; the Messages screen was safely reviewed with zero unread items and an empty General channel, but no message was sent or altered.
 - Review Supply Officer and Requesting Officer dashboards; only the Administrator session was available. The Users screen currently lists four accounts (two Administrators, one Supply Officer, one Transport Officer) and no Requesting Officer account. Confirm office-scoped data with a configured Requesting Officer test account and review Supply Officer dashboard with that role's session.
+- Static review of the Requesting Officer dashboard confirmed it resolves `office_id` from the signed-in user and binds the dashboard metrics and recent-distribution query to that office. Runtime data-scope verification remains pending until that role/account is available.
 - Review remaining official print previews requiring posted records or transaction data. IIRUP, PAR, ICS, one active PAR acknowledgment receipt, and an empty WMR preview were rendered as noted above; other record-dependent previews remain pending, and no physical print output was produced.
 - Configure the separate trip-ticket database and apply `database/081_trip_ticket_module.sql` there before reviewing populated schedule states.
 
