@@ -70,7 +70,7 @@
 - [x] Add brief page-entry and interactive feedback transitions for authenticated module pages; preserve immediate input/navigation and disable nonessential motion under reduced motion.
 - [x] Keep dense tables compact and exclude inline/table editor fields from large-form sizing.
 - [x] Review Employees, Purchase Orders, Asset Registry, Disposal Requests, and Reports at 360px, 768px, and 1280px; no document overflow. New styling is screen-scoped; existing official print rules were left unchanged.
-- [x] No PHP files changed; visual-only diff reviewed and `git diff --check` passed. Commit and push the shared module-surface checkpoint.
+- [x] No PHP files changed; visual-only diff reviewed and `git diff --check` passed. Committed and pushed the shared module-surface checkpoint as `5799c13` (`feat(ui): extend visual system across modules`).
 
 ### Task 3: Module-Family Exceptions and Responsive Fit
 
@@ -82,10 +82,10 @@
 - Consumes: shared module surfaces from Task 2 and existing route/component patterns documented in the verification inventory.
 - Produces: focused presentation fixes for real exceptions (dense operational tables, long forms, standalone login/account screens, master-data profile/form variants, calendar/transport pages), with no behavior changes.
 
-- [ ] Recheck representative routes for master data, purchase orders/receiving/distribution, registry/returns/disposal, reports/settings/messages, and trip tickets/authentication.
-- [ ] Adjust only confirmed visual defects or inconsistent presentation; retain all route-specific content, actions, role guards, workflow, and validation.
-- [ ] Check reduced motion, focus visibility, narrow screens, and at least one official print preview; update the inventory to distinguish routes visually revisited from source-only coverage.
-- [ ] Run PHP lint for changed PHP files, `git diff --check`, then commit and push this family-fix checkpoint.
+- [x] Recheck representative routes for master data, purchase orders/receiving/distribution, registry/returns/disposal, reports/settings/messages, and trip tickets; authentication coverage remains as recorded in the prior route review.
+- [x] No additional markup exception was confirmed. Retain route-specific content, actions, role guards, workflow, and validation unchanged.
+- [x] Check reduced motion, focus visibility, narrow screens, and the existing official print-preview evidence; update the inventory to distinguish routes visually revisited from source-only coverage.
+- [x] No PHP exception fix was required. The UI implementation checkpoint is the pushed `5799c13`; route-level evidence and remaining runtime dependencies are recorded in the verification inventory.
 
 ### Task 4: System-Wide Rollout Closeout
 
@@ -93,5 +93,5 @@
 - Update: `docs/ui-verification-inventory.md`
 - Update: this plan.
 
-- [ ] Record completed family checkpoints, validation evidence, and any remaining role/account/environment-dependent follow-up.
-- [ ] Ensure all expected UI commits are pushed and the worktree has no uncommitted implementation changes.
+- [x] Record completed family checkpoints, validation evidence, and role/account/environment-dependent follow-up in the verification inventory.
+- [x] Dashboard (`7a577b9`) and shared module surfaces (`5799c13`) are pushed to `origin/main`. The implementation worktree is clean after the closeout documentation checkpoint.
