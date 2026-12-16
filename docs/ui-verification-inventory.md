@@ -2,7 +2,7 @@
 
 **Plan:** [2026-12-16-spams-systemwide-ui.md](./superpowers/plans/2026-12-16-spams-systemwide-ui.md)
 **Design:** [2026-12-16-spams-systemwide-ui-design.md](./superpowers/specs/2026-12-16-spams-systemwide-ui-design.md)
-**Branch:** `agents/okay-proceed`
+**Target branch:** `main` | **Audit worktree branch:** `ui-rollout-final-review`
 
 ## Route-family coverage
 
@@ -19,11 +19,55 @@ This maps every user-facing module family under `spams/modules/` to the rollout 
 | Trip tickets and transport | `trip_tickets/` | Ticket list/encoding, schedule, vehicle, and Fuel RIS screen spacing aligned; dense trip/vehicle tables are mobile-framed. Dedicated calendar and Fuel RIS styles retained. The schedule heading/action row now wraps on narrow viewports. |
 | Authentication and remaining entry routes | `auth/login.php`, `auth/forgot_password.php`, `auth/reset_password.php`, `auth/change_password.php`, `modules/index.php` | Login already uses the UA auth design; password flows now share its compact form surface. `modules/index.php` remains an intentional redirect to Dashboard/Login. |
 
+## Route-level module index
+
+The following inventory lists every PHP file under `spams/modules/` (158 route files across 31 routed module directories plus the `modules/` redirect-entry directory; `modules/index.php` is included in the 158). Route families received source/shared-renderer review; the browser checks above are representative rather than a claim that every endpoint was opened. Print documents and action/helper endpoints are identified in the exclusion section below.
+
+| Module | PHP route files |
+| --- | --- |
+| `account_codes` | `view.php`, `index.php`, `form.php` |
+| `audit_log` | `index.php` |
+| `brands` | `view.php`, `index.php`, `form.php` |
+| `categories` | `index.php` |
+| `classifications` | `index.php` |
+| `departments` | `view.php`, `index.php`, `form.php` |
+| `disposals` | `requests.php`, `index.php` |
+| `distributions` | `view.php`, `units_preview.php`, `print_history.php`, `par_office.php`, `par.php`, `index.php`, `ics_office.php`, `ics.php`, `edit.php`, `create.php`, `consolidated_print.php`, `acknowledgment_receipt.php` |
+| `employees` | `view.php`, `index.php`, `form.php` |
+| `funds` | `view.php`, `index.php`, `form.php` |
+| module entry | `index.php` (intentional redirect) |
+| `issuances` | `ris.php`, `index.php` |
+| `locations` | `view.php`, `index.php`, `form.php` |
+| `maintenance` | `index.php` |
+| `messages` | `send.php`, `poll.php`, `index.php`, `delete.php` |
+| `mode_of_procurements` | `view.php`, `index.php`, `form.php` |
+| `models` | `view.php`, `index.php`, `form.php` |
+| `offices` | `view.php`, `index.php`, `form.php` |
+| `property` | `view.php`, `unserviceable_review.php`, `tags.php`, `supply_count_print.php`, `supply_counts.php`, `stock_card.php`, `stock_adjustments.php`, `scan.php`, `rpcppe_selection.php`, `property_card_print.php`, `property_card.php`, `par_ics_reconciliation.php`, `legacy_import.php`, `legacy_assets_quickadd.php`, `legacy_assets.php`, `ledger_card_print.php`, `inventory_reconciliation.php`, `inventory_count_print.php`, `inventory_counts.php`, `index.php`, `encode_legacy_asset.php` |
+| `purchase_orders` | `view.php`, `scan_proxy.php`, `po_masterdata_quickadd.php`, `index.php`, `extensions.php`, `edit.php`, `demand_letter.php`, `create.php`, `classification_quick_add.php`, `catalog_quick_add.php` |
+| `receivings` | `view.php`, `ris.php`, `po_items_preview.php`, `index.php`, `iar_po.php`, `iar.php`, `correct_receiving.php` |
+| `reports` | `rpcppe.php`, `rpci.php`, `rlsddp.php`, `qr_printing.php`, `property_return_slip.php`, `index.php`, `iirusp.php`, `iirup.php`, `accountability_by_office.php`, `semi_registry.php`, `semi_physical_count.php`, `semi_issued_report.php`, `rsmi.php`, `rpcppe_batches.php`, `semi_rrsp.php`, `semi_rlsddp.php`, `semi_unserviceable.php`, `supplies_ledger_card.php`, `wmr.php` |
+| `responsibility_codes` | `view.php`, `index.php`, `form.php` |
+| `returns` | `index.php` |
+| `search` | `index.php` |
+| `settings` | `access_urls_public.php`, `change_password.php`, `index.php`, `database_tools.php`, `profile.php`, `purchase_order_notifications.php`, `inventory_report_signatories.php`, `ris_approver.php`, `upload_storage.php`, `university_president.php`, `thresholds_edit.php`, `system_access.php`, `thresholds.php`, `thresholds_delete.php` |
+| `stock_catalog` | `index.php` |
+| `suppliers` | `view.php`, `monitoring_calendar.php`, `index.php`, `form.php` |
+| `transfers` | `view.php`, `ptr.php`, `itr.php`, `index.php` |
+| `trip_tickets` | `view.php`, `vehicles.php`, `sms_gateway_claim.php`, `sms_gateway_bootstrap.php`, `sms_gateway_ack.php`, `schedules.php`, `print.php`, `monthly_report.php`, `index.php`, `fuel_ris_report.php`, `fuel_ris_create.php`, `fuel_ris.php`, `fuel_consumption_report.php`, `create.php`, `complete.php`, `annual_fuel_consumption_summary.php` |
+| `unit_of_measures` | `view.php`, `index.php`, `form.php` |
+| `users` | `view.php`, `index.php` |
+
+Entry routes outside `modules/`: `index.php`, `dashboard/index.php`, `auth/change_password.php`, `auth/forgot_password.php`, `auth/keep_alive.php`, `auth/login.php`, `auth/logout.php`, `auth/reset_password.php`, `errors/404.php`, and `errors/500.php`. Shared includes, app configuration/helpers, and CLI scripts are implementation/support files, not user-facing screens.
+
+
 ## Print and non-screen exclusions
 
 Official print output was not redesigned. This includes PAR/ICS and acknowledgment receipts, IAR/RIS, PTR/ITR, IIRUP/IIRUSP/WMR, property/ledger/stock cards, physical-count forms, and trip-ticket/Fuel RIS output. Mixed screen/print files were not given new print rules. Relevant print-only and action/preview endpoints were treated as exclusions from the visual screen inventory, not missed screens.
 
-Non-screen routes such as `auth/logout.php`, `auth/keep_alive.php`, `messages/poll.php`, `messages/delete.php`, scan/quick-add helpers, and preview endpoints were not restyled. They remain covered by their calling screen/workflow; no endpoint, workflow, or permission behavior was changed.
+Non-screen routes such as `auth/logout.php`, `auth/keep_alive.php`, `messages/send.php`, `messages/poll.php`, `messages/delete.php`, PO quick-add/scan helpers, property import/scan helpers, threshold deletion, and trip-ticket SMS gateway/claim endpoints were not restyled. They remain covered by their calling screen/workflow; no endpoint, workflow, or permission behavior was changed.
+
+Explicit print or mixed print/screen routes retained their existing output: `distributions/{acknowledgment_receipt,consolidated_print,ics,ics_office,par,par_office,units_preview}.php`; `issuances/ris.php`; `receivings/{iar,iar_po,ris}.php`; `transfers/{itr,ptr}.php`; `property/{inventory_count_print,ledger_card_print,property_card_print,supply_count_print}.php`; `trip_tickets/print.php`; and the official report pages under `reports/`. No print-template CSS or form layout was redesigned by the system-wide UI work.
 
 ## Verification performed
 
@@ -40,9 +84,12 @@ Non-screen routes such as `auth/logout.php`, `auth/keep_alive.php`, `messages/po
 - The IIRUP preview rendered two fund-separated report sections and declared `@page{size:13in 8.5in;margin:0.25in}`. It did not load the shared screen stylesheets. This verifies the browser preview and CSS declaration, not a physical print result.
 - PAR and ICS previews each loaded without shared screen stylesheets and declared 8.5 x 13 inch pages with 0.5 inch margins. Opening them created the application’s normal print-audit entries; the browser Print command was not invoked.
 - An acknowledgment receipt for an active posted PAR rendered one distributed item with quantity 1, item identity fields, and the PO/supplier/amount identifier. Its print CSS declares an 8.5 x 13 inch page with 0.25 inch margins. Opening the preview created the normal print-audit entry; the browser Print command was not invoked.
+- Representative authenticated list routes for 29 module directories were opened at 360px, 768px, and 1280px (87 route/viewport checks); each returned HTTP 200 and document width matched the viewport's client width. Messages was excluded because opening it marks messages as read; `modules/index.php` is an intentional redirect and was covered by source review.
+- A final responsive sweep found 4px overflow on Stock Catalog, Returns, Maintenance, and Audit Log at narrow widths. Root cause was Tabler's `.container-fluid` gutter (16px effective side padding) not matching `.row.g-4` (24px gutter). The shared `.page-shell` gutter now matches `1.5rem`; all four routes were rechecked with the updated worktree stylesheet at 360px, 768px, and 1280px with no document overflow.
+- The worktree preview's base URL serves shared CSS from the original checkout, so final worktree CSS verification explicitly loaded the changed worktree `app.css` asset. The original checkout must be updated to the pushed `main` commit before its live URL can receive this final CSS correction.
 - Messages runtime review was intentionally not opened: its default General-channel page marks messages as read on load. The unread count was zero; verify this route with an appropriate test account or controlled message if runtime review is required.
 - The Trip Schedule Calendar rendered its empty/fallback calendar, but reported that it could not connect to the separate trip-ticket database. Therefore, schedule-data states and interactions were not verified.
-- The live page `http://localhost/UASPMS/spams/dashboard/index.php` serves the original checkout on the pushed `main` branch; the separate worktree preview remains a different checkout.
+- The live page `http://localhost/UASPMS/spams/dashboard/index.php` serves the original checkout, not this worktree. The original checkout's recorded `main` ref is two commits behind `origin/main`; it must be fast-forwarded to the latest `main` commit before users of that URL see this final CSS correction. The separate worktree preview remains a different checkout.
 - The worktree preview uses a workstation-local, ignored `spams/.env`, which was not staged. Its separate trip-ticket database remains unavailable in the preview.
 
 ## Historical baseline checks (2026-12-09)

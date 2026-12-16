@@ -4,7 +4,7 @@
 
 **Goal:** Apply the approved University of Antique visual system consistently across SPAMS' user-facing modules, retaining each module's current content, workflow, permissions, and official print output.
 
-**Progress:** Implementation Tasks 1–8 have been completed and checkpointed (see the plan ledger and UI verification inventory). Task 9 is the active closeout: route-level coverage and runtime checks that need additional roles, a controlled Messages account, or the separate trip-ticket database remain explicitly pending.
+**Progress:** Implementation Tasks 1–8 have been completed and checkpointed. Task 9's route inventory, representative viewport audit, concrete CSS correction, and verification record are complete. Additional runtime checks requiring Supply Officer/Requesting Officer sessions, a controlled Messages account, or the separate trip-ticket database remain documented as environment-dependent follow-up.
 
 **Architecture:** Extend the existing shared CSS tokens and stylesheets as the single visual source of truth, then apply them in module-family batches. Use the dashboard as the first reviewed exemplar; keep PHP changes limited to presentation structure and preserve all existing queries, handlers, validations, URLs, and role checks.
 
@@ -195,11 +195,13 @@ Implement inline in this worktree, one independently reviewable module-family ta
 - Consumes: all completed module-family checkpoints.
 - Produces: a traceable inventory of reviewed routes, viewport conditions, exceptions, and remaining verification.
 
-- [ ] Inventory all non-print user-facing routes by module and record review status; explicitly identify excluded print-only pages.
-- [ ] Review representative high-risk routes across all families at 360px, 768px, and 1280px widths; include reduced-motion and keyboard-focus checks.
-- [ ] Verify shared navigation, overlays, sticky columns, tables, forms, and error/empty states; confirm official print output is unaffected on representative mixed print/screen routes.
-- [ ] Fix only concrete visual regressions and lint any PHP files changed during the final pass.
-- [ ] Commit and push the audit record and any final visual corrections.
+- [x] Inventory all non-print user-facing routes by module and record review status; explicitly identify excluded print-only pages.
+- [x] Review representative high-risk routes across all module families at 360px, 768px, and 1280px widths; include reduced-motion and keyboard-focus checks.
+- [x] Verify shared navigation, overlays, sticky columns, tables, forms, and error/empty states; confirm official print output is unaffected on representative mixed print/screen routes.
+- [x] Fix the reproduced shared-gutter overflow and lint any PHP files changed during the final pass (CSS-only correction; no PHP files changed).
+- [x] Commit and push the audit record and final visual correction.
+
+Environment-dependent runtime checks remain listed under **Remaining runtime review** in `docs/ui-verification-inventory.md`; these are not claimed as completed by the Administrator-session viewport audit.
 
 ## Self-Review Notes
 

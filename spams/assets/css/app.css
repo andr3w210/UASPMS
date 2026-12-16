@@ -392,6 +392,10 @@
     gap: 1.15rem;
 }
 
+.page-body > .container-fluid.page-shell {
+    --tblr-gutter-x: 1.5rem;
+}
+
 .page-section {
     display: flex;
     flex-direction: column;
