@@ -163,7 +163,6 @@ if (!$db) {
           AND rt.return_date <= ?
           AND EXISTS (SELECT 1 FROM disposal_request_items dri WHERE dri.return_id = rt.id AND dri.disposal_request_id = ?)
           AND la.is_active = 1
-          AND COALESCE(la.accountability_status, 'active') = 'for_reconciliation'
           AND la.item_type = 'equipment'
           AND NOT EXISTS (
               SELECT 1 FROM disposals dp
@@ -296,7 +295,7 @@ if ($isPrint && $schemaReady && $request) {
     $witnessTitle = trim((string) $signatories['iirup_disposal_witness_title']);
     $disposalWitness = trim((string) $signatories['iirup_disposal_witness_name']);
     ?>
-    <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IIRUP</title><style>@page{size:landscape;margin:0.35in}body{font:10px Arial,sans-serif;color:#111}.report-section{page-break-after:always}.report-section:last-child{page-break-after:auto}h2,p{text-align:center;margin:3px}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:9px}th,td{border:1px solid #222;padding:3px;vertical-align:top}th{text-align:center}.num{text-align:right;white-space:nowrap}.signatures{margin-top:28px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.signatures p{text-align:left;margin:6px 0}.sign-line{border-top:1px solid #111;padding-top:4px;margin-top:28px;text-align:center}.supporting{font-size:9px}.supporting-label{font-weight:bold}@media print{.no-print{display:none!important}}
+    <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IIRUP</title><style>@page{size:13in 8.5in;margin:0.25in}body{font:10px Arial,sans-serif;color:#111;margin:0}.container-fluid{padding:0!important}.report-section{width:100%;min-height:8in;display:flex;flex-direction:column;page-break-after:always;page-break-inside:avoid;break-inside:avoid}.report-section:last-child{page-break-after:auto}h2,p{text-align:center;margin:3px}table{width:100%;flex:1;height:100%;border-collapse:collapse;margin-top:10px;font-size:9px}th,td{border:1px solid #222;padding:3px;vertical-align:top}th{text-align:center}.num{text-align:right;white-space:nowrap}.signatures{flex-shrink:0;margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.signatures p{text-align:left;margin:6px 0}.sign-line{border-top:1px solid #111;padding-top:4px;margin-top:28px;text-align:center}.supporting{font-size:9px}.supporting-label{font-weight:bold}@media print{.no-print{display:none!important}}
             <?php echo print_page_number_css(); ?></style></head><body>
     <div class="container-fluid py-3">
         <?php render_print_action_bar(); ?>

@@ -209,8 +209,12 @@ if (!$db) {
         request_schema_enforce([
             'cancel_request' => ['request_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
         ], 'action', false, 'cancel_request');
+    } elseif ($action === 'delete_draft') {
+        request_schema_enforce([
+            'delete_draft' => ['request_id' => ['type' => 'int', 'min' => 1, 'required' => true]],
+        ], 'action', false, 'delete_draft');
     } else {
-        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_draft', 'add_draft_item', 'remove_draft_item', 'submit_draft', 'cancel_draft', 'record_approval', 'cancel_request'], 'required' => true]]);
+        request_schema_enforce(['action' => ['type' => 'enum', 'enum' => ['create_draft', 'add_draft_item', 'remove_draft_item', 'submit_draft', 'cancel_draft', 'record_approval', 'cancel_request', 'delete_draft'], 'required' => true]]);
     }
 
     if (!csrf_verify()) {
@@ -555,6 +559,75 @@ if (!$db) {
                 redirect('modules/disposals/requests.php?id=' . $id);
             }
         }
+    } elseif (!$errors && $action === 'delete_draft') {
+        if (current_user_role() !== 'Administrator') {
+            $errors[] = 'Only an Administrator may delete a disposal request draft.';
+        } else {
+            $id = (int) ($_POST['request_id'] ?? 0);
+            $db->begin_transaction();
+            try {
+                $stmt = $db->prepare("SELECT id, request_number, form_type FROM disposal_requests WHERE id = ? AND status = 'draft' LIMIT 1 FOR UPDATE");
+                if (!$stmt) {
+                    throw new RuntimeException('Unable to load the disposal request draft.');
+                }
+                $stmt->bind_param('i', $id);
+                if (!$stmt->execute()) {
+                    $stmt->close();
+                    throw new RuntimeException('Unable to load the disposal request draft.');
+                }
+                $draft = $stmt->get_result()->fetch_assoc() ?: null;
+                $stmt->close();
+                if (!$draft) {
+                    throw new RuntimeException('Only an existing draft may be deleted. Submitted, approved, or cancelled requests cannot be deleted.');
+                }
+
+                $countStmt = $db->prepare('SELECT COUNT(*) AS item_count FROM disposal_request_items WHERE disposal_request_id = ?');
+                if (!$countStmt) {
+                    throw new RuntimeException('Unable to count the draft items.');
+                }
+                $countStmt->bind_param('i', $id);
+                $countStmt->execute();
+                $itemCount = (int) ($countStmt->get_result()->fetch_assoc()['item_count'] ?? 0);
+                $countStmt->close();
+
+                $itemStmt = $db->prepare('DELETE FROM disposal_request_items WHERE disposal_request_id = ? AND status = \'draft\'');
+                if (!$itemStmt) {
+                    throw new RuntimeException('Unable to remove the draft items.');
+                }
+                $itemStmt->bind_param('i', $id);
+                if (!$itemStmt->execute()) {
+                    $itemStmt->close();
+                    throw new RuntimeException('Unable to remove the draft items.');
+                }
+                $itemStmt->close();
+
+                $deleteStmt = $db->prepare("DELETE FROM disposal_requests WHERE id = ? AND status = 'draft'");
+                if (!$deleteStmt) {
+                    throw new RuntimeException('Unable to delete the disposal request draft.');
+                }
+                $deleteStmt->bind_param('i', $id);
+                if (!$deleteStmt->execute() || $deleteStmt->affected_rows !== 1) {
+                    $deleteStmt->close();
+                    throw new RuntimeException('The draft has already changed. Refresh and try again.');
+                }
+                $deleteStmt->close();
+
+                if (!write_audit_log($db, [
+                    'action' => 'delete', 'table_name' => 'disposal_requests', 'record_id' => $id,
+                    'module_name' => 'disposals', 'record_type' => 'disposal_request', 'action_name' => 'delete_disposal_request_draft',
+                    'old_values' => ['request_number' => $draft['request_number'], 'form_type' => $draft['form_type'], 'status' => 'draft', 'item_count' => $itemCount],
+                    'description' => 'Administrator deleted an unsubmitted disposal request draft; its assets remain available in the Supply Pool.',
+                ])) {
+                    throw new RuntimeException('Unable to write the draft deletion audit log.');
+                }
+                $db->commit();
+                set_flash('success', $draft['request_number'] . ' draft deleted. Its items remain available in the Return Pool.');
+                redirect('modules/disposals/requests.php');
+            } catch (Throwable $e) {
+                $db->rollback();
+                $errors[] = $e->getMessage();
+            }
+        }
     }
 }
 
@@ -753,7 +826,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             </form>
         </div>
     <?php endif; ?>
-    <div class="workspace-header mb-2"><h2 class="h5 fw-bold mb-0">Recent Requests</h2><label class="form-label visually-hidden" for="disposal-request-search">Search recent requests</label><input class="form-control" type="search" id="disposal-request-search" placeholder="Search requests"></div><div class="table-responsive mobile-table-frame"><table class="table table-hover align-middle" id="disposal-requests-table"><thead><tr><th scope="col">Request</th><th scope="col">Form</th><th scope="col">Items</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead><tbody><?php if ($requests): foreach ($requests as $item): ?><tr><td><?php echo h((string) $item['request_number']); ?></td><td><?php echo h(strtoupper((string) $item['form_type'])); ?></td><td><?php echo number_format((int) $item['item_count']); ?></td><td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['status']))); ?></td><td><?php echo h(format_date($item['created_at'] ?? null)); ?></td><td><a class="btn btn-sm btn-outline-primary" href="<?php echo h(base_url('modules/disposals/requests.php?id=' . (int) $item['id'])); ?>">View</a></td></tr><?php endforeach; else: ?><tr><td colspan="6" class="text-center text-muted">No disposal requests have been prepared.</td></tr><?php endif; ?></tbody></table></div>
+    <div class="workspace-header mb-2"><h2 class="h5 fw-bold mb-0">Recent Requests</h2><label class="form-label visually-hidden" for="disposal-request-search">Search recent requests</label><input class="form-control" type="search" id="disposal-request-search" placeholder="Search requests"></div><div class="table-responsive mobile-table-frame"><table class="table table-hover align-middle" id="disposal-requests-table"><thead><tr><th scope="col">Request</th><th scope="col">Form</th><th scope="col">Items</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Action</th></tr></thead><tbody><?php if ($requests): foreach ($requests as $item): ?><tr><td><?php echo h((string) $item['request_number']); ?></td><td><?php echo h(strtoupper((string) $item['form_type'])); ?></td><td><?php echo number_format((int) $item['item_count']); ?></td><td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['status']))); ?></td><td><?php echo h(format_date($item['created_at'] ?? null)); ?></td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="<?php echo h(base_url('modules/disposals/requests.php?id=' . (int) $item['id'])); ?>">View</a><?php if (current_user_role() === 'Administrator' && ($item['status'] ?? '') === 'draft'): ?><form method="post" class="d-inline" onsubmit="return confirm('Delete this draft and its saved item list? The items will remain available in the Return Pool. This cannot be undone.');"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="delete_draft"><input type="hidden" name="request_id" value="<?php echo (int) $item['id']; ?>"><button class="btn btn-sm btn-outline-danger ms-1" type="submit">Delete Draft</button></form><?php endif; ?></td></tr><?php endforeach; else: ?><tr><td colspan="6" class="text-center text-muted">No disposal requests have been prepared.</td></tr><?php endif; ?></tbody></table></div>
 </div></div></div></section>
 <script>
 document.querySelectorAll('#draft-return-search, #disposal-request-search').forEach(function (input) {

@@ -679,6 +679,7 @@ if ($source === 'system') {
     $stmt = $db->prepare("
         SELECT
             la.id,
+            la.is_active,
             la.system_reference,
             la.po_number,
             la.property_number,
@@ -918,10 +919,28 @@ if (!$asset) {
 $canManagePhotos = asset_view_can_manage_photos();
 $canEditDetails = asset_view_can_edit_details();
 $canDeleteLegacy = asset_view_can_delete_legacy();
+$canRestoreReturnToPool = false;
+$hasPostedLegacyReturn = false;
+if ($source === 'legacy' && $canEditDetails) {
+    $returnCheck = $db->prepare("SELECT id FROM returns WHERE source_type = 'legacy' AND status = 'posted' AND legacy_asset_id = ? ORDER BY id DESC LIMIT 1");
+    if ($returnCheck) {
+        $returnCheck->bind_param('i', $id);
+        $returnCheck->execute();
+        $hasPostedLegacyReturn = (bool) $returnCheck->get_result()->fetch_assoc();
+        $returnCheck->close();
+    }
+}
+if ($source === 'legacy' && $canEditDetails && !empty($asset['is_active'])
+    && legacy_asset_normalize_accountability_status((string) ($asset['accountability_status'] ?? 'active')) === 'for_reconciliation') {
+    $supplyOfficeId = return_resolve_spmu_office_id($db);
+    $canRestoreReturnToPool = $hasPostedLegacyReturn && $supplyOfficeId > 0
+        && (int) ($asset['office_id'] ?? 0) !== $supplyOfficeId;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($canManagePhotos || $canEditDetails)) {
     request_schema_enforce([
         'clear_legacy_accountability' => [],
+        'restore_legacy_return_to_pool' => [],
         'save_asset_details' => [
             'property_number' => ['type' => 'string', 'max' => 100],
             'brand' => ['type' => 'string', 'max' => 200],
@@ -955,6 +974,131 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($canManagePhotos || $canEditDetail
     }
 
     $action = trim((string) ($_POST['action'] ?? ''));
+    if ($action === 'restore_legacy_return_to_pool') {
+        if (!$canEditDetails || $source !== 'legacy') {
+            set_flash('error', 'You are not allowed to restore this legacy asset to the Return Pool.');
+            redirect('modules/property/view.php?source=' . urlencode($source) . '&id=' . $id);
+        }
+
+        $supplyOfficeId = return_resolve_spmu_office_id($db);
+        if ($supplyOfficeId <= 0) {
+            set_flash('error', 'The Supply and Property Management Unit office could not be found.');
+            redirect('modules/property/view.php?source=' . urlencode($source) . '&id=' . $id);
+        }
+
+        $db->begin_transaction();
+        try {
+            $assetLock = $db->prepare("SELECT id, office_id, employee_id, responsibility_code_id, is_active, accountability_status FROM legacy_assets WHERE id = ? LIMIT 1 FOR UPDATE");
+            if (!$assetLock) {
+                throw new RuntimeException('Unable to inspect the legacy asset.');
+            }
+            $assetLock->bind_param('i', $id);
+            $assetLock->execute();
+            $lockedAsset = $assetLock->get_result()->fetch_assoc();
+            $assetLock->close();
+            if (!$lockedAsset || (int) ($lockedAsset['is_active'] ?? 0) !== 1
+                || legacy_asset_normalize_accountability_status((string) ($lockedAsset['accountability_status'] ?? 'active')) !== 'for_reconciliation') {
+                throw new RuntimeException('This asset is no longer eligible for Return Pool restoration.');
+            }
+
+            $returnLock = $db->prepare("SELECT id, created_at FROM returns WHERE source_type = 'legacy' AND status = 'posted' AND legacy_asset_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE");
+            if (!$returnLock) {
+                throw new RuntimeException('Unable to inspect the posted return.');
+            }
+            $returnLock->bind_param('i', $id);
+            $returnLock->execute();
+            $latestReturn = $returnLock->get_result()->fetch_assoc();
+            $returnLock->close();
+            if (!$latestReturn) {
+                throw new RuntimeException('No posted return exists for this asset.');
+            }
+
+            $disposalCheck = $db->prepare("SELECT id FROM disposals WHERE source_type = 'legacy' AND legacy_asset_id = ? AND status = 'posted' LIMIT 1 FOR UPDATE");
+            if (!$disposalCheck) {
+                throw new RuntimeException('Unable to check disposal history.');
+            }
+            $disposalCheck->bind_param('i', $id);
+            $disposalCheck->execute();
+            $postedDisposal = $disposalCheck->get_result()->fetch_assoc();
+            $disposalCheck->close();
+            if ($postedDisposal) {
+                throw new RuntimeException('This asset already has a posted disposal and cannot return to the pool.');
+            }
+
+            $transferCheck = $db->prepare("SELECT id FROM asset_transfers WHERE source_type = 'legacy' AND legacy_asset_id = ? AND status = 'posted' AND created_at > ? LIMIT 1 FOR UPDATE");
+            if (!$transferCheck) {
+                throw new RuntimeException('Unable to check transfer history.');
+            }
+            $returnCreatedAt = (string) ($latestReturn['created_at'] ?? '');
+            $transferCheck->bind_param('is', $id, $returnCreatedAt);
+            $transferCheck->execute();
+            $laterTransfer = $transferCheck->get_result()->fetch_assoc();
+            $transferCheck->close();
+            if ($laterTransfer) {
+                throw new RuntimeException('A later posted transfer exists; this asset cannot be restored to the pool.');
+            }
+
+            if (schema_has_table($db, 'disposal_requests') && schema_has_table($db, 'disposal_request_items')) {
+                $requestCheck = $db->prepare("SELECT dr.id FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = ? AND dr.status IN ('pending_approval', 'approved') LIMIT 1 FOR UPDATE");
+                if (!$requestCheck) {
+                    throw new RuntimeException('Unable to check active disposal requests.');
+                }
+                $returnId = (int) ($latestReturn['id'] ?? 0);
+                $requestCheck->bind_param('i', $returnId);
+                $requestCheck->execute();
+                $activeRequest = $requestCheck->get_result()->fetch_assoc();
+                $requestCheck->close();
+                if ($activeRequest) {
+                    throw new RuntimeException('This return is held by a pending or approved disposal request.');
+                }
+            }
+
+            $restoreStmt = $db->prepare("UPDATE legacy_assets SET office_id = ?, employee_id = NULL, responsibility_code_id = NULL, accountability_status = 'for_reconciliation' WHERE id = ? AND is_active = 1");
+            if (!$restoreStmt) {
+                throw new RuntimeException('Unable to prepare Return Pool restoration.');
+            }
+            $restoreStmt->bind_param('ii', $supplyOfficeId, $id);
+            $saved = $restoreStmt->execute() && $restoreStmt->affected_rows > 0;
+            $restoreStmt->close();
+            if (!$saved) {
+                throw new RuntimeException('The asset was not changed. It may already be assigned to the Supply Office.');
+            }
+
+            if (!write_audit_log($db, [
+                'action' => 'update',
+                'table_name' => 'legacy_assets',
+                'record_id' => $id,
+                'module_name' => 'returns',
+                'record_type' => 'legacy_asset',
+                'action_name' => 'restore_existing_return_to_supply_pool',
+                'description' => 'Restored Supply Office custody for an existing posted return without creating another return.',
+                'old_values' => [
+                    'office_id' => $lockedAsset['office_id'] ?? null,
+                    'employee_id' => $lockedAsset['employee_id'] ?? null,
+                    'responsibility_code_id' => $lockedAsset['responsibility_code_id'] ?? null,
+                    'accountability_status' => $lockedAsset['accountability_status'] ?? null,
+                ],
+                'new_values' => [
+                    'office_id' => $supplyOfficeId,
+                    'employee_id' => null,
+                    'responsibility_code_id' => null,
+                    'accountability_status' => 'for_reconciliation',
+                    'return_id' => (int) $latestReturn['id'],
+                ],
+            ])) {
+                throw new RuntimeException('Unable to write the restoration audit log.');
+            }
+
+            $db->commit();
+            set_flash('success', 'The existing posted return was restored to Supply Office custody and remains in the Return Pool. No new return was created.');
+            redirect('modules/property/view.php?source=legacy&id=' . $id);
+        } catch (Throwable $e) {
+            $db->rollback();
+            set_flash('error', $e->getMessage());
+            redirect('modules/property/view.php?source=legacy&id=' . $id);
+        }
+    }
+
     if ($action === 'clear_legacy_accountability') {
         if (!$canEditDetails) {
             set_flash('error', 'You are not allowed to edit asset details.');
@@ -2498,7 +2642,17 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <li><span class="dropdown-item-text text-muted small">Maintenance: available for system assets only.</span></li>
                                     <li><a class="dropdown-item" href="<?php echo $publicLookupUrl; ?>" target="_blank">Public Lookup</a></li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item" href="<?php echo base_url('modules/returns/index.php?source=legacy&legacy_asset_id=' . (int) $asset['id']); ?>">Return to Supply Pool</a></li>
+                                    <?php if ($canRestoreReturnToPool): ?>
+                                        <li>
+                                            <form method="post" data-submit-loading="1">
+                                                <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
+                                                <input type="hidden" name="action" value="restore_legacy_return_to_pool">
+                                                <button type="submit" class="dropdown-item">Restore Existing Return to Supply Pool</button>
+                                            </form>
+                                        </li>
+                                    <?php elseif (!$hasPostedLegacyReturn): ?>
+                                        <li><a class="dropdown-item" href="<?php echo base_url('modules/returns/index.php?source=legacy&legacy_asset_id=' . (int) $asset['id']); ?>">Return to Supply Pool</a></li>
+                                    <?php endif; ?>
                                     <?php if ($canDeleteLegacy): ?>
                                         <li>
                                             <form method="post" data-submit-loading="1" onsubmit="return confirm('Delete this legacy asset? This will hide it from the active legacy list.');">

@@ -78,6 +78,34 @@ if ($detailId > 0 && !$rows) {
     exit('Distributed item not found.');
 }
 
+$poSources = [];
+$poTotalSelect = schema_has_column($db, 'purchase_orders', 'document_total_amount')
+    ? 'COALESCE(NULLIF(po.document_total_amount, 0), po.total_amount)'
+    : 'po.total_amount';
+$poDetailFilter = $detailId > 0 ? ' AND did.id = ?' : '';
+$poSql = "SELECT DISTINCT po.id, po.po_number, po.system_reference, s.supplier_name, {$poTotalSelect} AS po_total
+          FROM distribution_items di
+          INNER JOIN receiving_items ri ON ri.id = di.receiving_item_id
+          INNER JOIN receivings r ON r.id = ri.receiving_id
+          INNER JOIN purchase_orders po ON po.id = r.purchase_order_id
+          LEFT JOIN suppliers s ON s.id = po.supplier_id
+          LEFT JOIN distribution_item_details did ON did.distribution_item_id = di.id AND did.is_distributed = 1
+          WHERE di.distribution_id = ?{$poDetailFilter}
+          ORDER BY po.po_number, po.system_reference";
+$poStmt = $db->prepare($poSql);
+if ($poStmt) {
+    if ($detailId > 0) {
+        $poStmt->bind_param('ii', $distributionId, $detailId);
+    } else {
+        $poStmt->bind_param('i', $distributionId);
+    }
+    if ($poStmt->execute()) {
+        $poResult = $poStmt->get_result();
+        $poSources = $poResult ? $poResult->fetch_all(MYSQLI_ASSOC) : [];
+    }
+    $poStmt->close();
+}
+
 $printRows = $rows;
 if ($viewMode === 'grouped') {
     $groupedRows = [];
@@ -126,10 +154,11 @@ $rowCount = count($printRows) + $extraRows;
 $shortSheetCount = (int) ceil($copyCount / 2);
 $controlNo = (string) ($header['document_no'] ?: $header['system_reference']);
 $detailParam = $detailId > 0 ? '&detail_id=' . $detailId : '';
-$renderReceipt = static function () use ($printRows, $viewMode, $rowCount, $header, $controlNo, $issuedByName, $issuedByTitle): void {
+$renderReceipt = static function () use ($printRows, $viewMode, $rowCount, $header, $controlNo, $issuedByName, $issuedByTitle, $poSources): void {
 ?>
 <section class="receipt">
     <header class="letterhead">
+        <?php if ($poSources): ?><div class="po-source"><?php foreach ($poSources as $poSource): ?><div>PO No. <?php echo h((string) ($poSource['po_number'] ?: $poSource['system_reference'])); ?> - <?php echo h((string) ($poSource['supplier_name'] ?? 'Supplier not recorded')); ?> (&#8369;<?php echo number_format((float) ($poSource['po_total'] ?? 0), 2); ?>)</div><?php endforeach; ?></div><?php endif; ?>
         <img src="<?php echo h(LOGO_PATH); ?>" alt="University of Antique seal">
         <div>Republic of the Philippines</div>
         <strong>UNIVERSITY OF ANTIQUE</strong>
@@ -173,7 +202,7 @@ $renderReceipt = static function () use ($printRows, $viewMode, $rowCount, $head
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Acknowledgement Receipt — <?php echo h($controlNo); ?></title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#111;font:12px Arial,sans-serif}.toolbar{display:flex;gap:8px;align-items:center;margin:12px auto;max-width:8in;font:14px Arial,sans-serif}.toolbar a,.toolbar button{padding:7px 12px;border:1px solid #456c9a;border-radius:4px;background:#fff;color:#234b78;text-decoration:none;cursor:pointer}.toolbar .active{background:#234b78;color:#fff}.sheet{width:8in;margin:0 auto}.receipt{width:100%;border:1px solid #111;break-inside:avoid;overflow:hidden}.letterhead{text-align:center;height:1.28in;padding:3px 0 5px;line-height:1.2;border-bottom:1px solid #111}.letterhead img{display:block;width:.57in;height:.57in;object-fit:contain;margin:0 auto 2px}.letterhead strong{display:block}.control{text-align:right;height:.3in;padding:5px 8px}.control span{display:inline-block;min-width:1.6in;text-align:center;border-bottom:1px solid #111}h1{font:bold 16px "Times New Roman",serif;text-align:center;margin:0;padding:4px;border-block:2px solid #111}.intro{text-align:center;margin:0;padding:7px 3px;border-bottom:1px solid #111}.items,.signatures{width:100%;border-collapse:collapse;table-layout:fixed}.items th,.items td,.signatures td{border:1px solid #111;padding:3px 5px;vertical-align:middle}.items th{font-weight:400;text-align:center;height:.43in}.items th:nth-child(1){width:8%}.items th:nth-child(2){width:10%}.items th:nth-child(3){width:10%}.items th:nth-child(4){width:50%}.items th:nth-child(5){width:22%}.items tbody tr{height:.27in}.items td:nth-child(1),.items td:nth-child(2),.items td:nth-child(3){text-align:center}.items small{display:block;font-size:9px}.signatures{margin-top:0}.signatures tr{height:.23in}.signatures td:first-child{width:18%}.signatures td:nth-child(2),.signatures td:nth-child(3){width:41%}.signatures tr:first-child td:not(:first-child){font-weight:bold}.signatures .sign-box{height:.44in}.signatures .printed-name{text-align:center;font-weight:bold;text-transform:uppercase}.signatures tr:nth-child(4) td:nth-child(3){text-align:center}.signatures tr:last-child{height:.36in;font-size:10px}.signatures tr:last-child td:nth-child(3){text-align:center}footer{display:flex;justify-content:space-between;font:italic 9px "Times New Roman",serif;padding:2px 4px}.short-sheet{width:8in;height:12.5in;margin:0 auto;display:flex;flex-direction:column}.short-slot{height:6.25in;overflow:hidden;padding:0 0 .08in}.short-slot+.short-slot{padding-top:.08in;border-top:1px dashed #aaa}.short-slot .receipt{height:100%}.short-slot .letterhead{height:.72in}.short-slot .letterhead img{width:.36in;height:.36in;margin-bottom:1px}.short-slot .control{height:.22in;padding:2px 6px}.short-slot h1{font-size:13px;padding:2px}.short-slot .intro{padding:3px}.short-slot .items th{height:.3in;padding:2px}.short-slot .items tbody tr{height:.19in}.short-slot .items td,.short-slot .signatures td{padding:2px 3px}.short-slot .signatures tr{height:.18in}.short-slot .signatures .sign-box{height:.31in}.short-slot .signatures tr:last-child{height:.28in}.short-slot footer{padding:0 3px;font-size:8px}
+*{box-sizing:border-box}body{margin:0;color:#111;font:12px Arial,sans-serif}.toolbar{display:flex;gap:8px;align-items:center;margin:12px auto;max-width:8in;font:14px Arial,sans-serif}.toolbar a,.toolbar button{padding:7px 12px;border:1px solid #456c9a;border-radius:4px;background:#fff;color:#234b78;text-decoration:none;cursor:pointer}.toolbar .active{background:#234b78;color:#fff}.sheet{width:8in;margin:0 auto}.receipt{width:100%;border:1px solid #111;break-inside:avoid;overflow:hidden}.letterhead{text-align:center;position:relative;height:1.28in;padding:3px 0 5px;line-height:1.2;border-bottom:1px solid #111}.letterhead img{display:block;width:.57in;height:.57in;object-fit:contain;margin:0 auto 2px}.letterhead strong{display:block}.control{text-align:right;height:.3in;padding:5px 8px}.control span{display:inline-block;min-width:1.6in;text-align:center;border-bottom:1px solid #111}h1{font:bold 16px "Times New Roman",serif;text-align:center;margin:0;padding:4px;border-block:2px solid #111}.intro{text-align:center;margin:0;padding:7px 3px;border-bottom:1px solid #111}.po-source{position:absolute;top:5px;left:8px;max-width:2.65in;text-align:left;font-size:9px;line-height:1.2}.po-source div+div{border-top:1px dotted #aaa;padding-top:2px;margin-top:2px}.items,.signatures{width:100%;border-collapse:collapse;table-layout:fixed}.items th,.items td,.signatures td{border:1px solid #111;padding:3px 5px;vertical-align:middle}.items th{font-weight:400;text-align:center;height:.43in}.items th:nth-child(1){width:8%}.items th:nth-child(2){width:10%}.items th:nth-child(3){width:10%}.items th:nth-child(4){width:50%}.items th:nth-child(5){width:22%}.items tbody tr{height:.27in}.items td:nth-child(1),.items td:nth-child(2),.items td:nth-child(3){text-align:center}.items small{display:block;font-size:9px}.signatures{margin-top:0}.signatures tr{height:.23in}.signatures td:first-child{width:18%}.signatures td:nth-child(2),.signatures td:nth-child(3){width:41%}.signatures tr:first-child td:not(:first-child){font-weight:bold}.signatures .sign-box{height:.44in}.signatures .printed-name{text-align:center;font-weight:bold;text-transform:uppercase}.signatures tr:nth-child(4) td:nth-child(3){text-align:center}.signatures tr:last-child{height:.36in;font-size:10px}.signatures tr:last-child td:nth-child(3){text-align:center}footer{display:flex;justify-content:space-between;font:italic 9px "Times New Roman",serif;padding:2px 4px}.short-sheet{width:8in;height:12.5in;margin:0 auto;display:flex;flex-direction:column}.short-slot{height:6.25in;overflow:hidden;padding:0 0 .08in}.short-slot+.short-slot{padding-top:.08in;border-top:1px dashed #aaa}.short-slot .receipt{height:100%}.short-slot .letterhead{height:.72in}.short-slot .letterhead img{width:.36in;height:.36in;margin-bottom:1px}.short-slot .po-source{top:3px;left:5px;max-width:2.2in;font-size:7px}.short-slot .control{height:.22in;padding:2px 6px}.short-slot h1{font-size:13px;padding:2px}.short-slot .intro{padding:3px}.short-slot .items th{height:.3in;padding:2px}.short-slot .items tbody tr{height:.19in}.short-slot .items td,.short-slot .signatures td{padding:2px 3px}.short-slot .signatures tr{height:.18in}.short-slot .signatures .sign-box{height:.31in}.short-slot .signatures tr:last-child{height:.28in}.short-slot footer{padding:0 3px;font-size:8px}
 @media print{@page{size:8.5in 13in;margin:.25in}.toolbar{display:none!important}.sheet,.short-sheet{width:8in;margin:0 auto}.short-sheet{height:12.5in}.short-sheet+.short-sheet{break-before:page;page-break-before:always}.receipt{break-inside:avoid}}
 </style>
 </head><body>
