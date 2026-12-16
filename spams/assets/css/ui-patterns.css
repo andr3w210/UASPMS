@@ -324,3 +324,49 @@
 .ua-skin .progress-bar.ua-progress-width-98 { width: 98%; }
 .ua-skin .progress-bar.ua-progress-width-99 { width: 99%; }
 .ua-skin .progress-bar.ua-progress-width-100 { width: 100%; }
+
+@keyframes uaDashboardEnter {
+    from { opacity: 0; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+    .dashboard-v2-intro {
+        animation: uaDashboardEnter 440ms ease-out both;
+    }
+
+    .dashboard-v2-nav {
+        animation: uaDashboardEnter 440ms 55ms ease-out both;
+    }
+
+    .dashboard-v2 > #today {
+        animation: uaDashboardEnter 460ms 100ms ease-out both;
+    }
+
+    .dashboard-v2 > #inventory {
+        animation: uaDashboardEnter 460ms 145ms ease-out both;
+    }
+
+    .dashboard-v2 > #movement {
+        animation: uaDashboardEnter 460ms 190ms ease-out both;
+    }
+
+    .dashboard-v2 > #analytics {
+        animation: uaDashboardEnter 460ms 235ms ease-out both;
+    }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+    .dashboard-v2-intro,
+    .dashboard-v2-nav,
+    .dashboard-v2-section {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    .dashboard-v2 .dashboard-v2-metric,
+    .dashboard-v2 .dashboard-v2-metric:hover {
+        transform: none !important;
+        transition: none !important;
+    }
+}

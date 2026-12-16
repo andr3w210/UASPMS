@@ -22,6 +22,7 @@
     --ua-gray-900: #0f172a;
 
     --ua-surface-app: var(--ua-gray-50);
+    --ua-surface-canvas: #eff1ef;
     --ua-surface-card: var(--ua-gray-0);
     --ua-surface-muted: var(--ua-gray-100);
     --ua-text-primary: var(--ua-gray-900);
@@ -30,6 +31,7 @@
     --ua-border-strong: var(--ua-gray-300);
     --ua-shadow-card: 0 1px 3px rgba(20, 39, 67, 0.06), 0 4px 12px rgba(20, 39, 67, 0.04);
     --ua-shadow-card-hover: 0 4px 14px rgba(20, 39, 67, 0.1);
+    --ua-shadow-float: 0 8px 26px rgba(20, 39, 67, 0.08);
     --ua-focus-ring: 0 0 0 3px rgba(28, 53, 94, 0.22);
     --ua-motion-fast: 140ms ease;
     --ua-motion-standard: 200ms ease;
@@ -67,6 +69,8 @@
     --ua-radius-sm: 4px;
     --ua-radius-md: 6px;
     --ua-radius-lg: 8px;
+    --ua-radius-xl: 18px;
+    --ua-radius-2xl: 24px;
     --ua-radius-pill: 999px;
     --ua-shadow-popover: 0 4px 12px rgba(20, 39, 67, 0.12);
 

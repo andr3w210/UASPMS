@@ -6,6 +6,8 @@
 
 **Progress:** Implementation Tasks 1–8 have been completed and checkpointed. Task 9's route inventory, representative viewport audit, concrete CSS correction, and verification record are complete. Additional runtime checks requiring Supply Officer/Requesting Officer sessions, a controlled Messages account, or the separate trip-ticket database remain documented as environment-dependent follow-up.
 
+**Visual direction follow-up:** The user approved a stronger Vessa-inspired visual direction after noting that the first rollout was too subtle. Implement the dashboard exemplar checkpoint in [2026-12-16-spams-vessa-inspired-ui-revision.md](./2026-12-16-spams-vessa-inspired-ui-revision.md) and stop for user review before expanding the redesigned visual language to every module family.
+
 **Architecture:** Extend the existing shared CSS tokens and stylesheets as the single visual source of truth, then apply them in module-family batches. Use the dashboard as the first reviewed exemplar; keep PHP changes limited to presentation structure and preserve all existing queries, handlers, validations, URLs, and role checks.
 
 **Tech Stack:** Plain PHP, existing Tabler/Bootstrap styles, shared CSS (`tokens.css`, `app.css`, `ua-theme.css`, `ui-patterns.css`), browser-based visual review.
