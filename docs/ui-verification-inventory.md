@@ -31,6 +31,7 @@ Non-screen routes such as `auth/logout.php`, `auth/keep_alive.php`, `messages/po
 - PHP syntax lint passed for every changed PHP file in its checkpoint. `git diff --check` passed at each checkpoint.
 - Diff reviews were limited to screen markup/classes and screen CSS. No SQL, request schemas, CSRF checks, authorization, audit, data operations, numbering, accounting calculations, or print templates were changed.
 - The authenticated live browser page `http://localhost/UASPMS/spams/dashboard/index.php` was inspected as a **baseline**. Its current 1135-pixel content width had no horizontal body overflow. It serves the original `C:\xampp\htdocs\UASPMS` checkout, not this worktree, so it does not display the pushed branch changes.
+- In a follow-up live baseline check, the same original-checkout Dashboard had no horizontal document overflow at 360px, 768px, or 1280px viewport widths. These measurements do not verify the pushed worktree branch.
 - The worktree URL `http://localhost/UASPMS.worktrees/okay-proceed/spams/dashboard/index.php` is routed by localhost but stops at the app environment check because this worktree has no `spams/.env` (`DB_USER` is unset). Credentials were not copied or exposed to make the worktree live.
 
 ## Historical baseline checks (2026-12-09)
