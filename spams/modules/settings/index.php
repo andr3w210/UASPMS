@@ -9,20 +9,20 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 
-<section class="section">
+<section class="section page-section">
     <div class="row justify-content-center">
         <div class="col-12 col-xxl-10">
             <div class="card shadow-sm border-0">
                 <div class="card-body p-4 p-lg-5">
                     <div class="mb-4">
                         <div class="text-uppercase small text-muted fw-semibold">Administration</div>
-                        <h4 class="mb-2">Settings</h4>
+                        <h1 class="h3 page-title fw-bold mb-2">Settings</h1>
                         <p class="text-muted mb-0">Manage threshold rules, document-specific signatory settings, and access settings from separate pages.</p>
                     </div>
 
                     <div class="row g-4">
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-pen"></i></div>
                                     <div><div class="text-uppercase small text-muted fw-semibold">Inventory Reports</div><h5 class="mb-0">Report Signatories</h5></div>
@@ -32,7 +32,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-sliders"></i></div>
                                     <div>
@@ -46,7 +46,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
 
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-file-earmark-text"></i></div>
                                     <div>
@@ -60,7 +60,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
 
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-person-badge"></i></div>
                                     <div>
@@ -74,7 +74,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
 
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-hdd-stack"></i></div>
                                     <div>
@@ -88,7 +88,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
 
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-wifi"></i></div>
                                     <div>
@@ -102,7 +102,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
 
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-folder-symlink"></i></div>
                                     <div>
@@ -116,7 +116,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
 
                         <div class="col-md-4">
-                            <div class="border rounded-3 p-4 h-100">
+                            <div class="workspace-summary-card p-4 h-100">
                                 <div class="d-flex align-items-center gap-3 mb-3">
                                     <div class="fs-3 text-primary"><i class="bi bi-envelope-exclamation"></i></div>
                                     <div><div class="text-uppercase small text-muted fw-semibold">Procurement</div><h5 class="mb-0">PO Email Alerts</h5></div>

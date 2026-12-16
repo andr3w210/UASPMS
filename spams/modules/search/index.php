@@ -319,7 +319,7 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 
-<section class="section">
+<section class="section page-section">
     <div class="row justify-content-center">
         <div class="col-12 col-xxl-10">
             <div class="card shadow-sm border-0">
@@ -327,12 +327,17 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
                         <div>
                             <div class="text-uppercase small text-muted fw-semibold">Global Lookup</div>
-                            <h4 class="mb-2">Search the system</h4>
+                            <h2 class="h3 page-title fw-bold mb-2">Search the system</h2>
                             <p class="text-muted mb-0">Find purchase orders, receivings, RIS records, distributions, assets, employees, offices, suppliers, and stock catalog items.</p>
                         </div>
-                        <form class="d-flex gap-2" method="get" action="<?php echo base_url('modules/search/index.php'); ?>">
-                            <input type="search" class="form-control" name="q" value="<?php echo h($query); ?>" placeholder="Search property no., PO, RIS, employee..." autofocus>
-                            <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+                        <form class="row g-2 align-items-center workspace-filter-panel mb-0" method="get" action="<?php echo base_url('modules/search/index.php'); ?>">
+                            <label class="visually-hidden" for="global-search-query">Search the system</label>
+                            <div class="col-12 col-sm">
+                                <input type="search" class="form-control" id="global-search-query" name="q" value="<?php echo h($query); ?>" placeholder="Search property no., PO, RIS, employee..." autofocus>
+                            </div>
+                            <div class="col-12 col-sm-auto">
+                                <button class="btn btn-primary w-100" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+                            </div>
                         </form>
                     </div>
 
@@ -342,7 +347,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                     <?php if ($query === ''): ?>
                         <div class="alert alert-info">Enter a keyword above or use the search box in the top bar.</div>
-                        <div class="border rounded-3 p-3">
+                        <div class="workspace-form-section">
                             <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
                                 <div>
                                     <div class="text-uppercase small text-muted fw-semibold">Saved Patterns</div>

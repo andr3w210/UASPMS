@@ -189,12 +189,12 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4">
+<section class="row g-4 page-section">
     <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
-                    <h5 class="card-title mb-0">Internal Messages</h5>
+                    <h2 class="h4 fw-bold mb-1 card-title">Internal Messages</h2>
                     <div class="small text-muted">Direct chat, linked discussions, and a shared General channel.</div>
                 </div>
                 <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#composeCollapse"><i class="bi bi-chat-dots me-1"></i>New Message</button>
