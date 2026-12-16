@@ -1,6 +1,7 @@
 body.ua-skin {
-    background: var(--tblr-body-bg);
+    background: var(--ua-surface-app);
     font-family: var(--tblr-font-sans-serif);
+    color: var(--ua-text-primary);
 }
 
 /* Sidebar */
@@ -51,6 +52,7 @@ body.ua-skin {
 .navbar-vertical .nav-link {
     border-radius: var(--ua-radius-lg);
     margin: 1px 0.5rem;
+    transition: background-color var(--ua-motion-fast), color var(--ua-motion-fast);
 }
 
 .navbar-vertical .nav-link.active,
@@ -73,6 +75,7 @@ body.ua-skin {
     padding: 0.4rem 0.75rem 0.4rem 1.5rem;
     width: auto;
     white-space: normal;
+    transition: background-color var(--ua-motion-fast), color var(--ua-motion-fast);
 }
 
 .navbar-vertical .dropdown-item:hover,
@@ -99,7 +102,7 @@ body.ua-skin {
 /* Top bar */
 .ua-topbar {
     background: #ffffff;
-    border-bottom: 1px solid var(--tblr-border-color);
+    border-bottom: 1px solid var(--ua-border-subtle);
     min-height: 3.5rem;
     position: sticky;
     top: 0;
@@ -159,8 +162,7 @@ body.ua-skin {
 }
 
 .card {
-    border-color: var(--tblr-border-color);
-    box-shadow: none;
+    border-color: var(--ua-border-subtle);
 }
 
 .table thead th {
@@ -168,8 +170,33 @@ body.ua-skin {
     color: var(--ua-gray-700);
 }
 
-.ua-skin .card-header {
-    background: var(--ua-gray-50);
+@media screen {
+    .ua-skin .card {
+        box-shadow: var(--ua-shadow-card);
+    }
+
+    .ua-skin .card-header {
+        background: var(--ua-surface-card);
+        border-bottom-color: var(--ua-border-subtle);
+    }
+
+    .ua-skin .btn,
+    .ua-skin .form-control,
+    .ua-skin .form-select,
+    .ua-skin .dropdown-item,
+    .ua-skin .nav-link {
+        transition: background-color var(--ua-motion-fast), border-color var(--ua-motion-fast), color var(--ua-motion-fast), box-shadow var(--ua-motion-fast);
+    }
+
+    .ua-skin .form-control:focus,
+    .ua-skin .form-select:focus {
+        border-color: var(--ua-navy);
+        box-shadow: var(--ua-focus-ring);
+    }
+
+    .ua-skin a.card:hover {
+        box-shadow: var(--ua-shadow-card-hover);
+    }
 }
 
 .ua-skin .workspace-summary-card,
@@ -311,8 +338,14 @@ body.ua-skin.module-master-data .table-responsive {
     box-shadow: none;
 }
 
-body.ua-skin.module-master-data .card-header {
-    background: var(--ua-gray-50);
+body.ua-skin.module-master-data .card {
+    box-shadow: none;
+}
+
+@media screen {
+    body.ua-skin.module-master-data .card-header {
+        background: var(--ua-surface-card);
+    }
 }
 
 body.ua-skin.module-master-data .form-label {
