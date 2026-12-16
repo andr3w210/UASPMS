@@ -36,7 +36,9 @@ Non-screen routes such as `auth/logout.php`, `auth/keep_alive.php`, `messages/po
 - On Employees at 360px, the Actions dropdown opened with View Profile, Edit, and Deactivate; its 178px menu stayed within the 345px client viewport. No action was selected.
 - After fast-forwarding the original XAMPP checkout to `main`, the live Dashboard rendered the updated “Daily operations” and “Work queue” hierarchy. All four shared versioned stylesheets (`tokens.css`, `app.css`, `ua-theme.css`, and `ui-patterns.css`) loaded.
 - On the live Disposal Requests screen, document width matched client width at 360px (345px), 768px (753px), and 1280px; the request table used the responsive table frame. No actions were submitted.
+- On the live Purchase Orders screen, document width matched client width at 360px (345px), 768px (753px), and 1280px. At 360px the Actions menu opened within the viewport (178px wide); no menu item was selected.
 - The IIRUP preview rendered two fund-separated report sections and declared `@page{size:13in 8.5in;margin:0.25in}`. It did not load the shared screen stylesheets. This verifies the browser preview and CSS declaration, not a physical print result.
+- PAR and ICS previews each loaded without shared screen stylesheets and declared 8.5 x 13 inch pages with 0.5 inch margins. Opening them created the application’s normal print-audit entries; the browser Print command was not invoked.
 - Messages runtime review was intentionally not opened: its default General-channel page marks messages as read on load. The unread count was zero; verify this route with an appropriate test account or controlled message if runtime review is required.
 - The Trip Schedule Calendar rendered its empty/fallback calendar, but reported that it could not connect to the separate trip-ticket database. Therefore, schedule-data states and interactions were not verified.
 - The live page `http://localhost/UASPMS/spams/dashboard/index.php` now serves the original checkout fast-forwarded to `main` at `d63e0a7`; the separate worktree preview remains a different checkout.
@@ -54,7 +56,7 @@ The preceding version of this inventory recorded a separate authenticated baseli
 
 - Review Messages and remaining high-risk route interactions at representative viewports. Messages remains pending because opening the page can mark channel messages as read; do not use an operational inbox for this check.
 - Review Supply Officer and Requesting Officer dashboards; only the Administrator session was available. Confirm Requesting Officer office-scoped runtime data.
-- Review remaining official print previews. The IIRUP browser preview was rendered as noted above; PAR/ICS and other mixed screen/print previews remain pending, and no physical print output was produced.
+- Review remaining official print previews. IIRUP, PAR, and ICS browser previews were rendered as noted above; acknowledgment receipts and other mixed screen/print previews remain pending, and no physical print output was produced.
 - Configure access to the separate trip-ticket database before reviewing populated schedule states.
 
 The remaining runtime items above are explicitly pending; the completed Administrator review is recorded separately and is not presented as a whole-project visual audit.
