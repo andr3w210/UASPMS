@@ -325,6 +325,143 @@
 .ua-skin .progress-bar.ua-progress-width-99 { width: 99%; }
 .ua-skin .progress-bar.ua-progress-width-100 { width: 100%; }
 
+/* System-wide module surfaces: screen-only so official paper layouts stay stable. */
+@media screen {
+    body.app-shell.ua-skin {
+        background: var(--ua-surface-canvas);
+    }
+
+    .ua-skin .page-shell {
+        padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+    }
+
+    .ua-skin .page-title,
+    .ua-skin .page-header .page-title,
+    .ua-skin .ua-page-header h1,
+    .ua-skin .ua-page-header h2,
+    .ua-skin .workspace-header .page-title {
+        color: var(--ua-navy-deep);
+        font-size: clamp(1.35rem, 2vw, 1.85rem);
+        font-weight: 750;
+        letter-spacing: -0.03em;
+    }
+
+    body.app-shell.ua-skin .card {
+        background: var(--ua-surface-card);
+        border: 1px solid rgba(20, 39, 67, 0.085) !important;
+        border-radius: var(--ua-radius-xl) !important;
+        box-shadow: var(--ua-shadow-card);
+        transition: border-color var(--ua-motion-standard), box-shadow var(--ua-motion-standard), transform var(--ua-motion-standard);
+    }
+
+    body.app-shell.ua-skin .card-header {
+        background: transparent !important;
+        border-bottom-color: rgba(20, 39, 67, 0.08);
+    }
+
+    .ua-skin .card-header h1,
+    .ua-skin .card-header h2,
+    .ua-skin .card-header h3,
+    .ua-skin .card-header h4,
+    .ua-skin .card-header h5,
+    .ua-skin .card-header h6 {
+        color: var(--ua-navy-deep);
+        letter-spacing: -0.015em;
+    }
+
+    body.app-shell.ua-skin a.card:hover,
+    body.app-shell.ua-skin .card a.card:hover {
+        border-color: rgba(var(--ua-navy-rgb), 0.18);
+        box-shadow: var(--ua-shadow-card-hover);
+        transform: translateY(-2px);
+    }
+
+    .ua-skin .btn:not(.table .btn) {
+        border-radius: 10px;
+        transition: background-color var(--ua-motion-fast), border-color var(--ua-motion-fast), box-shadow var(--ua-motion-fast), color var(--ua-motion-fast), transform var(--ua-motion-fast);
+    }
+
+    .ua-skin .btn:not(.table .btn):hover {
+        transform: translateY(-1px);
+    }
+
+    .ua-skin .btn-primary {
+        box-shadow: 0 2px 6px rgba(var(--ua-navy-rgb), 0.14);
+    }
+
+    .ua-skin .form-label {
+        color: var(--ua-gray-800);
+        font-weight: 650;
+    }
+
+    .ua-skin .form-control:not(.table .form-control),
+    .ua-skin .form-select:not(.table .form-select),
+    .ua-skin .select2-container--default .select2-selection--single,
+    .ua-skin .select2-container--default .select2-selection--multiple {
+        border-color: var(--ua-border-strong);
+        border-radius: 10px;
+    }
+
+    .ua-skin .form-control:not(.table .form-control),
+    .ua-skin .form-select:not(.table .form-select) {
+        min-height: 2.65rem;
+    }
+
+    .ua-skin .table {
+        --tblr-table-hover-bg: rgba(28, 53, 94, 0.035);
+    }
+
+    .ua-skin .table thead th {
+        background: #f3f5f7;
+        border-bottom-color: rgba(20, 39, 67, 0.12);
+        color: var(--ua-gray-700);
+        font-size: 0.78rem;
+        font-weight: 750;
+        vertical-align: middle;
+    }
+
+    .ua-skin .table tbody tr:hover > * {
+        background-color: rgba(28, 53, 94, 0.035);
+    }
+
+    .ua-skin .alert {
+        border-radius: 14px;
+    }
+
+    .ua-skin .badge {
+        border-radius: var(--ua-radius-pill);
+        font-weight: 650;
+    }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+    .ua-skin .card,
+    .ua-skin a.card,
+    .ua-skin .btn {
+        transform: none !important;
+        transition: none !important;
+    }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+    body.app-shell.ua-skin .page-title,
+    body.app-shell.ua-skin .page-header,
+    body.app-shell.ua-skin .ua-page-header,
+    body.app-shell.ua-skin .workspace-header {
+        animation: uaDashboardEnter 320ms ease-out both;
+    }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+    body.app-shell.ua-skin .page-title,
+    body.app-shell.ua-skin .page-header,
+    body.app-shell.ua-skin .ua-page-header,
+    body.app-shell.ua-skin .workspace-header {
+        animation: none !important;
+        transform: none !important;
+    }
+}
+
 @keyframes uaDashboardEnter {
     from { opacity: 0; transform: translateY(9px); }
     to { opacity: 1; transform: translateY(0); }

@@ -1,6 +1,6 @@
 # SPAMS Vessa-Inspired UI Revision — Design for Review
 
-**Status:** Approved for implementation on 2026-12-16. Implement the dashboard exemplar first; continue the system-wide rollout after the user reviews that checkpoint.
+**Status:** Approved for implementation on 2026-12-16. The user reviewed the dashboard direction and authorized carrying it through the remaining module families.
 
 ## Intent
 
@@ -53,10 +53,10 @@ Make the visual change in the system-wide rollout unmistakable while adapting th
 
 ## Rollout and approval gate
 
-1. User reviews a static, non-production HTML/CSS dashboard concept at desktop and narrow widths. It has no live data or functional actions; placeholder numbers use em dashes.
-2. After approval, update the existing system-wide plan with a dashboard visual-exemplar phase and shared-shell design tokens.
-3. Implement the dashboard first, preserving its current role guards and source data; visually review it before applying shared patterns to module families.
-4. Keep the established print, responsive, reduced-motion, keyboard focus, and role-scope checks for each rollout checkpoint.
+1. User reviews a static, non-production HTML/CSS dashboard concept at desktop and narrow widths. It has no live data or functional actions; placeholder numbers use em dashes. **Complete.**
+2. Implement the dashboard visual exemplar and shared-shell design tokens, preserving role guards and source data. **Complete and pushed as `7a577b9`.**
+3. Apply shared patterns module-family by module-family, preserving task-specific layouts and making narrow presentation-only fixes where needed. **In progress.**
+4. Keep print, responsive, reduced-motion, keyboard focus, and role-scope checks in each rollout checkpoint.
 
 ## Acceptance criteria
 

@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Implement a visibly refreshed SPAMS dashboard exemplar using the approved Vessa-inspired institutional design while preserving UA identity, data, workflows, access, and official print output.
+**Goal:** Carry the approved Vessa-inspired institutional visual direction through SPAMS’ module families while preserving UA identity, data, workflows, access, and official print output.
 
-**Architecture:** Reuse the existing PHP/Bootstrap shell and shared stylesheets. Add no dependency or new UI framework. Keep dashboard data/query/role logic unchanged; limit PHP edits to presentation wrappers/classes only. Apply the shared shell and dashboard styles first, then pause for user review before extending the visual language to all modules.
+**Architecture:** Reuse the existing PHP/Bootstrap shell and shared stylesheets as the single visual source of truth. Add no dependency or new UI framework. Keep business logic and official print output unchanged; use shared CSS for cross-module patterns and make only narrow presentation markup adjustments where a shared rule cannot handle an existing module layout.
 
 **Tech Stack:** Plain PHP, existing Bootstrap/Tabler assets, CSS tokens and shared styles, existing browser preview.
 
@@ -18,7 +18,7 @@
 - Do not use continuous loops, count-up animation, animated charts, scroll-jacking, parallax, or motion that delays a control.
 - Respect `prefers-reduced-motion`; reduced-motion users receive immediate final states.
 - Add no UI framework or dependency.
-- Commit and push the dashboard checkpoint so the user can inspect it; do not continue to remaining module families until the user reviews it.
+- Commit and push each module-family checkpoint using the established workflow.
 
 ## Review Focus
 
@@ -51,4 +51,47 @@
 - [x] Verify reduced-motion CSS resolves new animation immediately; keep focus-visible styling and screen-only rules.
 - [x] Review dashboard at 360px, 768px, and 1280px, including reduced-motion preference and keyboard focus. Document scroll width matched client width at all three sizes. The existing PAR acknowledgment preview rendered its official item/signature tables without shared UI stylesheets; no print control was invoked.
 - [x] Run `C:\xampp\php\php.exe -l spams/dashboard/index.php`; `git diff --check` passed, and source diff review confirmed the PHP changes only move existing role-aware metric markup and add presentation classes/wrappers; no query or permission changes.
-- [ ] Commit and push this checkpoint. Stop for the user to inspect the dashboard before planning or modifying other module families.
+- [x] Commit and push this checkpoint (`7a577b9`, `feat(ui): refresh dashboard visual direction`). The user reviewed the concept and authorized continuing the rollout.
+
+### Task 2: Shared Module Surfaces and Controls
+
+**Files:**
+- Modify: `spams/assets/css/tokens.css`
+- Modify: `spams/assets/css/ua-theme.css`
+- Modify: `spams/assets/css/app.css`
+- Modify: `spams/assets/css/ui-patterns.css`
+
+**Interfaces:**
+- Consumes: semantic UA tokens and the approved dashboard/shell exemplar from Task 1.
+- Produces: consistent warm canvas, page-heading hierarchy, card surfaces, form controls, buttons, tables, alerts, and one-time page-entry motion for all authenticated screen routes. New styles are screen-scoped and reduced-motion-safe.
+
+- [x] Apply one shared card/surface system across module headings, filter panels, profile/form sections, table containers, and summaries without overriding each module's task-specific structure.
+- [x] Refine page titles, section headings, table headers/row hover, labelled form controls, and primary/secondary button shapes for scanability.
+- [x] Add brief page-entry and interactive feedback transitions for authenticated module pages; preserve immediate input/navigation and disable nonessential motion under reduced motion.
+- [x] Keep dense tables compact and exclude inline/table editor fields from large-form sizing.
+- [x] Review Employees, Purchase Orders, Asset Registry, Disposal Requests, and Reports at 360px, 768px, and 1280px; no document overflow. New styling is screen-scoped; existing official print rules were left unchanged.
+- [x] No PHP files changed; visual-only diff reviewed and `git diff --check` passed. Commit and push the shared module-surface checkpoint.
+
+### Task 3: Module-Family Exceptions and Responsive Fit
+
+**Files:**
+- Modify only as needed: presentation markup in representative routes under `spams/modules/` and `spams/auth/`.
+- Update: `docs/ui-verification-inventory.md`.
+
+**Interfaces:**
+- Consumes: shared module surfaces from Task 2 and existing route/component patterns documented in the verification inventory.
+- Produces: focused presentation fixes for real exceptions (dense operational tables, long forms, standalone login/account screens, master-data profile/form variants, calendar/transport pages), with no behavior changes.
+
+- [ ] Recheck representative routes for master data, purchase orders/receiving/distribution, registry/returns/disposal, reports/settings/messages, and trip tickets/authentication.
+- [ ] Adjust only confirmed visual defects or inconsistent presentation; retain all route-specific content, actions, role guards, workflow, and validation.
+- [ ] Check reduced motion, focus visibility, narrow screens, and at least one official print preview; update the inventory to distinguish routes visually revisited from source-only coverage.
+- [ ] Run PHP lint for changed PHP files, `git diff --check`, then commit and push this family-fix checkpoint.
+
+### Task 4: System-Wide Rollout Closeout
+
+**Files:**
+- Update: `docs/ui-verification-inventory.md`
+- Update: this plan.
+
+- [ ] Record completed family checkpoints, validation evidence, and any remaining role/account/environment-dependent follow-up.
+- [ ] Ensure all expected UI commits are pushed and the worktree has no uncommitted implementation changes.
