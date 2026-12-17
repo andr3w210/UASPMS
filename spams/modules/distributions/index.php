@@ -1345,7 +1345,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Unable to write the distribution audit log.');
                 }
 
-                $db->commit();
+                $pickupJobId = 0;
+                $pickupQueueError = '';
                 $recipientStmt = $db->prepare("SELECT office_name, email FROM offices WHERE id = ? LIMIT 1");
                 if ($recipientStmt) {
                     $recipientStmt->bind_param('i', $officeId);
@@ -1427,12 +1428,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 : '<p>Please refer to the issued ' . h(strtoupper((string) $form['document_type'])) . ' document for item details.</p>')
                             . '<p style="margin-top:16px;font-size:12px;color:#444">Please coordinate pickup with the Supply Office. The corresponding signed issuance document documents acknowledgment of receipt.</p>'
                             . '</div>';
-                        if (!po_notification_send($recipientEmail, '[UASPMS] Items pending pickup: ' . $documentLabel, $noticeBody)) {
-                            error_log('UASPMS distribution notification could not be sent for distribution ' . $distributionId . '.');
+                        try {
+                            $pickupJob = po_notification_outbox_enqueue(
+                                $db,
+                                'distribution_pickup_notice',
+                                'distribution',
+                                $distributionId,
+                                (string) $distributionId,
+                                'email',
+                                $recipientEmail,
+                                '[UASPMS] Items pending pickup: ' . $documentLabel,
+                                $noticeBody
+                            );
+                            $pickupJobId = (int) $pickupJob['id'];
+                        } catch (Throwable $notificationError) {
+                            $pickupQueueError = $notificationError->getMessage();
+                            error_log('UASPMS distribution notification queue failed for distribution ' . $distributionId . '.');
                         }
                     }
                 }
-                set_flash('success', strtoupper($form['document_type']) . ' distribution posted successfully.');
+                $db->commit();
+                $pickupWarning = '';
+                if ($pickupJobId > 0) {
+                    $deliveryResult = po_notification_outbox_process($db, 1, $pickupJobId);
+                    if (($deliveryResult['sent'] ?? 0) < 1) {
+                        $pickupWarning = ' The office pickup notice is queued for retry.';
+                    }
+                } elseif ($pickupQueueError !== '') {
+                    if (!empty($recipientEmail) && filter_var($recipientEmail, FILTER_VALIDATE_EMAIL)
+                        && !empty($noticeBody)
+                        && !po_notification_send($recipientEmail, '[UASPMS] Items pending pickup: ' . ($documentLabel ?? ''), $noticeBody)) {
+                        $pickupWarning = ' The distribution posted, but its office pickup notice could not be queued or sent.';
+                    }
+                }
+                if ($pickupWarning !== '') {
+                    set_flash('warning', strtoupper($form['document_type']) . ' distribution posted successfully.' . $pickupWarning);
+                } else {
+                    set_flash('success', strtoupper($form['document_type']) . ' distribution posted successfully.');
+                }
                 redirect('modules/distributions/index.php?document_type=' . urlencode($form['document_type']));
             } catch (Throwable $e) {
                 $db->rollback();

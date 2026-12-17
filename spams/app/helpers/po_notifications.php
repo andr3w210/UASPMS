@@ -62,12 +62,19 @@ function po_notification_send_sms(string $number, string $message): bool
     return false;
 }
 
-function po_notification_send_sms_to_recipients(mysqli $db, int $poId, string $type, string $period, array $recipients, string $message, array &$result): void
+function po_notification_send_sms_to_recipients(mysqli $db, int $poId, string $type, string $period, array $recipients, string $message, array &$result, bool $forceResend = false): void
 {
     foreach (array_unique($recipients) as $number) {
-        if (po_notification_was_sent($db, $poId, $type, $period, $number)) { $result['skipped']++; continue; }
-        if (po_notification_send_sms($number, $message)) { po_notification_log_sent($db, $poId, $type, $period, $number); $result['sent']++; }
-        else $result['errors'][] = 'Could not send SMS to ' . $number . '.';
+        try {
+            $queued = po_notification_outbox_enqueue($db, $type, 'purchase_order', $poId, $period, 'sms', $number, '', $message, $forceResend);
+            if ($queued['created']) {
+                $result['queued']++;
+            } else {
+                $result['skipped']++;
+            }
+        } catch (Throwable $e) {
+            $result['errors'][] = 'Could not queue SMS to ' . $number . ': ' . $e->getMessage();
+        }
     }
 }
 
@@ -81,9 +88,20 @@ function po_notification_send(string $to, string $subject, string $html): bool
     $fromName = trim((string) spams_env('MAIL_FROM_NAME', 'SPAMS'));
     $port = max(1, (int) spams_env('MAIL_PORT', '587'));
     $encryption = strtolower(trim((string) spams_env('MAIL_ENCRYPTION', 'tls')));
-    if ($host === '' || $username === '' || $password === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)) return false;
+    if ($host === '' || $username === '' || $password === '' || !filter_var($from, FILTER_VALIDATE_EMAIL)
+        || !in_array($encryption, ['tls', 'ssl'], true)) {
+        error_log('PO notification SMTP configuration is incomplete or uses an unsupported encryption mode.');
+        return false;
+    }
 
-    $socket = @stream_socket_client('tcp://' . $host . ':' . $port, $errno, $error, 20, STREAM_CLIENT_CONNECT);
+    $sslContext = stream_context_create(['ssl' => [
+        'verify_peer' => true,
+        'verify_peer_name' => true,
+        'peer_name' => $host,
+        'SNI_enabled' => true,
+    ]]);
+    $socketScheme = $encryption === 'ssl' ? 'ssl://' : 'tcp://';
+    $socket = @stream_socket_client($socketScheme . $host . ':' . $port, $errno, $error, 20, STREAM_CLIENT_CONNECT, $sslContext);
     if (!$socket) {
         $message = 'PO notification SMTP connection failed: ' . $error;
         error_log($message);
@@ -120,21 +138,187 @@ function po_notification_send(string $to, string $subject, string $html): bool
     }
 }
 
+function po_notification_outbox_enqueue(
+    mysqli $db,
+    string $type,
+    ?string $sourceType,
+    ?int $sourceId,
+    string $period,
+    string $channel,
+    string $recipient,
+    string $subject,
+    string $body,
+    bool $forceResend = false
+): array {
+    if (!schema_has_table($db, 'notification_outbox')) {
+        throw new RuntimeException('Notification outbox is missing. Apply migration 141.');
+    }
+    if (!in_array($channel, ['email', 'sms'], true)) {
+        throw new InvalidArgumentException('Unsupported notification channel.');
+    }
+    if ($channel === 'email') {
+        $recipient = strtolower(trim($recipient));
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Invalid notification email recipient.');
+        }
+    } else {
+        $recipient = po_notification_mobile_number($recipient);
+        if ($recipient === '') {
+            throw new InvalidArgumentException('Invalid notification SMS recipient.');
+        }
+    }
+
+    if (!$forceResend && $sourceType === 'purchase_order' && $sourceId !== null
+        && po_notification_was_sent($db, $sourceId, $type, $period, $recipient)) {
+        return ['id' => 0, 'created' => false, 'legacy_sent' => true];
+    }
+
+    $eventParts = [$type, $sourceType ?? '', (string) ($sourceId ?? ''), $period, $channel, $recipient];
+    if ($forceResend) {
+        $eventParts[] = 'resend:' . bin2hex(random_bytes(16));
+    }
+    $eventKey = hash('sha256', implode("\0", $eventParts));
+    $stmt = $db->prepare('INSERT IGNORE INTO notification_outbox (event_key, notification_type, source_type, source_id, period_key, channel, recipient, subject, message_body) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    if (!$stmt) {
+        throw new RuntimeException('Unable to prepare notification outbox insert.');
+    }
+    $stmt->bind_param('sssisssss', $eventKey, $type, $sourceType, $sourceId, $period, $channel, $recipient, $subject, $body);
+    if (!$stmt->execute()) {
+        $stmt->close();
+        throw new RuntimeException('Unable to queue notification.');
+    }
+    $created = $stmt->affected_rows === 1;
+    $jobId = $created ? (int) $stmt->insert_id : 0;
+    $stmt->close();
+
+    if (!$created) {
+        $existingStmt = $db->prepare('SELECT id FROM notification_outbox WHERE event_key = ? LIMIT 1');
+        if (!$existingStmt) {
+            throw new RuntimeException('Unable to read queued notification.');
+        }
+        $existingStmt->bind_param('s', $eventKey);
+        if (!$existingStmt->execute()) {
+            $existingStmt->close();
+            throw new RuntimeException('Unable to read queued notification.');
+        }
+        $jobId = (int) (($existingStmt->get_result()->fetch_assoc()['id'] ?? 0));
+        $existingStmt->close();
+        if ($jobId <= 0) {
+            throw new RuntimeException('Queued notification could not be found after insertion.');
+        }
+    }
+
+    return ['id' => $jobId, 'created' => $created, 'legacy_sent' => false];
+}
+
+function po_notification_outbox_process(mysqli $db, int $limit = 50, ?int $onlyJobId = null): array
+{
+    $result = ['sent' => 0, 'retrying' => 0, 'failed' => 0, 'errors' => []];
+    if (!schema_has_table($db, 'notification_outbox')) {
+        $result['errors'][] = 'Notification outbox is missing. Apply migration 141.';
+        return $result;
+    }
+    $limit = max(1, min(200, $limit));
+
+    for ($processed = 0; $processed < $limit; $processed++) {
+        $job = null;
+        $leaseToken = '';
+        try {
+            $db->begin_transaction();
+            $db->query("UPDATE notification_outbox SET status = 'failed', last_error = 'Delivery was not confirmed after three attempts.', lease_token_hash = NULL, lease_expires_at = NULL WHERE status = 'sending' AND lease_expires_at < NOW() AND attempts >= 3");
+            $sql = "SELECT id, channel, recipient, subject, message_body, attempts FROM notification_outbox WHERE attempts < 3 AND ((status = 'pending' AND available_at <= NOW()) OR (status = 'sending' AND lease_expires_at < NOW()))";
+            if ($onlyJobId !== null) {
+                $sql .= ' AND id = ?';
+            }
+            $sql .= ' ORDER BY id ASC LIMIT 1 FOR UPDATE';
+            $stmt = $db->prepare($sql);
+            if (!$stmt) {
+                throw new RuntimeException('Unable to prepare notification outbox claim.');
+            }
+            if ($onlyJobId !== null) {
+                $stmt->bind_param('i', $onlyJobId);
+            }
+            if (!$stmt->execute()) {
+                $stmt->close();
+                throw new RuntimeException('Unable to claim a notification.');
+            }
+            $job = $stmt->get_result()->fetch_assoc() ?: null;
+            $stmt->close();
+            if (!$job) {
+                $db->commit();
+                break;
+            }
+
+            $jobId = (int) $job['id'];
+            $leaseToken = bin2hex(random_bytes(32));
+            $leaseHash = hash('sha256', $leaseToken);
+            $claimStmt = $db->prepare("UPDATE notification_outbox SET status = 'sending', attempts = attempts + 1, lease_token_hash = ?, lease_expires_at = DATE_ADD(NOW(), INTERVAL 5 MINUTE), last_error = NULL WHERE id = ?");
+            if (!$claimStmt) {
+                throw new RuntimeException('Unable to prepare notification claim update.');
+            }
+            $claimStmt->bind_param('si', $leaseHash, $jobId);
+            if (!$claimStmt->execute()) {
+                $claimStmt->close();
+                throw new RuntimeException('Unable to claim notification.');
+            }
+            $claimStmt->close();
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollback();
+            $result['errors'][] = $e->getMessage();
+            break;
+        }
+
+        $sent = ($job['channel'] ?? '') === 'email'
+            ? po_notification_send((string) $job['recipient'], (string) $job['subject'], (string) $job['message_body'])
+            : po_notification_send_sms((string) $job['recipient'], (string) $job['message_body']);
+        $attempts = (int) $job['attempts'] + 1;
+        $status = $sent ? 'sent' : ($attempts >= 3 ? 'failed' : 'pending');
+        $error = $sent ? null : 'Provider did not confirm delivery.';
+        $sentAt = $sent ? date('Y-m-d H:i:s') : null;
+        $jobId = (int) $job['id'];
+        $leaseHash = hash('sha256', $leaseToken);
+        $ackStmt = $db->prepare("UPDATE notification_outbox SET status = ?, sent_at = ?, last_error = ?, available_at = CASE WHEN ? = 'pending' THEN DATE_ADD(NOW(), INTERVAL 5 MINUTE) ELSE available_at END, lease_token_hash = NULL, lease_expires_at = NULL WHERE id = ? AND status = 'sending' AND lease_token_hash = ?");
+        if (!$ackStmt) {
+            $result['errors'][] = 'Unable to prepare notification delivery receipt for job ' . $jobId . '.';
+            continue;
+        }
+        $ackStmt->bind_param('ssssis', $status, $sentAt, $error, $status, $jobId, $leaseHash);
+        $ok = $ackStmt->execute() && $ackStmt->affected_rows === 1;
+        $ackStmt->close();
+        if (!$ok) {
+            $result['errors'][] = 'Unable to record notification delivery for job ' . $jobId . '.';
+            continue;
+        }
+        if ($sent) {
+            $result['sent']++;
+        } elseif ($status === 'pending') {
+            $result['retrying']++;
+            $result['errors'][] = 'Notification delivery failed and was queued for retry (job ' . $jobId . ').';
+        } else {
+            $result['failed']++;
+            $result['errors'][] = 'Notification delivery failed after three attempts (job ' . $jobId . ').';
+        }
+        if ($onlyJobId !== null) {
+            break;
+        }
+    }
+
+    return $result;
+}
+
 function po_notification_was_sent(mysqli $db, ?int $poId, string $type, string $period, string $email): bool
 {
     $stmt = $db->prepare('SELECT id FROM purchase_order_email_notifications WHERE purchase_order_id <=> ? AND notification_type = ? AND period_key = ? AND recipient_email = ? LIMIT 1');
-    if (!$stmt) return false;
+    if (!$stmt) throw new RuntimeException('Unable to check legacy notification history.');
     $stmt->bind_param('isss', $poId, $type, $period, $email);
-    $stmt->execute();
+    if (!$stmt->execute()) {
+        $stmt->close();
+        throw new RuntimeException('Unable to check legacy notification history.');
+    }
     $sent = (bool) $stmt->get_result()->fetch_assoc();
     $stmt->close();
     return $sent;
-}
-
-function po_notification_log_sent(mysqli $db, ?int $poId, string $type, string $period, string $email): void
-{
-    $stmt = $db->prepare('INSERT IGNORE INTO purchase_order_email_notifications (purchase_order_id, notification_type, period_key, recipient_email) VALUES (?, ?, ?, ?)');
-    if ($stmt) { $stmt->bind_param('isss', $poId, $type, $period, $email); $stmt->execute(); $stmt->close(); }
 }
 
 function po_notification_overdue_rows(mysqli $db): array
@@ -172,19 +356,23 @@ function po_notification_due_soon_rows(mysqli $db): array
 
 function po_notification_run(mysqli $db, bool $forceWeekly = false, bool $forceResend = false): array
 {
-    $result = ['sent' => 0, 'skipped' => 0, 'errors' => []];
+    $result = ['sent' => 0, 'queued' => 0, 'skipped' => 0, 'errors' => []];
     if (!schema_has_table($db, 'purchase_order_email_notifications')) {
         $result['errors'][] = 'Notification table is missing. Apply migration 112.';
         return $result;
     }
-    if (get_system_setting($db, 'po_notifications_enabled', '1') !== '1') return $result;
+    if (!schema_has_table($db, 'notification_outbox')) {
+        $result['errors'][] = 'Notification outbox is missing. Apply migration 141.';
+        return $result;
+    }
+    $enabled = get_system_setting($db, 'po_notifications_enabled', '1') === '1';
     $today = date('Y-m-d');
     $weekKey = date('o-\\WW');
     $weeklyDay = (int) get_system_setting($db, 'po_notification_weekday', '1');
     $isWeeklyDay = $forceWeekly || (int) date('N') === $weeklyDay;
     $internal = po_notification_recipients($db);
 
-    foreach (po_notification_due_soon_rows($db) as $po) {
+    foreach ($enabled ? po_notification_due_soon_rows($db) : [] as $po) {
         $poId = (int) $po['id'];
         $recipients = $internal;
         if (get_system_setting($db, 'po_notify_supplier', '1') === '1' && filter_var($po['supplier_email'] ?? '', FILTER_VALIDATE_EMAIL)) $recipients[] = strtolower($po['supplier_email']);
@@ -194,8 +382,10 @@ function po_notification_run(mysqli $db, bool $forceWeekly = false, bool $forceR
         $body = '<p>The following purchase order is due for delivery in <strong>3 days</strong>.</p><table border="1" cellpadding="7" cellspacing="0"><tr><th>PO Number</th><th>Supplier</th><th>Expected Delivery</th><th>Total Amount</th></tr><tr><td>' . h($po['po_number'] ?: $po['system_reference']) . '</td><td>' . h($po['supplier_name']) . '</td><td>' . h($po['expected_delivery_date']) . '</td><td>₱' . number_format((float) $po['total_amount'], 2) . '</td></tr></table>';
         foreach ($recipients as $email) {
             if (!$forceResend && po_notification_was_sent($db, $poId, 'due_soon_3_days', $period, $email)) { $result['skipped']++; continue; }
-            if (po_notification_send($email, $subject, $body)) { po_notification_log_sent($db, $poId, 'due_soon_3_days', $period, $email); $result['sent']++; }
-            else $result['errors'][] = 'Could not send to ' . $email . '.';
+            try {
+                $queued = po_notification_outbox_enqueue($db, 'due_soon_3_days', 'purchase_order', $poId, $period, 'email', $email, $subject, $body, $forceResend);
+                $result[$queued['created'] ? 'queued' : 'skipped']++;
+            } catch (Throwable $e) { $result['errors'][] = 'Could not queue email to ' . $email . ': ' . $e->getMessage(); }
         }
         if (get_system_setting($db, 'po_sms_notifications_enabled', '0') === '1') {
             $smsRecipients = po_notification_sms_recipients($db);
@@ -204,11 +394,11 @@ function po_notification_run(mysqli $db, bool $forceWeekly = false, bool $forceR
                 if ($supplierNumber !== '') $smsRecipients[] = $supplierNumber;
             }
             $sms = 'SPAMS: PO ' . ($po['po_number'] ?: $po['system_reference']) . ' from ' . $po['supplier_name'] . ' is due on ' . $po['expected_delivery_date'] . ' (3 days).';
-            po_notification_send_sms_to_recipients($db, $poId, 'due_soon_3_days_sms', $period, $smsRecipients, $sms, $result);
+            po_notification_send_sms_to_recipients($db, $poId, 'due_soon_3_days_sms', $period, $smsRecipients, $sms, $result, $forceResend);
         }
     }
 
-    $overdueRows = po_notification_overdue_rows($db);
+    $overdueRows = $enabled ? po_notification_overdue_rows($db) : [];
     foreach ($overdueRows as $po) {
         $poId = (int) $po['id'];
         $days = max(1, (int) floor((strtotime($today) - strtotime((string) $po['expected_delivery_date'])) / 86400));
@@ -222,8 +412,10 @@ function po_notification_run(mysqli $db, bool $forceWeekly = false, bool $forceR
         $body = '<p>Delivery for the following purchase order is overdue by <strong>' . $days . ' day(s)</strong>.</p><table border="1" cellpadding="7" cellspacing="0"><tr><th>PO Number</th><th>Supplier</th><th>Expected Delivery</th><th>PO Total</th><th>Undelivered Amount</th></tr><tr><td>' . h($po['po_number'] ?: $po['system_reference']) . '</td><td>' . h($po['supplier_name']) . '</td><td>' . h($po['expected_delivery_date']) . '</td><td>₱' . number_format((float) $po['total_amount'], 2) . '</td><td>₱' . number_format((float) $po['undelivered_amount'], 2) . '</td></tr></table><p>Please coordinate delivery or update the PO.</p>';
         foreach ($recipients as $email) {
             if (!$forceResend && po_notification_was_sent($db, $poId, $type, $period, $email)) { $result['skipped']++; continue; }
-            if (po_notification_send($email, $subject, $body)) { po_notification_log_sent($db, $poId, $type, $period, $email); $result['sent']++; }
-            else $result['errors'][] = 'Could not send to ' . $email . '.';
+            try {
+                $queued = po_notification_outbox_enqueue($db, $type, 'purchase_order', $poId, $period, 'email', $email, $subject, $body, $forceResend);
+                $result[$queued['created'] ? 'queued' : 'skipped']++;
+            } catch (Throwable $e) { $result['errors'][] = 'Could not queue email to ' . $email . ': ' . $e->getMessage(); }
         }
         if (get_system_setting($db, 'po_sms_notifications_enabled', '0') === '1') {
             $smsRecipients = po_notification_sms_recipients($db);
@@ -232,10 +424,10 @@ function po_notification_run(mysqli $db, bool $forceWeekly = false, bool $forceR
                 if ($supplierNumber !== '') $smsRecipients[] = $supplierNumber;
             }
             $sms = 'SPAMS: PO ' . ($po['po_number'] ?: $po['system_reference']) . ' from ' . $po['supplier_name'] . ' is overdue by ' . $days . ' day(s). Check email for details.';
-            po_notification_send_sms_to_recipients($db, $poId, $type . '_sms', $period, $smsRecipients, $sms, $result);
+            po_notification_send_sms_to_recipients($db, $poId, $type . '_sms', $period, $smsRecipients, $sms, $result, $forceResend);
         }
     }
-    if ($isWeeklyDay && get_system_setting($db, 'po_delivery_summary_enabled', '1') === '1') {
+    if ($enabled && $isWeeklyDay && get_system_setting($db, 'po_delivery_summary_enabled', '1') === '1') {
         $poTotalSelect = schema_has_column($db, 'purchase_orders', 'document_total_amount')
             ? 'COALESCE(NULLIF(po.document_total_amount, 0), po.total_amount)'
             : 'po.total_amount';
@@ -260,9 +452,16 @@ function po_notification_run(mysqli $db, bool $forceWeekly = false, bool $forceR
                 $body .= '</table>';
             }
             foreach ($internal as $email) {
-                if (($forceResend || !po_notification_was_sent($db, null, 'delivery_summary', $weekKey, $email)) && po_notification_send($email, '[SPAMS] Weekly purchase order delivery status', $body)) { po_notification_log_sent($db, null, 'delivery_summary', $weekKey, $email); $result['sent']++; }
+                if (!$forceResend && po_notification_was_sent($db, null, 'delivery_summary', $weekKey, $email)) { $result['skipped']++; continue; }
+                try {
+                    $queued = po_notification_outbox_enqueue($db, 'delivery_summary', null, null, $weekKey, 'email', $email, '[SPAMS] Weekly purchase order delivery status', $body, $forceResend);
+                    $result[$queued['created'] ? 'queued' : 'skipped']++;
+                } catch (Throwable $e) { $result['errors'][] = 'Could not queue weekly summary to ' . $email . ': ' . $e->getMessage(); }
             }
         }
     }
+    $delivery = po_notification_outbox_process($db, 100);
+    $result['sent'] += $delivery['sent'];
+    $result['errors'] = array_merge($result['errors'], $delivery['errors']);
     return $result;
 }

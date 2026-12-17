@@ -33,13 +33,13 @@ $jobId = (int) $_POST['job_id'];
 $leaseHash = hash('sha256', (string) $_POST['lease_token']);
 $status = (string) $_POST['status'];
 $result = trim((string) ($_POST['result_message'] ?? ''));
-$stmt = $tripDb->prepare("UPDATE trip_ticket_sms_queue SET status = ?, result_message = NULLIF(?, ''), sent_at = CASE WHEN ? = 'sent' THEN NOW() ELSE NULL END, lease_token_hash = NULL, lease_expires_at = NULL WHERE id = ? AND status = 'sending' AND lease_token_hash = ?");
+$stmt = $tripDb->prepare("UPDATE trip_ticket_sms_queue SET status = CASE WHEN ? = 'sent' THEN 'sent' WHEN attempts >= 3 THEN 'failed' ELSE 'pending' END, result_message = NULLIF(?, ''), sent_at = CASE WHEN ? = 'sent' THEN NOW() ELSE NULL END, available_at = CASE WHEN ? = 'failed' AND attempts < 3 THEN DATE_ADD(NOW(), INTERVAL 5 MINUTE) ELSE available_at END, lease_token_hash = NULL, lease_expires_at = NULL WHERE id = ? AND status = 'sending' AND lease_token_hash = ?");
 if (!$stmt) {
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'Unable to prepare SMS receipt.']);
     exit;
 }
-$stmt->bind_param('sssis', $status, $result, $status, $jobId, $leaseHash);
+$stmt->bind_param('ssssis', $status, $result, $status, $status, $jobId, $leaseHash);
 $ok = $stmt->execute() && $stmt->affected_rows === 1;
 $stmt->close();
 if (!$ok) {
