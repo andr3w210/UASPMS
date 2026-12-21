@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../../app/config/init.php';
 require_login();
 require_role('Administrator', 'Supply Officer', 'Property Officer', 'Viewer');
+$receivingWorkbenchView = !empty($receivingWorkbenchView);
+$receivingListPath = $receivingWorkbenchView ? 'modules/receiving/index.php' : 'modules/receivings/index.php';
 
 $db = db();
 $receivingId = (int) ($_GET['id'] ?? 0);
@@ -34,7 +36,7 @@ if ($db && $receivingId > 0) {
 
 if (!$receiving) {
     set_flash('error', 'Receiving record not found.');
-    redirect('modules/receivings/index.php');
+    redirect($receivingListPath);
 }
 
 $stmt = $db->prepare(
@@ -109,7 +111,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 </div>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a href="<?php echo h(base_url('modules/receivings/index.php')); ?>" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to list</a>
+                <a href="<?php echo h(base_url($receivingListPath)); ?>" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to list</a>
                 <?php if ($printable): ?>
                     <a href="<?php echo h(base_url('modules/receivings/iar.php?id=' . $receivingId)); ?>" class="btn btn-primary" target="_blank"><i class="bi bi-printer me-1"></i>Print IAR</a>
                 <?php endif; ?>

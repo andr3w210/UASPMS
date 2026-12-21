@@ -1,6 +1,8 @@
 ﻿<?php
 require_once __DIR__ . '/../../app/config/init.php';
 require_role('Administrator', 'Supply Officer');
+$receivingWorkbenchMode = !empty($receivingWorkbenchMode);
+$receivingEntryPath = $receivingWorkbenchMode ? 'modules/receiving/index.php' : 'modules/receivings/index.php';
 
 function receiving_status_badge(string $status): string
 {
@@ -302,7 +304,7 @@ if (!$db) {
 
                 $db->commit();
                 set_flash('success', 'Receiving cancelled; stock snapshots retained as voided and receipt reversals recorded.');
-                redirect('modules/receivings/index.php');
+                redirect($receivingEntryPath);
             } catch (Throwable $e) {
                 $db->rollback();
                 $errors[] = $e->getMessage() !== '' ? $e->getMessage() : 'Unable to cancel receiving.';
@@ -1064,6 +1066,9 @@ if (!$db) {
 
                 $db->commit();
                 set_flash('success', 'Receiving record saved successfully.');
+                if ($receivingWorkbenchMode) {
+                    redirect('modules/receiving/view.php?id=' . $receivingId);
+                }
                 $hasDistributableUnits = false;
                 foreach ($validatedItems as $postedItem) {
                     if (in_array((string) ($postedItem['item_type'] ?? ''), ['semi_expendable', 'equipment'], true)
@@ -1078,7 +1083,7 @@ if (!$db) {
                     redirect('modules/distributions/create.php?receiving_id=' . $receivingId);
                 }
 
-                redirect('modules/receivings/index.php');
+                    redirect($receivingEntryPath);
             } catch (Throwable $e) {
                 $db->rollback();
                 $errors[] = $e->getMessage();
@@ -1118,6 +1123,8 @@ if (!$db) {
 
     $recSql = "
         SELECT r.id, r.system_reference, r.ris_no, r.received_date, r.delivery_receipt_no, r.status, r.total_received_amount,
+               EXISTS (SELECT 1 FROM receiving_items ri INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id WHERE ri.receiving_id = r.id AND ri.quantity_accepted > 0 AND poi.item_type IN ('supply', 'semi_expendable')) AS has_ris_items,
+               EXISTS (SELECT 1 FROM receiving_items ri INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id WHERE ri.receiving_id = r.id AND ri.quantity_accepted > 0 AND poi.item_type IN ('equipment', 'semi_expendable')) AS has_distribution_items,
                po.id AS purchase_order_id,
                po.po_number, s.supplier_name
         FROM receivings r
@@ -1165,22 +1172,42 @@ if (($_GET['export'] ?? '') === 'csv') {
 }
 
 $body_class = 'module-receivings';
+if ($receivingWorkbenchMode) {
+    $page_title = 'Receiving Workbench';
+    $pageTitle = $page_title;
+}
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
+if ($receivingWorkbenchMode) {
+    require __DIR__ . '/../receiving/workbench.php';
+    require_once __DIR__ . '/../../includes/footer.php';
+    return;
+}
 ?>
 <style>
 .receiving-stepper {
     display: grid;
-    gap: 0.75rem;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    background: var(--bs-body-bg);
 }
 
 .receiving-step {
     background: var(--bs-secondary-bg);
-    border: 1px solid var(--bs-border-color);
-    border-radius: 0.9rem;
-    padding: 0.85rem 1rem;
+    border: 0;
+    border-right: 1px solid var(--bs-border-color);
+    border-radius: 0;
+    padding: 1rem 1.1rem;
+    min-width: 0;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.receiving-step:last-child {
+    border-right: 0;
 }
 
 .receiving-step.active {
@@ -1228,6 +1255,169 @@ require_once __DIR__ . '/../../includes/topbar.php';
     color: var(--bs-secondary-color);
     font-size: 0.78rem;
     line-height: 1.35;
+}
+
+.receiving-step-locked {
+    opacity: .58;
+}
+
+#poSelectorPanel > [class*="col-"] > .card {
+    border-radius: 1rem;
+    border-color: var(--bs-border-color);
+    box-shadow: 0 2px 10px rgba(31, 42, 68, .035);
+}
+
+#poListScroll {
+    max-height: min(60vh, 620px);
+    padding-right: .2rem;
+}
+
+.po-list-row {
+    border: 1px solid transparent !important;
+    border-radius: .75rem !important;
+    margin-bottom: .35rem !important;
+    padding: .75rem .8rem !important;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.po-list-row:hover,
+.po-list-row:focus-visible {
+    background: var(--bs-tertiary-bg);
+    border-color: var(--bs-border-color) !important;
+}
+
+.po-list-row:focus-visible,
+.receiving-line-card:focus-visible {
+    outline: 3px solid rgba(var(--bs-primary-rgb), .3);
+    outline-offset: 2px;
+}
+
+.receiving-selected-po-header {
+    border: 1px solid var(--bs-border-color);
+    border-left: 4px solid var(--bs-primary);
+    border-radius: .9rem;
+    background: var(--bs-body-bg);
+}
+
+.receiving-header-panel {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .9rem;
+    padding: 1rem;
+    margin-inline: 0;
+}
+
+.receiving-line-list {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+}
+
+.receiving-line-scroll {
+    max-height: min(66vh, 720px);
+}
+
+.receiving-line-card {
+    min-height: 44px;
+}
+
+.receiving-items-table th {
+    background: var(--bs-tertiary-bg);
+    font-size: .74rem;
+    letter-spacing: .015em;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.receiving-items-table td {
+    vertical-align: top;
+}
+
+.receiving-items-table .receiving-line-row.table-primary td {
+    background-color: rgba(var(--bs-primary-rgb), .045);
+}
+
+.receiving-summary-strip {
+    border: 1px solid var(--bs-border-color);
+}
+
+.receiving-summary-strip > .row {
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+}
+
+.receiving-summary-strip > .row > [class*="col-"] {
+    width: auto;
+    padding: 0;
+}
+
+.receiving-summary-strip [class*="col-"] + [class*="col-"] {
+    border-left: 1px solid var(--bs-border-color);
+    padding-left: 1rem;
+}
+
+.receiving-list-filter-panel {
+    align-items: center !important;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .9rem;
+    margin-inline: 0;
+    padding: .75rem;
+}
+
+.receiving-records-table {
+    min-width: 980px;
+}
+
+.receiving-records-table thead th {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    font-size: .74rem;
+    letter-spacing: .015em;
+    white-space: nowrap;
+}
+
+.receiving-records-table tbody tr:hover > * {
+    background-color: rgba(var(--bs-primary-rgb), .035);
+}
+
+.receiving-records-table td {
+    vertical-align: middle;
+}
+
+.receiving-records-table td:last-child {
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .receiving-stepper {
+        grid-template-columns: 1fr;
+    }
+
+    .receiving-step {
+        display: grid;
+        grid-template-columns: 2rem minmax(0, 1fr);
+        column-gap: .65rem;
+        align-items: center;
+        border-right: 0;
+        border-bottom: 1px solid var(--bs-border-color);
+        padding: .7rem .85rem;
+    }
+
+    .receiving-step:last-child { border-bottom: 0; }
+    .receiving-step-number { grid-row: span 2; margin: 0; }
+    .receiving-step-copy { grid-column: 2; }
+
+    .receiving-summary-strip [class*="col-"] + [class*="col-"] {
+        border-left: 0;
+        border-top: 1px solid var(--bs-border-color);
+        padding: .75rem 0 0;
+    }
+
+    .receiving-summary-strip > .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .receiving-line-list { position: static; }
 }
 
 .receiving-verification-badge {
@@ -1340,16 +1530,99 @@ require_once __DIR__ . '/../../includes/topbar.php';
 }
 
 .receiving-items-table {
-    min-width: 1320px;
+    width: 100%;
+    min-width: 0;
 }
 
-.receiving-items-table thead th {
-    height: auto;
-    line-height: 1.25;
-    min-height: 3.5rem;
-    overflow: visible;
-    vertical-align: middle;
-    white-space: normal;
+.receiving-items-table thead {
+    display: none;
+}
+
+.receiving-items-table tbody {
+    display: block;
+}
+
+.receiving-items-table .receiving-line-row {
+    align-items: start;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: .95rem;
+    box-shadow: 0 4px 16px rgba(31, 42, 68, .045);
+    display: grid;
+    gap: .25rem;
+    grid-template-columns: minmax(78px, .7fr) repeat(4, minmax(0, 1fr));
+    margin-bottom: .75rem;
+    overflow: hidden;
+    padding: .65rem;
+}
+
+.receiving-items-table .receiving-line-row:not(.table-primary) {
+    display: none;
+}
+
+.receiving-items-table .receiving-line-row > td {
+    border: 0;
+    min-width: 0;
+    padding: .55rem .65rem;
+}
+
+.receiving-items-table .receiving-line-row > td::before {
+    color: var(--bs-secondary-color);
+    content: attr(data-label);
+    display: block;
+    font-size: .69rem;
+    font-weight: 700;
+    letter-spacing: .035em;
+    margin-bottom: .25rem;
+    text-transform: uppercase;
+}
+
+.receiving-items-table .receiving-line-row > td:nth-child(1) { grid-column: 1; grid-row: 1; }
+.receiving-items-table .receiving-line-row > td:nth-child(2) { border-bottom: 1px solid var(--bs-border-color); grid-column: 2 / 6; grid-row: 1; }
+.receiving-items-table .receiving-line-row > td:nth-child(3) { grid-column: 1; grid-row: 2; }
+.receiving-items-table .receiving-line-row > td:nth-child(4) { grid-column: 2; grid-row: 2; }
+.receiving-items-table .receiving-line-row > td:nth-child(5) { grid-column: 3; grid-row: 2; }
+.receiving-items-table .receiving-line-row > td:nth-child(6) { grid-column: 4; grid-row: 2; }
+.receiving-items-table .receiving-line-row > td:nth-child(7) { grid-column: 5; grid-row: 2; }
+.receiving-items-table .receiving-line-row > td:nth-child(8) { grid-column: 1; grid-row: 3; }
+.receiving-items-table .receiving-line-row > td:nth-child(9) { grid-column: 2; grid-row: 3; }
+.receiving-items-table .receiving-line-row > td:nth-child(10) { grid-column: 3; grid-row: 3; }
+.receiving-items-table .receiving-line-row > td:nth-child(11) { grid-column: 4; grid-row: 3; }
+.receiving-items-table .receiving-line-row > td:nth-child(12) { grid-column: 5; grid-row: 3; }
+
+.receiving-items-table .receiving-line-row > td:nth-child(4),
+.receiving-items-table .receiving-line-row > td:nth-child(5),
+.receiving-items-table .receiving-line-row > td:nth-child(6) {
+    background: var(--bs-tertiary-bg);
+    border-radius: .65rem;
+}
+
+.receiving-items-table .receiving-line-row > td:nth-child(7),
+.receiving-items-table .receiving-line-row > td:nth-child(8),
+.receiving-items-table .receiving-line-row > td:nth-child(9) {
+    background: rgba(var(--bs-primary-rgb), .045);
+    border-radius: .65rem;
+}
+
+.receiving-items-table .receiving-line-row > td:nth-child(2)::before { content: "PO item"; }
+
+.receiving-items-table .receiving-line-row input,
+.receiving-items-table .receiving-line-row select {
+    min-height: 42px;
+}
+
+.receiving-items-table .receiving-detail-wrapper {
+    display: block;
+    margin: -.45rem 0 .75rem;
+}
+
+.receiving-items-table .receiving-detail-wrapper:not(.show) { display: none; }
+
+.receiving-items-table .receiving-detail-wrapper > td {
+    border: 1px solid var(--bs-border-color);
+    border-radius: .85rem;
+    display: block;
+    width: 100%;
 }
 
 .receiving-accepted-heading {
@@ -1513,6 +1786,23 @@ require_once __DIR__ . '/../../includes/topbar.php';
     .receiving-po-overview-item.is-wide {
         grid-column: span 1;
     }
+
+    .receiving-items-table .receiving-line-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .receiving-items-table .receiving-line-row > td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    .receiving-items-table .receiving-line-row > td:nth-child(2) { grid-column: 2; grid-row: 1; }
+    .receiving-items-table .receiving-line-row > td:nth-child(3) { grid-column: 1 / 3; grid-row: 2; }
+    .receiving-items-table .receiving-line-row > td:nth-child(4) { grid-column: 1; grid-row: 3; }
+    .receiving-items-table .receiving-line-row > td:nth-child(5) { grid-column: 2; grid-row: 3; }
+    .receiving-items-table .receiving-line-row > td:nth-child(6) { grid-column: 1; grid-row: 4; }
+    .receiving-items-table .receiving-line-row > td:nth-child(7) { grid-column: 2; grid-row: 4; }
+    .receiving-items-table .receiving-line-row > td:nth-child(8) { grid-column: 1; grid-row: 5; }
+    .receiving-items-table .receiving-line-row > td:nth-child(9) { grid-column: 2; grid-row: 5; }
+    .receiving-items-table .receiving-line-row > td:nth-child(10) { grid-column: 1; grid-row: 6; }
+    .receiving-items-table .receiving-line-row > td:nth-child(11) { grid-column: 2; grid-row: 6; }
+    .receiving-items-table .receiving-line-row > td:nth-child(12) { grid-column: 1 / 3; grid-row: 7; }
 }
 
 @media (min-width: 992px) and (max-width: 1199.98px) {
@@ -1576,7 +1866,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                             $badgeLabel = $isPartial ? 'Partial' : 'New';
                                                             $barColor   = $isPartial ? '#EF9F27' : '#198754';
                                                         ?>
-                                                            <div class="po-list-row" data-po-id="<?= (int)$po['id'] ?>" data-status="<?= h($po['status']) ?>" data-po='<?= json_encode([
+                                                            <div class="po-list-row" data-po-id="<?= (int)$po['id'] ?>" data-status="<?= h($po['status']) ?>" role="button" tabindex="0" aria-label="Preview purchase order <?= h($po['po_number']) ?> from <?= h($po['supplier_name']) ?>" data-po='<?= json_encode([
                                                                     "id"          => (int)$po["id"],
                                                                     "po_number"   => $po["po_number"],
                                                                     "po_date"     => date("M d, Y", strtotime($po["po_date"])),
@@ -1690,26 +1980,21 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <?php endif; ?>
 
                                 <?php if ($selectedPurchaseOrder && $receivingItems): ?>
-                                        <div class="receiving-stepper mb-4">
+                                        <div class="receiving-stepper mb-4" aria-label="Receiving workflow">
                                             <button type="button" class="receiving-step active text-start" data-scroll-target="receivingPoOverview">
                                                 <div class="receiving-step-number">1</div>
-                                                <div class="receiving-step-title">PO Overview</div>
-                                                <div class="receiving-step-copy">Review the selected PO and remaining lines.</div>
+                                                <div class="receiving-step-title">Purchase order</div>
+                                                <div class="receiving-step-copy">Confirm the supplier and open balance.</div>
                                             </button>
                                             <button type="button" class="receiving-step text-start" data-scroll-target="receivingHeaderSection">
                                                 <div class="receiving-step-number">2</div>
-                                                <div class="receiving-step-title">Receiving Header</div>
-                                                <div class="receiving-step-copy">Encode the received date and delivery references.</div>
-                                            </button>
-                                            <button type="button" class="receiving-step text-start" data-scroll-target="receivingItemsSection">
-                                                <div class="receiving-step-number">3</div>
-                                                <div class="receiving-step-title">Items Workspace</div>
-                                                <div class="receiving-step-copy">Work line-by-line with filters and tracked details.</div>
+                                                <div class="receiving-step-title">Record delivery</div>
+                                                <div class="receiving-step-copy">Enter references, quantities, and inspection results.</div>
                                             </button>
                                             <button type="button" class="receiving-step text-start" data-scroll-target="receivingSaveSection">
-                                                <div class="receiving-step-number">4</div>
+                                                <div class="receiving-step-number">3</div>
                                                 <div class="receiving-step-title">Review & Save <span id="receivingVerificationBadge" class="receiving-verification-badge" style="display:none;">Verification Required</span></div>
-                                                <div class="receiving-step-copy">Finish the review and post the batch.</div>
+                                                <div class="receiving-step-copy">Check accepted stock and physical verification.</div>
                                             </button>
                                         </div>
                                         <div class="receiving-po-overview mb-4" id="receivingPoOverview">
@@ -1775,9 +2060,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                         <div class="receiving-summary-strip mb-3 workspace-form-section">
                             <div class="row g-3 align-items-center">
-                                <div class="col-md-4"><div class="small text-muted">Lines ready</div><div class="fw-semibold" id="workspaceProgressLabel">0 of <?php echo count($receivingItems); ?> lines</div></div>
+                                <div class="col-md-4"><div class="small text-muted">Lines entered</div><div class="fw-semibold" id="workspaceProgressLabel">0 of <?php echo count($receivingItems); ?> lines</div></div>
+                                <div class="col-md-4"><div class="small text-muted">Lines with delivery</div><div class="fw-semibold" id="workspaceDeliveredLabel">0</div></div>
+                                <div class="col-md-4"><div class="small text-muted">Lines accepted</div><div class="fw-semibold" id="workspaceAcceptedLabel">0</div></div>
+                                <div class="col-md-4"><div class="small text-muted">Lines rejected</div><div class="fw-semibold" id="workspaceRejectedLabel">0</div></div>
                                 <div class="col-md-4"><div class="small text-muted">Tracked lines missing details</div><div class="fw-semibold text-danger" id="workspaceMissingDetailsLabel">0 line(s)</div></div>
-                                <div class="col-md-4"><div class="small text-muted">Accepted amount so far</div><div class="fw-semibold" id="workspaceAcceptedAmountLabel">0.00</div></div>
+                                <div class="col-md-4"><div class="small text-muted">Accepted amount</div><div class="fw-semibold" id="workspaceAcceptedAmountLabel">0.00</div></div>
                             </div>
                         </div>
 
@@ -1797,7 +2085,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 <div class="receiving-line-scroll" id="receivingLineList">
                                     <?php foreach ($receivingItems as $navIndex => $item): ?>
                                         <?php $navItemId = (int) $item['id']; ?>
-                                        <div class="receiving-line-card <?php echo $navIndex === 0 ? 'active' : ''; ?>" data-line-id="<?php echo $navItemId; ?>" data-line-no="<?php echo (int) $item['line_no']; ?>" data-item-type="<?php echo h($item['item_type']); ?>" data-has-remaining="<?php echo (float) $item['remaining_quantity'] > 0 ? '1' : '0'; ?>">
+                                        <div class="receiving-line-card <?php echo $navIndex === 0 ? 'active' : ''; ?>" data-line-id="<?php echo $navItemId; ?>" data-line-no="<?php echo (int) $item['line_no']; ?>" data-item-type="<?php echo h($item['item_type']); ?>" data-has-remaining="<?php echo (float) $item['remaining_quantity'] > 0 ? '1' : '0'; ?>" role="button" tabindex="0" aria-label="Open PO line <?php echo (int) $item['line_no']; ?>">
                                             <div class="d-flex align-items-center gap-2 mb-1">
                                                 <span class="badge text-bg-light">Line <?php echo (int) $item['line_no']; ?></span>
                                                 <span class="badge text-bg-primary-subtle text-primary"><?php echo h(receiving_type_label((string) $item['item_type'])); ?></span>
@@ -1864,8 +2152,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         $trackIdentity = receiving_tracks_identity((string) $item['item_type']);
                                         ?>
                                         <tr class="receiving-line-row <?php echo $itemId === (int) ($receivingItems[0]['id'] ?? 0) ? 'table-primary' : ''; ?>" data-line-id="<?php echo $itemId; ?>" data-line-no="<?php echo (int) $item['line_no']; ?>" data-unit-cost="<?php echo h(number_format((float) $item['unit_cost'], 2, '.', '')); ?>" data-item-type="<?php echo h($item['item_type']); ?>" data-semi-type="<?php echo h((string) ($item['semi_expendable_type'] ?? '')); ?>" data-has-remaining="<?php echo (float) $item['remaining_quantity'] > 0 ? '1' : '0'; ?>">
-                                            <td><?php echo (int) $item['line_no']; ?></td>
-                                            <td>
+                                            <td data-label="Line"><?php echo (int) $item['line_no']; ?></td>
+                                            <td data-label="">
                                                 <?php if (!empty($item['catalog_stock_no'])): ?>
                                                     <div class="d-flex align-items-center gap-2 mb-1">
                                                         <span class="badge text-bg-secondary ua-style-font-size-10px-font-family-monospace-0966ddf">
@@ -1921,16 +2209,16 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td>
+                                            <td data-label="Type">
                                                 <span class="badge text-bg-primary-subtle text-primary"><?php echo h(receiving_type_label((string) $item['item_type'])); ?></span>
                                             </td>
-                                            <td class="text-end"><?php echo h(format_quantity($item['quantity'])); ?></td>
-                                            <td class="text-end"><?php echo h(format_quantity($item['quantity_already_received'])); ?></td>
-                                            <td class="text-end fw-semibold"><?php echo h(format_quantity($item['remaining_quantity'])); ?></td>
-                                            <td><input type="number" class="form-control form-control-sm receiving-deliver-input" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][deliver_quantity]" value="<?php echo h((string) (float) $item['deliver_quantity']); ?>"></td>
-                                            <td><input type="number" class="form-control form-control-sm receiving-accept-input" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][accept_quantity]" value="<?php echo h((string) (float) $item['accept_quantity']); ?>"></td>
-                                            <td><input type="number" class="form-control form-control-sm" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][reject_quantity]" value="<?php echo h((string) (float) $item['reject_quantity']); ?>"></td>
-                                            <td>
+                                            <td data-label="Ordered"><?php echo h(format_quantity($item['quantity'])); ?></td>
+                                            <td data-label="Previously received"><?php echo h(format_quantity($item['quantity_already_received'])); ?></td>
+                                            <td data-label="Remaining" class="fw-semibold"><?php echo h(format_quantity($item['remaining_quantity'])); ?></td>
+                                            <td data-label="Delivered"><input type="number" class="form-control form-control-sm receiving-deliver-input" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][deliver_quantity]" value="<?php echo h((string) (float) $item['deliver_quantity']); ?>"></td>
+                                            <td data-label="Accepted"><input type="number" class="form-control form-control-sm receiving-accept-input" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][accept_quantity]" value="<?php echo h((string) (float) $item['accept_quantity']); ?>"></td>
+                                            <td data-label="Rejected"><input type="number" class="form-control form-control-sm" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][reject_quantity]" value="<?php echo h((string) (float) $item['reject_quantity']); ?>"></td>
+                                            <td data-label="Condition">
                                                 <?php
                                                 $condition = trim((string) $item['item_condition']);
                                                 $conditionOptions = ['Good Condition', 'Fair Condition', 'Damaged', 'Defective'];
@@ -1944,8 +2232,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                     <?php endforeach; ?>
                                                 </select>
                                             </td>
-                                            <td><input type="text" class="form-control form-control-sm" name="items[<?php echo $itemId; ?>][remarks]" value="<?php echo h($item['remarks']); ?>"></td>
-                                            <td>
+                                            <td data-label="Remarks"><input type="text" class="form-control form-control-sm" name="items[<?php echo $itemId; ?>][remarks]" value="<?php echo h($item['remarks']); ?>"></td>
+                                            <td data-label="Tracked details">
                                                 <?php if ($trackIdentity): ?>
                                                     <button type="button" class="btn btn-sm btn-outline-primary receiving-details-btn" data-bs-toggle="collapse" data-bs-target="#receiving-details-<?php echo $itemId; ?>" aria-expanded="false"><i class="bi bi-upc-scan me-1"></i>Details</button>
                                                 <?php else: ?>
@@ -2044,6 +2332,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </div>
                         </div>
 
+                        <section class="receiving-section receiving-review-section" aria-labelledby="receivingReviewHeading">
+                        <div class="receiving-section-heading"><h6 id="receivingReviewHeading">Review before saving</h6></div>
                         <div class="alert alert-warning py-2 px-3 mb-3 small">
                             Accepted quantity creates stock and asset records. Set accepted to 0 for items not physically received.
                         </div>
@@ -2055,7 +2345,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <div class="form-text" id="receivingPhysicalConfirmHint">Required only when accepted qty exists for equipment/high-value semi-expendable lines.</div>
                             <div class="small text-danger mt-1 d-none" id="confirm_physical_receipt_feedback">Please confirm physical verification before saving.</div>
                         </div>
-                        <div class="d-flex justify-content-end" id="receivingSaveSection"><button type="submit" class="btn btn-primary">Save Receiving</button></div>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2" id="receivingSaveSection"><span class="small text-muted">After saving, continue to the IAR and the applicable stock or property forms.</span><button type="submit" class="btn btn-primary px-4"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save Receiving</button></div>
+                        </section>
                     </form>
                 <?php elseif ($selectedPurchaseOrder): ?>
                     <div class="receiving-empty-state text-center" role="status">
@@ -2775,12 +3066,20 @@ document.addEventListener('DOMContentLoaded', function () {
         var ready = 0;
         var acceptedAmount = 0;
         var missingDetails = 0;
+        var deliveredLines = 0;
+        var acceptedLines = 0;
+        var rejectedLines = 0;
 
         rows.forEach(function (row) {
             var lineId = row.getAttribute('data-line-id');
             var deliver = parseNum((row.querySelector('.receiving-deliver-input') || {}).value || 0);
             var accept = parseNum((row.querySelector('.receiving-accept-input') || {}).value || 0);
+            var rejectInput = row.querySelector('input[name$="[reject_quantity]"]');
+            var reject = parseNum((rejectInput || {}).value || 0);
             var unitCost = parseNum(row.getAttribute('data-unit-cost') || 0);
+            if (deliver > 0) deliveredLines++;
+            if (accept > 0) acceptedLines++;
+            if (reject > 0) rejectedLines++;
             if (deliver > 0 || accept > 0) {
                 ready++;
             }
@@ -2798,9 +3097,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var progressLabel = document.getElementById('workspaceProgressLabel');
         var missingLabel = document.getElementById('workspaceMissingDetailsLabel');
         var amountLabel = document.getElementById('workspaceAcceptedAmountLabel');
+        var deliveredLabel = document.getElementById('workspaceDeliveredLabel');
+        var acceptedLabel = document.getElementById('workspaceAcceptedLabel');
+        var rejectedLabel = document.getElementById('workspaceRejectedLabel');
         if (progressLabel) progressLabel.textContent = ready + ' of ' + rows.length + ' lines';
         if (missingLabel) missingLabel.textContent = missingDetails + ' line(s)';
         if (amountLabel) amountLabel.textContent = toFixed2(acceptedAmount);
+        if (deliveredLabel) deliveredLabel.textContent = String(deliveredLines);
+        if (acceptedLabel) acceptedLabel.textContent = String(acceptedLines);
+        if (rejectedLabel) rejectedLabel.textContent = String(rejectedLines);
 
         document.querySelectorAll('.receiving-line-card').forEach(function (card) {
             var lineId = card.getAttribute('data-line-id');
@@ -2821,9 +3126,9 @@ document.addEventListener('DOMContentLoaded', function () {
         var headerDone = !!((document.getElementById('received_date') || {}).value || '');
         var itemsDone = linesTouched > 0;
         Array.from(document.querySelectorAll('.receiving-step[data-scroll-target]')).forEach(function (step, index) {
-            var done = index === 0 || (index === 1 && headerDone) || (index === 2 && itemsDone);
+            var done = index === 0 || (index === 1 && headerDone && itemsDone);
             step.classList.toggle('done', done && !step.classList.contains('active'));
-            if (index === 3) {
+            if (index === 2) {
                 step.classList.toggle('receiving-step-locked', !itemsDone);
                 step.setAttribute('aria-disabled', itemsDone ? 'false' : 'true');
             }
@@ -3043,6 +3348,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     document.querySelectorAll('.po-list-row').forEach(function (el) {
+        el.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                el.click();
+            }
+        });
         el.addEventListener('click', function () {
             var poJson = el.getAttribute('data-po');
             var po = {};
@@ -3127,6 +3438,12 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     document.querySelectorAll('.receiving-line-card').forEach(function (card) {
+        card.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                card.click();
+            }
+        });
         card.addEventListener('click', function () {
             var lineId = card.getAttribute('data-line-id');
             setActiveLine(lineId);
