@@ -206,7 +206,7 @@ $fundClusterLabel = $po ? consolidated_iar_fund_cluster_label($po) : '';
         <div class="iar-toolbar no-print">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <div>
-                    <a href="<?php echo base_url('modules/receivings/index.php'); ?>" class="btn btn-sm btn-outline-secondary">Back</a>
+                    <a href="<?php echo base_url('modules/receiving/index.php'); ?>" class="btn btn-sm btn-outline-secondary">Back</a>
                     <?php if ($po): ?>
                         <button onclick="window.print()" class="btn btn-sm btn-primary">Print</button>
                     <?php endif; ?>

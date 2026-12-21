@@ -70,7 +70,7 @@ if (!$receiving) {
 if (!in_array($receiving['status'], ['completed', 'partial'], true)) {
     http_response_code(403);
     echo '<p>IAR cannot be printed yet — no items have been accepted.</p>';
-    echo '<a href="' . base_url('modules/receivings/index.php') . '">Back</a>';
+    echo '<a href="' . base_url('modules/receiving/index.php') . '">Back</a>';
     exit;
 }
 
@@ -162,7 +162,7 @@ $blankRows = max(0, 10 - count($items));
     <div class="container iar-wrap">
         <div class="iar-toolbar d-flex justify-content-between align-items-center no-print">
             <div>
-                <a href="<?php echo base_url('modules/receivings/index.php'); ?>" class="btn btn-sm btn-outline-secondary">Back</a>
+                <a href="<?php echo base_url('modules/receiving/index.php'); ?>" class="btn btn-sm btn-outline-secondary">Back</a>
                 <button onclick="window.print()" class="btn btn-sm btn-primary">Print</button>
             </div>
         </div>

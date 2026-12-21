@@ -102,7 +102,7 @@ if ($db && $query !== '' && !$errors) {
                 COALESCE(r.ris_no, r.system_reference) AS title,
                 CONCAT('Receiving: ', r.status, ' | PO: ', COALESCE(po.po_number, '')) AS subtitle,
                 r.received_date AS meta,
-                CONCAT('modules/receivings/index.php?search=', r.system_reference) AS href
+                CONCAT('modules/receiving/index.php?q=', r.system_reference) AS href
             FROM receivings r
             LEFT JOIN purchase_orders po ON po.id = r.purchase_order_id
             WHERE r.system_reference LIKE ?

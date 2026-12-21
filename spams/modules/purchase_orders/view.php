@@ -218,7 +218,7 @@ foreach ($poItems as $poi) {
 }
 $poWorkflowStep = 'Receive Delivery';
 $poWorkflowNote = 'This PO still has quantities that can be received.';
-$poWorkflowHref = base_url('modules/receivings/index.php?po_id=' . (int) $purchaseOrder['id']);
+$poWorkflowHref = base_url('modules/receiving/index.php?po_id=' . (int) $purchaseOrder['id']);
 $poWorkflowTone = 'warning';
 if (($purchaseOrder['status'] ?? '') === 'completed') {
     $poWorkflowStep = $hasEquipment ? 'Review Property Cards And Distribution' : 'Review RIS And Stock Cards';
@@ -282,7 +282,7 @@ $displayPoNumber = strpos((string) ($purchaseOrder['po_number'] ?? ''), 'NO-PO-'
                     <a class="btn btn-outline-danger" target="_blank" rel="noopener" href="<?php echo base_url('modules/purchase_orders/demand_letter.php?id=' . (int) $purchaseOrder['id']); ?>">Demand Letter</a>
                 <?php endif; ?>
                 <?php if ($purchaseOrder['status'] !== 'completed' && $purchaseOrder['status'] !== 'cancelled' && $poEntryStatus !== 'property_items_complete'): ?>
-                    <a href="<?php echo base_url('modules/receivings/index.php?po_id=' . (int) $purchaseOrder['id']); ?>" class="btn btn-success">Receive Delivery</a>
+                    <a href="<?php echo base_url('modules/receiving/index.php?po_id=' . (int) $purchaseOrder['id']); ?>" class="btn btn-success">Receive Delivery</a>
                 <?php endif; ?>
                 <?php if (!empty($risOffices)): ?>
                     <div class="dropdown d-inline-block">

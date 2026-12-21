@@ -2,13 +2,14 @@
 
 ## Goal
 
-Build a new, complete Receiving module that is easier to navigate for receiving clerks while preserving the current Receiving module unchanged and available until the new flow is reviewed and accepted.
+Make the Receiving Desk the single primary Receiving module, with a safer migration from the former screen and no changes to stored receiving records.
 
 ## Rollout
 
-- Add a parallel route under `spams/modules/receiving/` and expose it as a clearly marked preview entry in navigation.
-- Keep the current `spams/modules/receivings/` routes available. Do not redirect or replace their links until the user approves the new module.
-- Reuse the current receiving persistence and domain rules through shared controller/helper code. Do not copy the existing write handler into a second independent implementation.
+- Promote `spams/modules/receiving/` as the canonical route and show one `Receiving` navigation item.
+- Retire the old receiving list/detail screens. Preserve old URLs as compatibility redirects, and keep IAR, RIS, correction, and other downstream endpoints available.
+- Move the existing receiving persistence/controller logic under the canonical module without duplicating the write handler.
+- Update internal links to the canonical routes; preserve old bookmarks and POST submissions where practical.
 - No database migration is planned.
 
 ## Proposed user flow
@@ -30,7 +31,7 @@ Build a new, complete Receiving module that is easier to navigate for receiving 
 
 - Changing accounting, classification, quantity, inventory, variance, or document-numbering rules.
 - Altering or deleting existing receiving records.
-- Switching the primary navigation away from the current module before user review.
+- Altering or deleting existing receiving records.
 
 ## Acceptance criteria
 
@@ -38,7 +39,7 @@ Build a new, complete Receiving module that is easier to navigate for receiving 
 - Existing request validation, CSRF protection, permissions, audit logging, and write behavior are preserved and implemented only once.
 - History and saved-receipt detail remain navigable, and existing IAR/correction gates remain enforced.
 - Long item descriptions and many PO lines remain usable on desktop and mobile without making a wide table the primary editing surface.
-- The current Receiving module remains unchanged and reachable until the user approves the new one.
+- The Receiving Desk is the only screen exposed in navigation; old list/detail URLs safely redirect and all receiving records remain unchanged.
 
 ## Confirmed workflow decision
 

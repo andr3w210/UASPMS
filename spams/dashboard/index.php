@@ -471,7 +471,7 @@ if ($db && !$isRequestingOfficer) {
                 ORDER BY po.po_date ASC, po.id ASC, poi.line_no ASC
                 LIMIT 3
             ",
-            'url' => 'modules/receivings/index.php',
+            'url' => 'modules/receiving/index.php',
         ],
         'distribution' => [
             'roles' => ['Administrator', 'Supply Officer', 'Property Officer'],
@@ -676,7 +676,7 @@ $workQueueCards = [
         'note' => 'Purchase orders with remaining quantities to receive',
         'icon' => 'bi-inbox',
         'tone' => 'warning',
-        'href' => base_url('modules/receivings/index.php'),
+        'href' => base_url('modules/receiving/index.php'),
         'cta' => 'Receive Items',
     ],
     [
@@ -787,7 +787,7 @@ $analyticsCards = [
 ];
 $quickLinks = [
     ['label' => 'Registry', 'href' => base_url('modules/property/index.php'), 'icon' => 'bi-grid-1x2'],
-    ['label' => 'Receive Items', 'href' => base_url('modules/receivings/index.php'), 'icon' => 'bi-box-arrow-in-down'],
+    ['label' => 'Receive Items', 'href' => base_url('modules/receiving/index.php'), 'icon' => 'bi-box-arrow-in-down'],
     ['label' => 'Distribution', 'href' => base_url('modules/distributions/index.php'), 'icon' => 'bi-send-check'],
     ['label' => 'Inventory Counts', 'href' => base_url('modules/property/inventory_counts.php'), 'icon' => 'bi-clipboard-check'],
     ['label' => 'Reports', 'href' => base_url('modules/reports/index.php'), 'icon' => 'bi-bar-chart-line'],
@@ -990,7 +990,7 @@ require_once __DIR__ . '/../includes/topbar.php';
                 ];
                 } else {
                 $overviewMetrics = [
-                    ['label' => 'Awaiting receiving', 'value' => $summary['pending_receivings'], 'icon' => 'bi-inbox', 'tone' => 'warning', 'href' => base_url('modules/receivings/index.php')],
+                    ['label' => 'Awaiting receiving', 'value' => $summary['pending_receivings'], 'icon' => 'bi-inbox', 'tone' => 'warning', 'href' => base_url('modules/receiving/index.php')],
                     ['label' => 'Ready to distribute', 'value' => $summary['pending_distribution_units'], 'icon' => 'bi-send-check', 'tone' => 'primary', 'href' => base_url('modules/distributions/index.php')],
                     ['label' => 'Assets in circulation', 'value' => $summary['distributed_items'], 'icon' => 'bi-boxes', 'tone' => 'success', 'href' => base_url('modules/property/index.php')],
                     ['label' => 'Unresolved discrepancies', 'value' => $summary['unresolved_property_discrepancies'], 'icon' => 'bi-exclamation-triangle', 'tone' => 'danger', 'href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')],

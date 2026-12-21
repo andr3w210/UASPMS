@@ -1,3 +1,3 @@
 <?php
 $receivingWorkbenchMode = true;
-require __DIR__ . '/../receivings/index.php';
+require __DIR__ . '/controller.php';

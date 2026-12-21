@@ -2,9 +2,9 @@
 
 > **For agentic workers:** Native implementation in this chat. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add a parallel, complete Receiving workbench for PO selection, partial-delivery entry, receipt history, and saved-receipt detail without removing the current module.
+**Goal:** Promote the Receiving workbench to the primary Receiving module and safely retire the old list/detail screens.
 
-**Architecture:** Keep the existing Receiving controller and persistence rules as the single write path. Add a mode-aware render branch and parallel routes in `spams/modules/receiving/`; the old plural `receivings/` routes continue to render their current UI. The new entry view submits the same strict field names and CSRF token to the shared handler; saved receipts reuse the existing record query and gated IAR/correction routes.
+**Architecture:** Keep one Receiving controller and persistence path under `spams/modules/receiving/`. The plural `receivings/` list/detail routes are compatibility redirects, while IAR/RIS/correction endpoints remain available. The canonical entry submits the same strict field names and CSRF token; saved receipts reuse existing queries and gated downstream routes.
 
 **Tech Stack:** PHP/mysqli, existing helpers and Bootstrap, vanilla JavaScript; no new dependencies or database schema changes.
 
@@ -17,7 +17,7 @@
 - Support repeat partial receipts and preserve remaining PO balances.
 - Supplies retain fractional quantities; equipment and semi-expendables retain whole-unit quantities.
 - Do not change IAR eligibility, correction rules, document numbering, or COA behavior.
-- Keep the legacy Receiving routes reachable until user acceptance.
+- Keep old list/detail URLs as compatibility routes, not as a second user-facing screen.
 
 ## Review Focus
 
@@ -29,13 +29,13 @@
 
 ---
 
-### Task 1: Shared controller mode and route compatibility
+### Task 1: Canonical controller and compatibility routes
 
 **Files:** Modify `spams/modules/receivings/index.php`; create `spams/modules/receiving/index.php`.
 
-- [x] Let the shared controller render either legacy UI or workbench UI based on an internal route flag.
+- [x] Move the existing shared controller under the canonical Receiving module and render only the workbench.
 - [x] Ensure successful saves and validation failures return to the route that initiated them.
-- [x] Keep the new route on the canonical write handler and preserve existing validation/security/business logic.
+- [x] Keep old list/detail URLs compatible without exposing the legacy screens.
 
 ### Task 2: New workbench entry and history
 
@@ -53,11 +53,13 @@
 - [x] Reuse the existing authorized record/item/detail query and expose a new detail route without duplicating database logic.
 - [x] Keep print and correction actions on the existing gated endpoints.
 
-### Task 4: Preview navigation and validation
+### Task 4: Primary navigation and route migration
 
 **Files:** Modify `spams/includes/sidebar.php`; review changed files.
 
-- [x] Add a clearly labeled Receiving Preview link while preserving the existing Receiving link.
+- [x] Replace duplicate Receiving navigation entries with one canonical Receiving link.
+- [x] Update dashboard, PO, topbar, search, IAR, and correction links to the canonical screen.
+- [x] Preserve administrator cancellation and downstream IAR/RIS/correction/distribution actions.
 - [x] Lint each changed PHP file and inspect the browser route without submitting a real receipt.
 - [x] Review diffs for unintended changes to receiving persistence and security behavior.
 

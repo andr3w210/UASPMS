@@ -507,7 +507,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                                         <div class="small text-muted">
                                             <?php echo h((string) $dueSoonNoReceivingCount); ?> due-soon PO(s) still have no receiving activity recorded.
                                         </div>
-                                        <a class="btn btn-sm btn-outline-warning mt-2" href="<?php echo base_url('modules/receivings/index.php'); ?>">
+                                        <a class="btn btn-sm btn-outline-warning mt-2" href="<?php echo base_url('modules/receiving/index.php'); ?>">
                                             Start Receiving
                                         </a>
                                     </div>
@@ -545,7 +545,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                                         <div class="small text-muted">
                                             <?php echo h((string) $pendingReceivingCount); ?> purchase order(s) are still pending or partially received.
                                         </div>
-                                        <a class="btn btn-sm btn-outline-primary mt-2" href="<?php echo base_url('modules/receivings/index.php'); ?>">
+                                        <a class="btn btn-sm btn-outline-primary mt-2" href="<?php echo base_url('modules/receiving/index.php'); ?>">
                                             Open Receiving
                                         </a>
                                     </div>
@@ -564,7 +564,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                                         <div class="small text-muted">
                                             <?php echo h((string) $rejectedReceivingItemCount); ?> receiving line(s) include rejected quantities that need follow-up.
                                         </div>
-                                        <a class="btn btn-sm btn-outline-danger mt-2" href="<?php echo base_url('modules/receivings/index.php?filter_status=rejected'); ?>">
+                                        <a class="btn btn-sm btn-outline-danger mt-2" href="<?php echo base_url('modules/receiving/index.php?filter_status=rejected'); ?>">
                                             Review Rejections
                                         </a>
                                     </div>
@@ -623,7 +623,7 @@ $hasNotifications = $notificationBadgeCount > 0;
                                         <div class="small text-muted">
                                             <?php echo h((string) $unclassifiedReceivedItemCount); ?> received item row(s) still have no classification and can block downstream distribution or reporting.
                                         </div>
-                                        <a class="btn btn-sm btn-outline-warning mt-2" href="<?php echo base_url('modules/receivings/index.php'); ?>">
+                                        <a class="btn btn-sm btn-outline-warning mt-2" href="<?php echo base_url('modules/receiving/index.php'); ?>">
                                             Review Receivings
                                         </a>
                                     </div>

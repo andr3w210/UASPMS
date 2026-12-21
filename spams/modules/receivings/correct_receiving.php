@@ -17,12 +17,12 @@ $schemaReady = $db
 
 if (!$db) {
     set_flash('error', 'Unable to connect to the database.');
-    redirect('modules/receivings/index.php');
+    redirect('modules/receiving/index.php');
 }
 
 if ($receivingId <= 0) {
     set_flash('error', 'Invalid receiving reference for correction.');
-    redirect('modules/receivings/index.php');
+    redirect('modules/receiving/index.php');
 }
 
 $loadReceiving = static function (mysqli $dbConn, int $id): ?array {
@@ -339,7 +339,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'zero_
 $receiving = $loadReceiving($db, $receivingId);
 if (!$receiving) {
     set_flash('error', 'Receiving record not found.');
-    redirect('modules/receivings/index.php');
+    redirect('modules/receiving/index.php');
 }
 
 $itemStmt = $db->prepare(
@@ -400,7 +400,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="small text-muted">Supplier: <?php echo h($receiving['supplier_name']); ?></div>
             </div>
             <div>
-                <a class="btn btn-outline-secondary btn-sm" href="<?php echo base_url('modules/receivings/index.php'); ?>">Back to Receivings</a>
+                <a class="btn btn-outline-secondary btn-sm" href="<?php echo base_url('modules/receiving/index.php'); ?>">Back to Receivings</a>
             </div>
         </div>
     </div>
