@@ -1173,7 +1173,7 @@ if (($_GET['export'] ?? '') === 'csv') {
 
 $body_class = 'module-receivings';
 if ($receivingWorkbenchMode) {
-    $page_title = 'Receiving Workbench';
+    $page_title = 'Receiving Desk';
     $pageTitle = $page_title;
 }
 require_once __DIR__ . '/../../includes/header.php';

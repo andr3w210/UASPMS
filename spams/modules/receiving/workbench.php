@@ -1,27 +1,50 @@
 <?php
-$page_title = 'Receiving Workbench';
+$page_title = 'Receiving Desk';
 $workbenchUrl = base_url('modules/receiving/index.php');
 $typeLabel = static fn(string $type): string => receiving_type_label($type);
+$partialPurchaseOrderCount = count(array_filter($purchaseOrders, static fn(array $po): bool => ($po['status'] ?? '') === 'partial'));
 ?>
 <style>
-.receiving-workbench-shell { display: grid; gap: 1.25rem; }
-.receiving-workbench-hero { align-items: center; background: linear-gradient(120deg, #f4f8ff, #fff); border: 1px solid var(--bs-border-color); border-radius: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; padding: 1.15rem 1.25rem; }
-.receiving-workbench-hero h1 { font-size: 1.35rem; margin: 0 0 .25rem; }
-.receiving-workbench-hero p { color: var(--bs-secondary-color); margin: 0; }
+.receiving-workbench-shell { --desk-navy: #12345b; --desk-blue: #1f5f9b; --desk-teal: #167d83; background: #f3f6fa; display: grid; gap: 1.15rem; margin: -1rem -1.25rem; min-height: calc(100vh - 6rem); padding: 1.25rem; }
+.receiving-workbench-hero { align-items: center; background: radial-gradient(circle at 90% 10%, rgba(77, 169, 193, .35), transparent 25%), linear-gradient(118deg, #102b50 0%, #174a77 65%, #166d78 130%); border: 0; border-radius: 1.15rem; box-shadow: 0 16px 35px rgba(16, 43, 80, .16); color: #fff; display: flex; flex-wrap: wrap; gap: 1.25rem; justify-content: space-between; min-height: 150px; overflow: hidden; padding: 1.5rem 1.75rem; position: relative; }
+.receiving-workbench-hero::after { border: 1px solid rgba(255,255,255,.14); border-radius: 50%; content: ""; height: 230px; position: absolute; right: 14%; top: -150px; width: 230px; }
+.receiving-workbench-hero h1 { font-size: clamp(1.6rem, 2.3vw, 2.2rem); font-weight: 750; letter-spacing: -.035em; margin: .1rem 0 .35rem; }
+.receiving-workbench-hero p { color: rgba(255,255,255,.78); margin: 0; max-width: 42rem; }
+.receiving-workbench-hero .desk-eyebrow { color: #a8e2e0; letter-spacing: .12em; }
+.receiving-workbench-hero .btn { position: relative; z-index: 1; }
+.receiving-workbench-flow { align-items: center; background: #fff; border: 1px solid #dce5ef; border-radius: .9rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: .4rem; }
+.receiving-workbench-flow-step { align-items: center; color: #718198; display: flex; gap: .65rem; min-height: 52px; padding: .5rem .85rem; position: relative; }
+.receiving-workbench-flow-step + .receiving-workbench-flow-step::before { background: #e3eaf2; content: ""; height: 1px; left: -.4rem; position: absolute; top: 50%; width: .8rem; }
+.receiving-workbench-flow-step strong { color: inherit; font-size: .88rem; }
+.receiving-workbench-flow-step small { color: #8491a3; display: block; font-size: .72rem; }
+.receiving-workbench-flow-step[aria-current="step"] { background: #eaf3fb; border-radius: .7rem; color: var(--desk-blue); }
+.receiving-workbench-flow-number { align-items: center; background: #e8edf3; border-radius: 50%; color: #5e6d80; display: inline-flex; flex: 0 0 30px; font-size: .8rem; font-weight: 700; height: 30px; justify-content: center; }
+.receiving-workbench-flow-step[aria-current="step"] .receiving-workbench-flow-number { background: var(--desk-blue); color: #fff; }
 .receiving-workbench-grid { display: grid; gap: 1rem; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); }
-.receiving-workbench-card { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 1rem; min-width: 0; padding: 1rem; }
-.receiving-workbench-po-list { display: grid; gap: .5rem; max-height: 65vh; overflow-y: auto; }
-.receiving-workbench-po { border: 1px solid var(--bs-border-color); border-radius: .75rem; color: inherit; display: block; padding: .75rem; text-decoration: none; transition: background-color .15s ease, border-color .15s ease; }
-.receiving-workbench-po:hover, .receiving-workbench-po:focus-visible { background: var(--bs-tertiary-bg); border-color: var(--bs-primary); }
+.receiving-workbench-card { background: #fff; border: 1px solid #e0e7ef; border-radius: 1rem; box-shadow: 0 5px 20px rgba(20, 44, 72, .045); min-width: 0; padding: 1.15rem; }
+.receiving-workbench-po-list { display: grid; gap: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.receiving-workbench-po { background: #fff; border: 1px solid #dce5ef; border-left: 4px solid #b6c7d9; border-radius: .85rem; color: inherit; display: block; min-height: 142px; padding: .95rem 1rem; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+.receiving-workbench-po:hover, .receiving-workbench-po:focus-visible { background: #f9fcff; border-color: #83a9c9; border-left-color: var(--desk-blue); box-shadow: 0 8px 22px rgba(31, 95, 155, .1); color: inherit; outline: 0; transform: translateY(-1px); }
+.receiving-workbench-po .po-number { color: var(--desk-navy); font-size: 1.02rem; font-weight: 750; letter-spacing: .01em; }
+.receiving-workbench-po .po-supplier { font-size: .96rem; font-weight: 600; margin-top: .45rem; }
+.receiving-workbench-po .po-meta { color: #728197; font-size: .78rem; margin-top: .2rem; }
+.receiving-workbench-po .progress { background: #e7edf3; }
+.receiving-workbench-po .progress-bar { background: var(--desk-teal); }
+.receiving-workbench-dashboard-stats { display: grid; gap: .8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.receiving-workbench-dashboard-stat { align-items: center; background: #fff; border: 1px solid #e0e7ef; border-radius: .9rem; display: flex; gap: .8rem; padding: .85rem 1rem; }
+.receiving-workbench-dashboard-icon { align-items: center; background: #eaf3fb; border-radius: .7rem; color: var(--desk-blue); display: inline-flex; flex: 0 0 40px; height: 40px; justify-content: center; }
+.receiving-workbench-dashboard-stat small { color: #748298; display: block; font-size: .76rem; }
+.receiving-workbench-dashboard-stat strong { color: var(--desk-navy); display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .receiving-workbench-stats { display: grid; gap: .65rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.receiving-workbench-stat { background: var(--bs-tertiary-bg); border-radius: .7rem; padding: .7rem .8rem; }
-.receiving-workbench-stat small { color: var(--bs-secondary-color); display: block; }
-.receiving-workbench-stat strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.receiving-workbench-lines { display: grid; gap: .7rem; grid-template-columns: minmax(190px, 245px) minmax(0, 1fr); }
-.receiving-workbench-line-nav { align-content: start; display: grid; gap: .45rem; max-height: 72vh; overflow-y: auto; }
-.receiving-workbench-line-button { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; color: inherit; min-height: 48px; padding: .7rem; text-align: left; }
-.receiving-workbench-line-button[aria-current="true"] { background: rgba(var(--bs-primary-rgb), .08); border-color: var(--bs-primary); box-shadow: 0 0 0 .15rem rgba(var(--bs-primary-rgb), .1); }
-.receiving-workbench-line-panel { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: .9rem; padding: 1rem; }
+.receiving-workbench-stat { background: #f2f6fa; border: 1px solid #e2eaf2; border-radius: .7rem; padding: .7rem .8rem; }
+.receiving-workbench-stat small { color: #718198; display: block; }
+.receiving-workbench-stat strong { color: var(--desk-navy); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.receiving-workbench-lines { display: grid; gap: .8rem; grid-template-columns: minmax(205px, 270px) minmax(0, 1fr); }
+.receiving-workbench-line-nav { align-content: start; display: grid; gap: .5rem; }
+.receiving-workbench-line-button { background: #fff; border: 1px solid #dce5ef; border-radius: .8rem; color: #334155; min-height: 58px; padding: .75rem; text-align: left; transition: .15s ease; }
+.receiving-workbench-line-button:hover { background: #f8fbfe; border-color: #9fb9d1; }
+.receiving-workbench-line-button[aria-current="true"] { background: #eaf3fb; border-color: var(--desk-blue); box-shadow: inset 3px 0 var(--desk-blue); color: var(--desk-navy); }
+.receiving-workbench-line-panel { background: #fff; border: 1px solid #dce5ef; border-radius: .95rem; padding: 1.1rem; }
 .receiving-workbench-line-panel[hidden] { display: none !important; }
 .receiving-workbench-line-title { border-bottom: 1px solid var(--bs-border-color); margin: 0 0 1rem; padding-bottom: .85rem; }
 .receiving-workbench-line-title h3 { font-size: 1.05rem; margin: 0 0 .25rem; }
@@ -34,12 +57,16 @@ $typeLabel = static fn(string $type): string => receiving_type_label($type);
 .receiving-workbench-details { background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color); border-radius: .75rem; margin-top: 1rem; padding: .85rem; }
 .receiving-workbench-detail { align-items: end; border-bottom: 1px solid var(--bs-border-color); display: grid; gap: .5rem; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; padding: .7rem 0; }
 .receiving-workbench-detail:last-child { border-bottom: 0; }
-.receiving-workbench-review { border: 1px solid var(--bs-border-color); border-radius: .9rem; padding: 1rem; }
+.receiving-workbench-review { background: rgba(255,255,255,.97); border: 1px solid #cfdce8; border-radius: 1rem; bottom: .75rem; box-shadow: 0 10px 32px rgba(16,43,80,.16); padding: 1rem 1.15rem; position: sticky; z-index: 10; }
+.receiving-workbench-review-total { background: #edf5fb; border-radius: .8rem; min-width: 155px; padding: .75rem 1rem; }
+.receiving-workbench-review-total small { color: #63768b; display: block; }
+.receiving-workbench-review-total strong { color: var(--desk-navy); display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.receiving-workbench-card[aria-labelledby="selectedPurchaseOrderHeading"] { background: linear-gradient(120deg, #fff 60%, #f0f7fb); border-left: 4px solid var(--desk-teal); }
 .receiving-workbench-record-table { min-width: 850px; }
 .receiving-workbench-record-table thead th { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); font-size: .74rem; white-space: nowrap; }
 .receiving-workbench-record-table td { vertical-align: middle; }
-@media (max-width: 991.98px) { .receiving-workbench-grid, .receiving-workbench-lines { grid-template-columns: 1fr; } .receiving-workbench-po-list, .receiving-workbench-line-nav { max-height: 360px; } }
-@media (max-width: 767.98px) { .receiving-workbench-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-qty-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-input-grid { grid-template-columns: 1fr; } .receiving-workbench-detail { grid-template-columns: 1fr; } }
+@media (max-width: 991.98px) { .receiving-workbench-grid, .receiving-workbench-lines { grid-template-columns: 1fr; } .receiving-workbench-po-list { grid-template-columns: 1fr; } }
+@media (max-width: 767.98px) { .receiving-workbench-shell { margin: -.5rem -.75rem; padding: .75rem; } .receiving-workbench-hero { border-radius: .9rem; min-height: 0; padding: 1.25rem; } .receiving-workbench-flow { gap: .25rem; grid-template-columns: 1fr; } .receiving-workbench-flow-step { min-height: 44px; } .receiving-workbench-flow-step + .receiving-workbench-flow-step::before { display: none; } .receiving-workbench-dashboard-stats { grid-template-columns: 1fr; } .receiving-workbench-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-qty-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-input-grid { grid-template-columns: 1fr; } .receiving-workbench-detail { grid-template-columns: 1fr; } .receiving-workbench-review { bottom: .4rem; padding: .8rem; } }
 </style>
 <section class="container-fluid receiving-workbench-shell py-3">
     <?php if ($errors): ?>
@@ -48,19 +75,30 @@ $typeLabel = static fn(string $type): string => receiving_type_label($type);
     <?php if ($flash): ?><div class="alert alert-<?php echo $flash['type'] === 'success' ? 'success' : 'info'; ?>" role="status"><?php echo h($flash['message']); ?></div><?php endif; ?>
 
     <header class="receiving-workbench-hero">
-        <div><div class="text-uppercase small fw-semibold text-primary">Procurement · Receiving</div><h1>Receiving Workbench</h1><p>Record supplier deliveries against outstanding PO balances.</p></div>
-        <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="<?php echo h(base_url('modules/receivings/index.php')); ?>">Current Receiving</a><?php if ($selectedPurchaseOrder): ?><a class="btn btn-outline-primary" href="<?php echo h($workbenchUrl); ?>">Choose another PO</a><?php endif; ?></div>
+        <div style="position:relative;z-index:1"><div class="desk-eyebrow text-uppercase small fw-bold">Supply chain / receiving</div><h1>Receiving Desk</h1><p>A dedicated workspace to match supplier deliveries to the PO, inspect each line, and route accepted items to their next step.</p></div>
+        <div class="d-flex flex-wrap gap-2"><a class="btn btn-light" href="<?php echo h(base_url('modules/receivings/index.php')); ?>"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Legacy Receiving</a><?php if ($selectedPurchaseOrder): ?><a class="btn btn-outline-light" href="<?php echo h($workbenchUrl); ?>">Choose another PO</a><?php endif; ?></div>
     </header>
 
+    <nav class="receiving-workbench-flow" aria-label="Receiving steps">
+        <div class="receiving-workbench-flow-step" aria-current="<?php echo $selectedPurchaseOrder ? 'false' : 'step'; ?>"><span class="receiving-workbench-flow-number">1</span><span><strong>Choose PO</strong><small>Find an open order</small></span></div>
+        <div class="receiving-workbench-flow-step" aria-current="<?php echo $selectedPurchaseOrder ? 'step' : 'false'; ?>"><span class="receiving-workbench-flow-number">2</span><span><strong>Inspect delivery</strong><small>Enter quantities and condition</small></span></div>
+        <div class="receiving-workbench-flow-step" aria-current="false"><span class="receiving-workbench-flow-number">3</span><span><strong>Review &amp; save</strong><small>Verify the receiving record</small></span></div>
+    </nav>
+
     <?php if (!$selectedPurchaseOrderId): ?>
+        <section class="receiving-workbench-dashboard-stats" aria-label="Receiving overview">
+            <div class="receiving-workbench-dashboard-stat"><span class="receiving-workbench-dashboard-icon"><i class="bi bi-inboxes" aria-hidden="true"></i></span><span><small>POs waiting for delivery</small><strong><?php echo count($purchaseOrders); ?></strong></span></div>
+            <div class="receiving-workbench-dashboard-stat"><span class="receiving-workbench-dashboard-icon"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><span><small>Partially received</small><strong><?php echo $partialPurchaseOrderCount; ?></strong></span></div>
+            <div class="receiving-workbench-dashboard-stat"><span class="receiving-workbench-dashboard-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span><span><small>Receipt records</small><strong><?php echo count($receivings); ?></strong></span></div>
+        </section>
         <section class="receiving-workbench-card" aria-labelledby="receivingPoQueueHeading">
-            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3"><div><h2 class="h5 mb-1" id="receivingPoQueueHeading">Purchase orders awaiting delivery</h2><p class="small text-muted mb-0">Choose a PO to see what remains and record the current delivery.</p></div><div class="input-group" style="max-width: 360px"><span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span><input class="form-control" id="receivingPoSearch" type="search" placeholder="Search PO or supplier" aria-label="Search purchase orders"></div></div>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3"><div><div class="small text-uppercase fw-bold text-primary mb-1">01 / Open orders</div><h2 class="h4 mb-1" id="receivingPoQueueHeading">Choose a purchase order</h2><p class="text-muted mb-0">Open a PO to view its remaining lines and record today’s delivery.</p></div><div class="input-group" style="max-width: 360px"><span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span><input class="form-control" id="receivingPoSearch" type="search" placeholder="Search PO or supplier" aria-label="Search purchase orders"></div></div>
             <?php if ($purchaseOrders): ?>
                 <div class="receiving-workbench-po-list" id="receivingWorkbenchPoList">
                     <?php foreach ($purchaseOrders as $po): ?>
                         <a class="receiving-workbench-po" href="<?php echo h($workbenchUrl . '?po_id=' . (int) $po['id']); ?>" data-search="<?php echo h(mb_strtolower($po['po_number'] . ' ' . $po['supplier_name'])); ?>">
-                            <div class="d-flex justify-content-between gap-2"><strong><?php echo h($po['po_number']); ?></strong><span class="badge <?php echo $po['status'] === 'partial' ? 'text-bg-warning' : 'text-bg-success'; ?>"><?php echo $po['status'] === 'partial' ? 'Partial delivery' : 'New'; ?></span></div>
-                            <div class="mt-1"><?php echo h($po['supplier_name']); ?></div><div class="small text-muted"><?php echo h($po['fund_code'] . ' · ' . date('M d, Y', strtotime($po['po_date']))); ?></div>
+                            <div class="d-flex justify-content-between gap-2"><strong class="po-number"><?php echo h($po['po_number']); ?></strong><span class="badge <?php echo $po['status'] === 'partial' ? 'text-bg-warning' : 'text-bg-success'; ?>"><?php echo $po['status'] === 'partial' ? 'Partial delivery' : 'New'; ?></span></div>
+                            <div class="po-supplier"><?php echo h($po['supplier_name']); ?></div><div class="po-meta"><?php echo h($po['fund_code'] . ' · ' . date('M d, Y', strtotime($po['po_date']))); ?></div>
                             <div class="d-flex align-items-center gap-2 mt-2"><div class="progress flex-grow-1" style="height: 6px"><div class="progress-bar" role="progressbar" style="width: <?php echo (int) ($po['pct'] ?? 0); ?>%" aria-valuenow="<?php echo (int) ($po['pct'] ?? 0); ?>" aria-valuemin="0" aria-valuemax="100"></div></div><small class="text-muted"><?php echo (int) ($po['pct'] ?? 0); ?>% received</small></div>
                         </a>
                     <?php endforeach; ?>
@@ -132,7 +170,7 @@ $typeLabel = static fn(string $type): string => receiving_type_label($type);
                     </div>
                 </section>
 
-                <section class="receiving-workbench-review" aria-labelledby="receivingWorkbenchReviewHeading"><div class="d-flex flex-wrap align-items-start justify-content-between gap-3"><div><h2 class="h5" id="receivingWorkbenchReviewHeading">Review before saving</h2><p class="small text-muted mb-2">Only accepted quantities create new stock or property records. Rejected items remain documented in this receipt.</p><div class="form-check"><input class="form-check-input" type="checkbox" id="confirm_physical_receipt" name="confirm_physical_receipt" value="1" <?php echo $form['confirm_physical_receipt'] === '1' ? 'checked' : ''; ?>><label class="form-check-label" for="confirm_physical_receipt">I confirm accepted equipment and high-value semi-expendables were physically verified.</label></div><div class="form-text">This confirmation is required only when qualifying property units are accepted.</div></div><div class="d-flex flex-column align-items-stretch gap-2"><a class="btn btn-link" href="<?php echo h($workbenchUrl); ?>">Cancel and return to PO queue</a><button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save receiving</button></div></div></section>
+                <section class="receiving-workbench-review" aria-labelledby="receivingWorkbenchReviewHeading"><div class="d-flex flex-wrap align-items-center justify-content-between gap-3"><div class="me-auto"><div class="small text-uppercase fw-bold text-primary mb-1">03 / Final check</div><h2 class="h5 mb-1" id="receivingWorkbenchReviewHeading">Ready to save this delivery?</h2><p class="small text-muted mb-2">Accepted units update stock or property records. Rejected units remain documented in this receipt.</p><div class="form-check"><input class="form-check-input" type="checkbox" id="confirm_physical_receipt" name="confirm_physical_receipt" value="1" <?php echo $form['confirm_physical_receipt'] === '1' ? 'checked' : ''; ?>><label class="form-check-label" for="confirm_physical_receipt">I confirm accepted equipment and high-value semi-expendables were physically verified.</label></div><div class="form-text">Required only when qualifying property units are accepted.</div></div><div class="receiving-workbench-review-total"><small>Accepted value</small><strong id="workbenchReviewAmount">0.00</strong><div class="small text-muted"><span id="workbenchReviewLines">0 lines</span> entered</div></div><div class="d-flex flex-column align-items-stretch gap-2"><a class="btn btn-link" href="<?php echo h($workbenchUrl); ?>">Cancel</a><button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save receiving</button></div></div></section>
             </form>
         <?php endif; ?>
     <?php endif; ?>
@@ -226,6 +264,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (touchedLabel) touchedLabel.textContent = touched + ' / ' + document.querySelectorAll('.receiving-workbench-line-panel').length;
         var amountLabel = document.getElementById('workbenchAmount');
         if (amountLabel) amountLabel.textContent = amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        var reviewAmount = document.getElementById('workbenchReviewAmount');
+        if (reviewAmount) reviewAmount.textContent = amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        var reviewLines = document.getElementById('workbenchReviewLines');
+        if (reviewLines) reviewLines.textContent = touched + (touched === 1 ? ' line' : ' lines');
         [['workbenchDelivered', deliveredLines], ['workbenchAccepted', acceptedLines], ['workbenchRejected', rejectedLines], ['workbenchMissingDetails', missingDetails]].forEach(function (entry) {
             var label = document.getElementById(entry[0]);
             if (label) label.textContent = String(entry[1]);
