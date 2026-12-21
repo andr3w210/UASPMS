@@ -84,10 +84,11 @@ if ($mode === 'receiving') {
 
 if ($mode === 'receiving') {
     $suppliesStmt = $db->prepare(
-        "SELECT poi.line_no, poi.item_description, u.uom_name, u.abbreviation, '' AS stock_no,
+        "SELECT poi.line_no, poi.item_description, u.uom_name, u.abbreviation, COALESCE(sc.stock_no, '') AS stock_no,
                 ri.quantity_received AS quantity, r.system_reference AS doc_ref
          FROM receiving_items ri
          INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
+         LEFT JOIN stock_catalog sc ON sc.id = poi.stock_catalog_id
          LEFT JOIN unit_of_measures u ON u.id = poi.unit_of_measure_id
          INNER JOIN receivings r ON r.id = ri.receiving_id AND r.id = ?
          WHERE poi.item_type IN ('supply', 'semi_expendable')
@@ -102,7 +103,7 @@ if ($mode === 'receiving') {
     }
 } else {
     $suppliesStmt = $db->prepare(
-        "SELECT poi.line_no, poi.item_description, u.uom_name, u.abbreviation, si.system_reference AS stock_no,
+        "SELECT poi.line_no, poi.item_description, u.uom_name, u.abbreviation, COALESCE(sc.stock_no, si.system_reference) AS stock_no,
                 ii.quantity_issued AS quantity, iss.system_reference AS doc_ref
          FROM issuance_items ii
          INNER JOIN issuances iss ON iss.id = ii.issuance_id AND iss.office_id = ?
@@ -111,6 +112,7 @@ if ($mode === 'receiving') {
          INNER JOIN receivings r ON r.id = ri.receiving_id
          INNER JOIN purchase_orders po ON po.id = r.purchase_order_id AND po.id = ?
          INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
+         LEFT JOIN stock_catalog sc ON sc.id = COALESCE(si.stock_catalog_id, poi.stock_catalog_id)
          LEFT JOIN unit_of_measures u ON u.id = poi.unit_of_measure_id
          ORDER BY poi.line_no ASC, ii.id ASC"
     );
@@ -125,7 +127,7 @@ if ($mode === 'receiving') {
 
 $distribStmt = $db->prepare(
     "SELECT poi.line_no, poi.item_description, u.uom_name, u.abbreviation,
-            si.system_reference AS stock_no, di.quantity_distributed AS quantity,
+            COALESCE(sc.stock_no, si.system_reference) AS stock_no, di.quantity_distributed AS quantity,
             d.document_no AS doc_ref
      FROM distribution_items di
      INNER JOIN distributions d ON d.id = di.distribution_id AND d.status != 'cancelled' AND d.office_id = ?
@@ -134,6 +136,7 @@ $distribStmt = $db->prepare(
      INNER JOIN purchase_orders po ON po.id = r.purchase_order_id AND po.id = ?
      INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
      LEFT JOIN stock_items si ON si.receiving_item_id = ri.id
+     LEFT JOIN stock_catalog sc ON sc.id = COALESCE(si.stock_catalog_id, poi.stock_catalog_id)
      LEFT JOIN unit_of_measures u ON u.id = poi.unit_of_measure_id
      ORDER BY poi.line_no ASC, di.id ASC"
 );

@@ -147,7 +147,7 @@ if (!$db) {
                         'stock_catalog_id' => ['type' => 'int', 'min' => 0],
                         'account_code_id' => ['type' => 'int', 'min' => 1],
                         'classification_id' => ['type' => 'int', 'min' => 0],
-                        'item_description' => ['type' => 'string', 'max' => 255],
+                        'item_description' => ['type' => 'string', 'max' => 65535],
                         'quantity' => ['type' => 'float', 'max' => 999999999999.99],
                         'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
                         'unit_cost' => ['type' => 'float', 'max' => 999999999999.99],

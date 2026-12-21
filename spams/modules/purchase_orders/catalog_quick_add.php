@@ -26,7 +26,7 @@ if (!csrf_verify()) {
 
 request_schema_enforce([
     'item_name' => ['type' => 'string', 'max' => 255, 'required' => true],
-    'item_description' => ['type' => 'string', 'max' => 2000],
+    'item_description' => ['type' => 'string', 'max' => 65535],
     'item_type' => ['type' => 'enum', 'enum' => ['supply', 'semi_expendable', 'equipment']],
     'account_code_id' => ['type' => 'int', 'min' => 1, 'required' => true],
     'classification_id' => ['type' => 'int', 'min' => 0],
@@ -125,7 +125,7 @@ $duplicateStmt->close();
 
 if ($duplicateRow) {
     http_response_code(422);
-    echo json_encode(['ok' => false, 'error' => 'A matching catalog item already exists.']);
+    echo json_encode(['ok' => false, 'error' => 'This catalog item already exists. Select its stock number from the catalog instead.']);
     exit;
 }
 

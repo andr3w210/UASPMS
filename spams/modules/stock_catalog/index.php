@@ -179,17 +179,50 @@ if (!$db) {
                 }
 
                 $classificationId = $form['classification_id'] !== '' ? (int) $form['classification_id'] : null;
+                $unitOfMeasureId = $form['unit_of_measure_id'] !== '' ? (int) $form['unit_of_measure_id'] : null;
 
                 if ($action === 'create') {
                     $form['stock_no'] = stock_catalog_next_number($db, $classificationId, $form['item_name'], $form['item_description']);
                 } elseif ($action === 'update' && $recordId > 0) {
-                    $currentStockStmt = $db->prepare("SELECT stock_no FROM stock_catalog WHERE id = ? LIMIT 1");
-                    if ($currentStockStmt) {
+                    $currentStockStmt = $db->prepare("SELECT stock_no, item_name, item_description, item_type, classification_id, account_code_id, unit_of_measure_id FROM stock_catalog WHERE id = ? LIMIT 1");
+                    if (!$currentStockStmt) {
+                        $errors[] = 'Unable to verify the current catalog item.';
+                    } else {
                         $currentStockStmt->bind_param('i', $recordId);
-                        $currentStockStmt->execute();
-                        $currentStockRow = $currentStockStmt->get_result()->fetch_assoc();
+                        $currentStockRow = $currentStockStmt->execute()
+                            ? $currentStockStmt->get_result()->fetch_assoc()
+                            : null;
                         $currentStockStmt->close();
-                        $form['stock_no'] = (string) ($currentStockRow['stock_no'] ?? '');
+                        if (!$currentStockRow) {
+                            $errors[] = 'Stock catalog item was not found.';
+                        } else {
+                            $form['stock_no'] = (string) $currentStockRow['stock_no'];
+                            $identityChanged = (string) $currentStockRow['item_name'] !== $form['item_name']
+                                || (string) ($currentStockRow['item_description'] ?? '') !== $form['item_description']
+                                || (string) $currentStockRow['item_type'] !== $form['item_type']
+                                || (int) ($currentStockRow['classification_id'] ?? 0) !== (int) ($classificationId ?? 0)
+                                || (int) ($currentStockRow['account_code_id'] ?? 0) !== (int) ($accountCodeId ?? 0)
+                                || (int) ($currentStockRow['unit_of_measure_id'] ?? 0) !== (int) ($unitOfMeasureId ?? 0);
+
+                            if ($identityChanged) {
+                                $usageStmt = $db->prepare("SELECT EXISTS(SELECT 1 FROM purchase_order_items WHERE stock_catalog_id = ?) OR EXISTS(SELECT 1 FROM stock_items WHERE stock_catalog_id = ?) AS is_referenced");
+                                if (!$usageStmt) {
+                                    $errors[] = 'Unable to verify whether this catalog item is already in use.';
+                                } else {
+                                    $usageStmt->bind_param('ii', $recordId, $recordId);
+                                    $usageExecuted = $usageStmt->execute();
+                                    $usageRow = $usageExecuted ? $usageStmt->get_result()->fetch_assoc() : null;
+                                    $usageStmt->close();
+                                    if (!$usageExecuted || !$usageRow) {
+                                        $errors[] = 'Unable to verify whether this catalog item is already in use.';
+                                    } elseif ((bool) ($usageRow['is_referenced'] ?? false)) {
+                                        $errors[] = 'This catalog item is already used by a PO or stock record. Add a new catalog item for the different description or variant to preserve its existing stock number and history.';
+                                    } else {
+                                        $form['stock_no'] = stock_catalog_next_number($db, $classificationId, $form['item_name'], $form['item_description']);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -250,40 +283,7 @@ if (!$db) {
                     }
                 }
 
-                if ($action === 'update' && $recordId > 0) {
-                    $typeCheckStmt = $db->prepare("
-                        SELECT COUNT(*) AS total
-                        FROM purchase_order_items
-                        WHERE stock_catalog_id = ?
-                          AND id IN (
-                              SELECT poi.id
-                              FROM purchase_order_items poi
-                              INNER JOIN purchase_orders po ON po.id = poi.purchase_order_id
-                              WHERE po.status != 'cancelled'
-                          )
-                    ");
-                    if ($typeCheckStmt) {
-                        $typeCheckStmt->bind_param('i', $recordId);
-                        $typeCheckStmt->execute();
-                        $typeRow = $typeCheckStmt->get_result()->fetch_assoc();
-                        $typeCheckStmt->close();
-                        if ((int) ($typeRow['total'] ?? 0) > 0) {
-                            $currentTypeStmt = $db->prepare("SELECT item_type FROM stock_catalog WHERE id = ? LIMIT 1");
-                            if ($currentTypeStmt) {
-                                $currentTypeStmt->bind_param('i', $recordId);
-                                $currentTypeStmt->execute();
-                                $currentTypeRow = $currentTypeStmt->get_result()->fetch_assoc();
-                                $currentTypeStmt->close();
-                                if ($currentTypeRow && ($currentTypeRow['item_type'] ?? '') !== $form['item_type']) {
-                                    $errors[] = 'Item type cannot be changed because this item is already referenced by active PO lines. Create a new catalog item for the new type instead.';
-                                }
-                            }
-                        }
-                    }
-                }
-
                 if (empty($errors)) {
-                    $unitOfMeasureId = $form['unit_of_measure_id'] !== '' ? (int) $form['unit_of_measure_id'] : null;
                     $isActive = (int) $form['is_active'];
                     $userId = current_user_id();
 
@@ -647,7 +647,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             </div>
                             <div class="col-12">
                                 <label class="form-label">Full Description</label>
-                                <textarea class="form-control" id="stockCatalogItemDescription" name="item_description" rows="4"><?php echo h($form['item_description']); ?></textarea>
+                                <textarea class="form-control" id="stockCatalogItemDescription" name="item_description" rows="4" maxlength="65535"><?php echo h($form['item_description']); ?></textarea>
+                                <div class="form-text">Distinct supply descriptions/variants receive separate stock numbers. For a used catalog item, add a new entry instead of changing its identity.</div>
                             </div>
                             <div class="col-12">
                                 <div class="form-check form-switch">

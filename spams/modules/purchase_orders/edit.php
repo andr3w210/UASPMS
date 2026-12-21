@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../app/config/init.php';
 
 require_role('Administrator', 'Supply Officer');
@@ -16,6 +16,13 @@ function po_edit_bind_dynamic_params(mysqli_stmt $stmt, string $types, array $pa
     }
 
     return call_user_func_array([$stmt, 'bind_param'], $bindParams);
+}
+
+function po_edit_is_allowed(array $purchaseOrder): bool
+{
+    $status = (string) ($purchaseOrder['status'] ?? '');
+    return $status === 'encoded'
+        || (!empty($purchaseOrder['is_partial_entry']) && $status !== 'cancelled');
 }
 
 $db = db();
@@ -137,6 +144,9 @@ if (!$db) {
 
     if (!$existingPo) {
         $errors[] = 'Purchase order not found.';
+    } elseif (!po_edit_is_allowed($existingPo)) {
+        set_flash('error', 'This purchase order is no longer available for editing.');
+        redirect('modules/purchase_orders/index.php');
     } else {
         $form = [
             'id' => (int) $existingPo['id'],
@@ -160,7 +170,7 @@ if (!$db) {
 
         $itemSql = "
             SELECT id, line_no, item_type, stock_catalog_id, account_code_id,
-                   classification_id, item_description, quantity,
+                   classification_id, item_name, item_description, quantity,
                    unit_of_measure_id, unit_cost, line_total
                    " . ($poItemSupportsSemiType ? ", semi_expendable_type" : "") . "
             FROM purchase_order_items
@@ -181,6 +191,7 @@ if (!$db) {
                         'stock_catalog_id' => (string) ($row['stock_catalog_id'] ?? ''),
                         'account_code_id' => (string) ($row['account_code_id'] ?? ''),
                         'classification_id' => (string) ($row['classification_id'] ?? ''),
+                                        'item_name' => (string) ($row['item_name'] ?? ''),
                         'item_description' => (string) ($row['item_description'] ?? ''),
                         'quantity' => (string) ($row['quantity'] ?? '1'),
                         'unit_of_measure_id' => (string) ($row['unit_of_measure_id'] ?? ''),
@@ -222,8 +233,9 @@ if (!$db) {
                             'semi_expendable_type' => ['type' => 'enum', 'enum' => ['', 'high_value', 'low_value']],
                             'stock_catalog_id' => ['type' => 'int', 'min' => 0],
                             'account_code_id' => ['type' => 'int', 'min' => 1],
-                            'classification_id' => ['type' => 'int', 'min' => 0],
-                            'item_description' => ['type' => 'string', 'max' => 255],
+                            'classification_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                            'item_name' => ['type' => 'string', 'max' => 255],
+                            'item_description' => ['type' => 'string', 'max' => 65535],
                             'quantity' => ['type' => 'float', 'max' => 999999999999.99],
                             'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
                             'unit_cost' => ['type' => 'float', 'max' => 999999999999.99],
@@ -305,6 +317,7 @@ if (!$db) {
 
             foreach (($postedRows ?: []) as $row) {
                 $description = trim((string) ($row['item_description'] ?? ''));
+                $itemName = trim((string) ($row['item_name'] ?? ''));
                 $itemId = (int) ($row['id'] ?? 0);
                 $itemType = trim((string) ($row['item_type'] ?? 'supply'));
                 $stockCatalogId = trim((string) ($row['stock_catalog_id'] ?? ''));
@@ -332,6 +345,7 @@ if (!$db) {
                         if (!$catalogRow || ($catalogRow['item_type'] ?? '') !== 'supply') {
                             $errors[] = 'Selected catalog item is invalid on line ' . $lineNo . '.';
                         } else {
+                            $itemName = trim((string) ($catalogRow['item_name'] ?? ''));
                             $description = trim((string) ($catalogRow['item_description'] ?? ''));
                             if ($description === '') $description = trim((string) ($catalogRow['item_name'] ?? ''));
                             $accountCodeId = (string) ($catalogRow['account_code_id'] ?? '');
@@ -345,6 +359,7 @@ if (!$db) {
                     $stockCatalogId = '';
                 }
 
+                if ($itemName === '') $errors[] = 'Item name is required on line ' . $lineNo . '.';
                 if ($description === '') $errors[] = 'Description is required on line ' . $lineNo . '.';
                 if ($quantity <= 0) $errors[] = 'Quantity must be greater than zero on line ' . $lineNo . '.';
                 if ($accountCodeId === '') $errors[] = 'Account code is required on line ' . $lineNo . '.';
@@ -378,7 +393,9 @@ if (!$db) {
                     if (!$unitValid) $errors[] = 'Selected unit is invalid on line ' . $lineNo . '.';
                 }
 
-                if ($classificationId !== '') {
+                if ($classificationId === '') {
+                    $errors[] = 'Item classification is required on line ' . $lineNo . '.';
+                } else {
                     $matchedClassification = null;
                     foreach ($classifications as $classification) {
                         if ((int) ($classification['id'] ?? 0) === (int) $classificationId) {
@@ -410,6 +427,7 @@ if (!$db) {
                 $validatedItems[] = [
                     'id' => $itemId,
                     'stock_catalog_id' => $stockCatalogId !== '' ? (int) $stockCatalogId : 0,
+                    'item_name' => $itemName,
                     'item_type' => $itemType,
                     'semi_expendable_type' => $semiExpendableType,
                     'account_code_id' => (int) $accountCodeId,
@@ -443,6 +461,20 @@ if (!$db) {
             if (!$errors) {
                 $db->begin_transaction();
                 try {
+                    $editablePoStmt = $db->prepare('SELECT status, is_partial_entry FROM purchase_orders WHERE id = ? FOR UPDATE');
+                    if (!$editablePoStmt) {
+                        throw new RuntimeException('Unable to verify PO edit status.');
+                    }
+                    $editablePoStmt->bind_param('i', $id);
+                    if (!$editablePoStmt->execute()) {
+                        throw new RuntimeException('Unable to verify PO edit status.');
+                    }
+                    $editablePo = $editablePoStmt->get_result()->fetch_assoc();
+                    $editablePoStmt->close();
+                    if (!$editablePo || !po_edit_is_allowed($editablePo)) {
+                        throw new RuntimeException('This purchase order is no longer available for editing.');
+                    }
+
                     if ($poSupportsDocumentTotal && $poSupportsEntryStatus) {
                         $updateStmt = $db->prepare("
                         UPDATE purchase_orders
@@ -617,31 +649,31 @@ if (!$db) {
                                 UPDATE purchase_order_items
                                 SET stock_catalog_id = NULLIF(?,0), line_no = ?, item_type = ?,
                                     semi_expendable_type = NULLIF(?, ''), account_code_id = ?,
-                                    classification_id = NULLIF(?,0), item_description = ?, quantity = ?,
+                                    classification_id = NULLIF(?,0), item_name = ?, item_description = ?, quantity = ?,
                                     unit_of_measure_id = ?, unit_cost = ?, line_total = ?
                                 WHERE id = ? AND purchase_order_id = ?
                             ");
                             $insertItemStmt = $db->prepare("
                                 INSERT INTO purchase_order_items
                                   (purchase_order_id, stock_catalog_id, line_no, item_type, semi_expendable_type, account_code_id,
-                                   classification_id, item_description, quantity,
+                                   classification_id, item_name, item_description, quantity,
                                    unit_of_measure_id, unit_cost, line_total)
-                                VALUES (?, NULLIF(?,0), ?, ?, NULLIF(?, ''), ?, NULLIF(?,0), ?, ?, ?, ?, ?)
+                                VALUES (?, NULLIF(?,0), ?, ?, NULLIF(?, ''), ?, NULLIF(?,0), ?, ?, ?, ?, ?, ?)
                             ");
                         } else {
                             $updateItemStmt = $db->prepare("
                                 UPDATE purchase_order_items
                                 SET stock_catalog_id = NULLIF(?,0), line_no = ?, item_type = ?,
-                                    account_code_id = ?, classification_id = NULLIF(?,0), item_description = ?,
+                                    account_code_id = ?, classification_id = NULLIF(?,0), item_name = ?, item_description = ?,
                                     quantity = ?, unit_of_measure_id = ?, unit_cost = ?, line_total = ?
                                 WHERE id = ? AND purchase_order_id = ?
                             ");
                             $insertItemStmt = $db->prepare("
                                 INSERT INTO purchase_order_items
                                   (purchase_order_id, stock_catalog_id, line_no, item_type, account_code_id,
-                                   classification_id, item_description, quantity,
+                                   classification_id, item_name, item_description, quantity,
                                    unit_of_measure_id, unit_cost, line_total)
-                                VALUES (?, NULLIF(?,0), ?, ?, ?, NULLIF(?,0), ?, ?, ?, ?, ?)
+                                VALUES (?, NULLIF(?,0), ?, ?, ?, NULLIF(?,0), ?, ?, ?, ?, ?, ?)
                             ");
                         }
                         if (!$updateItemStmt || !$insertItemStmt) {
@@ -658,13 +690,14 @@ if (!$db) {
                                 $keptItemIds[$item['id']] = true;
                                 if ($poItemSupportsSemiType) {
                                     $updateItemStmt->bind_param(
-                                        'iissiisdiddii',
+                                        'iissiissdiddii',
                                         $item['stock_catalog_id'],
                                         $ln,
                                         $item['item_type'],
                                         $item['semi_expendable_type'],
                                         $item['account_code_id'],
                                         $item['classification_id'],
+                                        $item['item_name'],
                                         $item['item_description'],
                                         $item['quantity'],
                                         $item['unit_of_measure_id'],
@@ -675,12 +708,13 @@ if (!$db) {
                                     );
                                 } else {
                                     $updateItemStmt->bind_param(
-                                        'iisiisdiddii',
+                                        'iisiissdiddii',
                                         $item['stock_catalog_id'],
                                         $ln,
                                         $item['item_type'],
                                         $item['account_code_id'],
                                         $item['classification_id'],
+                                        $item['item_name'],
                                         $item['item_description'],
                                         $item['quantity'],
                                         $item['unit_of_measure_id'],
@@ -698,7 +732,7 @@ if (!$db) {
 
                             if ($poItemSupportsSemiType) {
                                 $insertItemStmt->bind_param(
-                                    'iiissiisdidd',
+                                    'iiissiissdidd',
                                     $id,
                                     $item['stock_catalog_id'],
                                     $ln,
@@ -706,6 +740,7 @@ if (!$db) {
                                     $item['semi_expendable_type'],
                                     $item['account_code_id'],
                                     $item['classification_id'],
+                                    $item['item_name'],
                                     $item['item_description'],
                                     $item['quantity'],
                                     $item['unit_of_measure_id'],
@@ -714,13 +749,14 @@ if (!$db) {
                                 );
                             } else {
                                 $insertItemStmt->bind_param(
-                                    'iiisiisdidd',
+                                    'iiisiissdidd',
                                     $id,
                                     $item['stock_catalog_id'],
                                     $ln,
                                     $item['item_type'],
                                     $item['account_code_id'],
                                     $item['classification_id'],
+                                    $item['item_name'],
                                     $item['item_description'],
                                     $item['quantity'],
                                     $item['unit_of_measure_id'],
@@ -990,7 +1026,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-muted ua-style-font-size-10px-0c8a27e">(optional)</span></label>
+                                            <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-danger">*</span></label>
                                             <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorClassificationText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-2">
@@ -1266,7 +1302,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function lineIsComplete(line) {
         if (!line) return false;
         var hasCatalog = !lineUsesCatalog(line) || (line.stock_catalog_id || '') !== '';
-        return hasCatalog && (line.account_code_id || '') !== '' && (String(line.item_description || '').trim() !== '') && (parseFloat(line.quantity || 0) > 0);
+        return hasCatalog && (String(line.classification_id || '').trim() !== '') && (line.account_code_id || '') !== '' && (String(line.item_description || '').trim() !== '') && (parseFloat(line.quantity || 0) > 0);
     }
     function typeBadgeClass(t) { if (t === 'equipment') return 'bg-warning text-dark'; if (t === 'semi_expendable') return 'bg-primary'; if (t === 'supply') return 'bg-success'; return 'bg-secondary'; }
     function typeLabel(t) { if (t === 'equipment') return 'Equipment'; if (t === 'semi_expendable') return 'Semi-Expendable'; return 'Supply'; }
@@ -1453,7 +1489,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function seedClassificationQuickAdd() { var line = (activeIndex >= 0 && activeIndex < poLines.length) ? poLines[activeIndex] : null; var itemType = line ? (line.item_type || 'supply') : 'supply'; if (el.quickClassificationType) { el.quickClassificationType.value = typeLabel(itemType); el.quickClassificationType.setAttribute('data-item-type', itemType); } if (el.quickClassificationName) el.quickClassificationName.value = ''; if (el.quickClassificationDescription) el.quickClassificationDescription.value = ''; if (el.quickClassificationUsefulLife) el.quickClassificationUsefulLife.value = itemType === 'supply' ? '' : '3'; rebuildClassificationQuickAddAccountCodes(itemType, line ? line.account_code_id : ''); showClassificationQuickAddError(''); }
     function escapeHtml(s) { return String(s || '').replace(/[&<>\"]/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];}); }
 
-    function renderLineList() { var container = el.lineListScroll; if (!container) return; container.innerHTML = ''; var done = 0; var total = poLines.length; var sum = 0; for (var i = 0; i < poLines.length; i++) { var ln = poLines[i]; syncLineMode(ln); ln.semi_expendable_type = lineNeedsSemiType(ln) ? getSemiType(ln.unit_cost || 0) : ''; ln.is_complete = lineIsComplete(ln); if (ln.is_complete) done++; sum += parseFloat(ln.line_total || 0); if (currentFilter === 'done' && !ln.is_complete) continue; if (currentFilter === 'empty' && ln.is_complete) continue; if (currentFilter === 'supply' && ln.item_type !== 'supply') continue; if (currentFilter === 'semi_expendable' && ln.item_type !== 'semi_expendable') continue; if (currentFilter === 'equipment' && ln.item_type !== 'equipment') continue; var searchBlob = [ln.item_description || '', ln.item_type || '', classificationNameById(ln.classification_id || ''), uomLabelById(ln.unit_of_measure_id || ''), accountCodeLabelById(ln.account_code_id || '')].join(' ').toLowerCase(); if (searchTerm && searchBlob.indexOf(searchTerm) === -1) continue; var dotColor = (i === activeIndex) ? '#0d6efd' : (ln.is_complete ? '#198754' : '#adb5bd'); var badgeClass = (ln.item_type === 'equipment') ? 'text-bg-warning-subtle' : (ln.item_type === 'semi_expendable' ? 'text-bg-primary-subtle' : 'text-bg-success-subtle'); var shortType = typeShortLabel(ln.item_type); var desc = (ln.item_description || 'New item'); var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '�'; var row = document.createElement('div'); row.className = 'po-line-list-item'; row.setAttribute('data-index', i); row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; border:0.5px solid transparent;'; row.innerHTML = '<span class="ua-style-width-20px-text-align-center-color-var-bs--2edecac">' + (i+1) + '</span>' + (isPartialMode && ln.is_existing ? '<span title="Existing \u2013 locked" class="ua-style-font-size-10px-opacity-0-5-flex-shrink-0-1efeca2">&#128274;</span>' : '') + '<span class="po-line-status-dot ua-style-width-8px-height-8px-border-radius-50-flex-3dd86bb"></span>' + '<span class="badge ' + badgeClass + ' ua-style-font-size-9px-padding-1px5px-flex-shrink-0-112c54b">' + shortType + '</span>' + '<span class="ua-style-flex-1-overflow-hidden-white-space-nowrap--9ad50c6">' + escapeHtml(desc) + '</span>' + '<span class="ua-style-font-size-11px-color-var-bs-body-color-opa-fccb2fc">' + amt + '</span>'; (function(index){ row.addEventListener('click', function(){ loadLineEditor(index); }); })(i); if (i === activeIndex) { row.style.background = 'var(--bs-primary-bg-subtle)'; row.style.borderColor = 'var(--bs-primary-border-subtle)'; } container.appendChild(row); } el.lineCompletedCount && (el.lineCompletedCount.textContent = done + ' / ' + total); el.lineTotalSoFar && (el.lineTotalSoFar.textContent = formatNumber(sum)); el.footerLineCount && (el.footerLineCount.textContent = total + ' line(s)'); el.poGrandTotal && (el.poGrandTotal.textContent = formatNumber(sum)); }
+    function renderLineList() { var container = el.lineListScroll; if (!container) return; container.innerHTML = ''; var done = 0; var total = poLines.length; var sum = 0; for (var i = 0; i < poLines.length; i++) { var ln = poLines[i]; syncLineMode(ln); ln.semi_expendable_type = lineNeedsSemiType(ln) ? getSemiType(ln.unit_cost || 0) : ''; ln.is_complete = lineIsComplete(ln); if (ln.is_complete) done++; sum += parseFloat(ln.line_total || 0); if (currentFilter === 'done' && !ln.is_complete) continue; if (currentFilter === 'empty' && ln.is_complete) continue; if (currentFilter === 'supply' && ln.item_type !== 'supply') continue; if (currentFilter === 'semi_expendable' && ln.item_type !== 'semi_expendable') continue; if (currentFilter === 'equipment' && ln.item_type !== 'equipment') continue; var searchBlob = [ln.item_description || '', ln.item_type || '', classificationNameById(ln.classification_id || ''), uomLabelById(ln.unit_of_measure_id || ''), accountCodeLabelById(ln.account_code_id || '')].join(' ').toLowerCase(); if (searchTerm && searchBlob.indexOf(searchTerm) === -1) continue; var dotColor = (i === activeIndex) ? '#0d6efd' : (ln.is_complete ? '#198754' : '#adb5bd'); var badgeClass = (ln.item_type === 'equipment') ? 'text-bg-warning-subtle' : (ln.item_type === 'semi_expendable' ? 'text-bg-primary-subtle' : 'text-bg-success-subtle'); var shortType = typeShortLabel(ln.item_type); var classificationName = classificationNameById(ln.classification_id || ''); var desc = classificationName ? (classificationName + ' - ' + (ln.item_description || '')) : (ln.item_description || 'New item'); var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '�'; var row = document.createElement('div'); row.className = 'po-line-list-item'; row.setAttribute('data-index', i); row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; border:0.5px solid transparent;'; row.innerHTML = '<span class="ua-style-width-20px-text-align-center-color-var-bs--2edecac">' + (i+1) + '</span>' + (isPartialMode && ln.is_existing ? '<span title="Existing \u2013 locked" class="ua-style-font-size-10px-opacity-0-5-flex-shrink-0-1efeca2">&#128274;</span>' : '') + '<span class="po-line-status-dot ua-style-width-8px-height-8px-border-radius-50-flex-3dd86bb"></span>' + '<span class="badge ' + badgeClass + ' ua-style-font-size-9px-padding-1px5px-flex-shrink-0-112c54b">' + shortType + '</span>' + '<span class="ua-style-flex-1-overflow-hidden-white-space-nowrap--9ad50c6">' + escapeHtml(desc) + '</span>' + '<span class="ua-style-font-size-11px-color-var-bs-body-color-opa-fccb2fc">' + amt + '</span>'; (function(index){ row.addEventListener('click', function(){ loadLineEditor(index); }); })(i); if (i === activeIndex) { row.style.background = 'var(--bs-primary-bg-subtle)'; row.style.borderColor = 'var(--bs-primary-border-subtle)'; } container.appendChild(row); } el.lineCompletedCount && (el.lineCompletedCount.textContent = done + ' / ' + total); el.lineTotalSoFar && (el.lineTotalSoFar.textContent = formatNumber(sum)); el.footerLineCount && (el.footerLineCount.textContent = total + ' line(s)'); el.poGrandTotal && (el.poGrandTotal.textContent = formatNumber(sum)); }
 
     function renderLineList() {
         var container = el.lineListScroll;
@@ -1487,7 +1523,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var dotColor = (i === activeIndex) ? '#0d6efd' : (ln.is_complete ? '#198754' : '#adb5bd');
             var badgeClass = (ln.item_type === 'equipment') ? 'text-bg-warning-subtle' : (ln.item_type === 'semi_expendable' ? 'text-bg-primary-subtle' : 'text-bg-success-subtle');
             var shortType = typeShortLabel(ln.item_type);
-            var desc = (ln.item_description || 'New item');
+            var classificationName = classificationNameById(ln.classification_id || ''); var desc = classificationName ? (classificationName + ' - ' + (ln.item_description || '')) : (ln.item_description || 'New item');
             var classificationName = classificationNameById(ln.classification_id || '');
             var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '-';
             var lockIcon = isLockedExisting ? '<span title="Existing locked line" class="ua-style-font-size-10px-opacity-0-5-flex-shrink-0-1efeca2">&#128274;</span>' : '';
@@ -1534,7 +1570,7 @@ document.addEventListener('DOMContentLoaded', function () {
         buildHiddenInputs();
     }
 
-    function loadLineEditor(index) { if (poLines.length === 0) { el.editorEmpty.style.display = ''; el.editorContent.style.display = 'none'; activeIndex = -1; renderLineList(); return; } activeIndex = index; var line = poLines[index]; syncLineMode(line); el.editorEmpty.style.display = 'none'; el.editorContent.style.display = ''; el.editorLineLabel.textContent = 'Line ' + (index + 1); el.editorTypeBadge.className = 'badge ' + typeBadgeClass(line.item_type); el.editorTypeBadge.textContent = typeLabel(line.item_type); updateSemiTypeBadge(line); el.editorLineCounter.textContent = (index + 1) + ' of ' + poLines.length; populateCatalogSelect(line.stock_catalog_id || ''); updateEditorMode(line); rebuildAccountCodeSelect(line.item_type, line.account_code_id); rebuildClassificationSelect(line.item_type, line.classification_id); rebuildUomSelect(line.unit_of_measure_id); updateEditorMode(line); if (lineUsesCatalog(line) && !line.item_description && line.stock_catalog_id) { for (var ciIdx = 0; ciIdx < catalogItems.length; ciIdx++) { if (String(catalogItems[ciIdx].id) === String(line.stock_catalog_id)) { line.item_description = catalogItems[ciIdx].item_description || catalogItems[ciIdx].item_name || ''; break; } } } el.editorDescription.value = line.item_description || ''; el.editorQty.value = line.quantity || '1'; el.editorUnitCost.value = line.unit_cost || '0.00'; el.editorAmount.textContent = formatNumber(line.line_total || 0); var isExistingLine = isPartialMode && !!line.is_existing; ['editorDescription','editorQty','editorUnitCost'].forEach(function(id){ var n = document.getElementById(id); if (n) { n.disabled = isExistingLine; n.readOnly = false; } }); if (el.editorCatalogSearch) el.editorCatalogSearch.disabled = isExistingLine; if (el.editorAccountCode) el.editorAccountCode.disabled = isExistingLine; if (el.editorClassification) el.editorClassification.disabled = isExistingLine; if (el.editorUom) el.editorUom.disabled = isExistingLine; if (el.editorDeleteLine) el.editorDeleteLine.style.display = isExistingLine ? 'none' : ''; if (isExistingLine && el.editorWorkflowHelp) { el.editorWorkflowHelp.className = 'alert alert-secondary border py-2 px-3 mb-3'; el.editorWorkflowHelp.textContent = 'Existing item \u2014 read only. Items already in the PO cannot be modified.'; } el.editorPrev.disabled = (index === 0); el.editorNext.disabled = (index === poLines.length - 1); var done = poLines.filter(lineIsComplete).length; var pct = poLines.length ? Math.round((done / poLines.length) * 100) : 0; el.editorProgress.style.width = pct + '%'; el.editorProgressLabel.textContent = done + ' / ' + poLines.length + ' completed'; renderLineList(); if (window.SPAMS && typeof window.SPAMS.initSelect2 === 'function') window.SPAMS.initSelect2(document.getElementById('poLineEditor')); }
+    function loadLineEditor(index) { if (poLines.length === 0) { el.editorEmpty.style.display = ''; el.editorContent.style.display = 'none'; activeIndex = -1; renderLineList(); return; } activeIndex = index; var line = poLines[index]; syncLineMode(line); el.editorEmpty.style.display = 'none'; el.editorContent.style.display = ''; el.editorLineLabel.textContent = 'Line ' + (index + 1); el.editorTypeBadge.className = 'badge ' + typeBadgeClass(line.item_type); el.editorTypeBadge.textContent = typeLabel(line.item_type); updateSemiTypeBadge(line); el.editorLineCounter.textContent = (index + 1) + ' of ' + poLines.length; populateCatalogSelect(line.stock_catalog_id || ''); updateEditorMode(line); rebuildAccountCodeSelect(line.item_type, line.account_code_id); rebuildClassificationSelect(line.item_type, line.classification_id); rebuildUomSelect(line.unit_of_measure_id); updateEditorMode(line); if (lineUsesCatalog(line) && !line.item_description && line.stock_catalog_id) { for (var ciIdx = 0; ciIdx < catalogItems.length; ciIdx++) { if (String(catalogItems[ciIdx].id) === String(line.stock_catalog_id)) { line.item_description = catalogItems[ciIdx].item_description || catalogItems[ciIdx].item_name || ''; break; } } } el.editorDescription.value = line.item_description || '' el.editorQty.value = line.quantity || '1'; el.editorUnitCost.value = line.unit_cost || '0.00'; el.editorAmount.textContent = formatNumber(line.line_total || 0); var isExistingLine = isPartialMode && !!line.is_existing; ['editorDescription','editorQty','editorUnitCost'].forEach(function(id){ var n = document.getElementById(id); if (n) { n.disabled = isExistingLine; n.readOnly = false; } }); if (el.editorCatalogSearch) el.editorCatalogSearch.disabled = isExistingLine; if (el.editorAccountCode) el.editorAccountCode.disabled = isExistingLine; if (el.editorClassification) el.editorClassification.disabled = isExistingLine; if (el.editorUom) el.editorUom.disabled = isExistingLine; if (el.editorDeleteLine) el.editorDeleteLine.style.display = isExistingLine ? 'none' : ''; if (isExistingLine && el.editorWorkflowHelp) { el.editorWorkflowHelp.className = 'alert alert-secondary border py-2 px-3 mb-3'; el.editorWorkflowHelp.textContent = 'Existing item \u2014 read only. Items already in the PO cannot be modified.'; } el.editorPrev.disabled = (index === 0); el.editorNext.disabled = (index === poLines.length - 1); var done = poLines.filter(lineIsComplete).length; var pct = poLines.length ? Math.round((done / poLines.length) * 100) : 0; el.editorProgress.style.width = pct + '%'; el.editorProgressLabel.textContent = done + ' / ' + poLines.length + ' completed'; renderLineList(); if (window.SPAMS && typeof window.SPAMS.initSelect2 === 'function') window.SPAMS.initSelect2(document.getElementById('poLineEditor')); }
 
     function saveCurrentLine() { if (activeIndex < 0 || activeIndex >= poLines.length) return; var ln = poLines[activeIndex]; if (isPartialMode && ln.is_existing) return; ln.stock_catalog_id = lineUsesCatalog(ln) && el.editorCatalogSearch ? (el.editorCatalogSearch.value || '') : ''; ln.account_code_id = el.editorAccountCode.value || ''; var currentClassOpt = el.editorClassification ? el.editorClassification.options[el.editorClassification.selectedIndex] : null; var currentClassType = currentClassOpt ? currentClassOpt.getAttribute('data-item-type') : ''; if (currentClassType && currentClassType !== ln.item_type) { el.editorClassification.value = ''; } ln.classification_id = el.editorClassification ? (el.editorClassification.value || '') : ''; if (lineUsesCatalog(ln)) { var supplyCatalog = null; for (var catIdx = 0; catIdx < catalogItems.length; catIdx++) { if (String(catalogItems[catIdx].id) === String(ln.stock_catalog_id)) { supplyCatalog = catalogItems[catIdx]; break; } } ln.item_description = supplyCatalog ? ((supplyCatalog.item_description || supplyCatalog.item_name || '').trim()) : ''; ln.account_code_id = supplyCatalog ? String(supplyCatalog.account_code_id || '') : ''; ln.classification_id = ln.classification_id || (supplyCatalog ? String(supplyCatalog.classification_id || '') : ''); ln.unit_of_measure_id = supplyCatalog ? String(supplyCatalog.unit_of_measure_id || '') : ''; if (el.editorDescription) { el.editorDescription.value = ln.item_description; } if (el.editorAccountCodeText) el.editorAccountCodeText.value = accountCodeLabelById(ln.account_code_id || ''); if (el.editorUomText) el.editorUomText.value = uomLabelById(ln.unit_of_measure_id || ''); } else { ln.item_description = (el.editorDescription.value || '').trim(); ln.unit_of_measure_id = el.editorUom.value || ''; } ln.quantity = el.editorQty.value || '0'; ln.unit_cost = el.editorUnitCost.value || '0'; ln.semi_expendable_type = lineNeedsSemiType(ln) ? getSemiType(ln.unit_cost) : ''; syncLineMode(ln); ln.line_total = Math.round((parseFloat(ln.quantity || 0) * parseFloat(ln.unit_cost || 0)) * 100) / 100; ln.is_complete = lineIsComplete(ln); el.editorAmount.textContent = formatNumber(ln.line_total || 0); updateSemiTypeBadge(ln); renderLineList(); updateGrandTotal(); }
 
@@ -1566,9 +1602,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function deleteLine(idx) { if (isPartialMode && poLines[idx] && poLines[idx].is_existing) { showFormSummary('Existing items cannot be removed. Only new items added in this session can be deleted.'); return; } if (poLines.length <= 1) { showFormSummary('At least one line is required.'); return; } poLines.splice(idx,1); poLines.forEach(function(l,i){ l.index = i; }); var nextIndex = Math.min(idx, poLines.length-1); renderLineList(); loadLineEditor(nextIndex); }
 
-    function buildHiddenInputs() { var container = el.poHiddenInputs; if (!container) return; container.innerHTML = ''; poLines.forEach(function(ln,i){ var fields = { id: ln.id || '', item_type: ln.item_type, semi_expendable_type: ln.semi_expendable_type, stock_catalog_id: ln.stock_catalog_id, account_code_id: ln.account_code_id, classification_id: ln.classification_id, item_description: ln.item_description, quantity: ln.quantity, unit_of_measure_id: ln.unit_of_measure_id, unit_cost: ln.unit_cost, is_existing: ln.is_existing ? '1' : '0' }; Object.keys(fields).forEach(function(k){ var inp = document.createElement('input'); inp.type='hidden'; inp.name='items['+i+']['+k+']'; inp.value = fields[k] || ''; container.appendChild(inp); }); }); }
+    function buildHiddenInputs() { var container = el.poHiddenInputs; if (!container) return; container.innerHTML = ''; poLines.forEach(function(ln,i){ var fields = { id: ln.id || '', item_type: ln.item_type, semi_expendable_type: ln.semi_expendable_type, stock_catalog_id: ln.stock_catalog_id, item_name: ln.item_name, account_code_id: ln.account_code_id, classification_id: ln.classification_id, item_description: ln.item_description, quantity: ln.quantity, unit_of_measure_id: ln.unit_of_measure_id, unit_cost: ln.unit_cost, is_existing: ln.is_existing ? '1' : '0' }; Object.keys(fields).forEach(function(k){ var inp = document.createElement('input'); inp.type='hidden'; inp.name='items['+i+']['+k+']'; inp.value = fields[k] || ''; container.appendChild(inp); }); }); }
 
-    function addLine(itemType) { var validTypes = ['supply', 'semi_expendable', 'equipment']; if (validTypes.indexOf(itemType) === -1) itemType = 'supply'; var entryStatusInput = document.getElementById('po_entry_status'); if (entryStatusInput && entryStatusInput.value === 'property_items_complete') { entryStatusInput.value = 'partial'; poEntryIsPartial(); } poLines.push({ id: '', index: poLines.length, item_type: itemType, semi_expendable_type: itemType === 'semi_expendable' ? 'low_value' : '', stock_catalog_id: '', account_code_id: '', classification_id: '', item_description: '', quantity: '1', unit_of_measure_id: '', unit_cost: '0.00', line_total: 0, is_complete: false, is_existing: false }); renderLineList(); loadLineEditor(poLines.length - 1); updateGrandTotal(); }
+    function addLine(itemType) { var validTypes = ['supply', 'semi_expendable', 'equipment']; if (validTypes.indexOf(itemType) === -1) itemType = 'supply'; var entryStatusInput = document.getElementById('po_entry_status'); if (entryStatusInput && entryStatusInput.value === 'property_items_complete') { entryStatusInput.value = 'partial'; poEntryIsPartial(); } poLines.push({ id: '', index: poLines.length, item_type: itemType, semi_expendable_type: itemType === 'semi_expendable' ? 'low_value' : '', stock_catalog_id: '', item_name: '', account_code_id: '', classification_id: '', item_description: '', quantity: '1', unit_of_measure_id: '', unit_cost: '0.00', line_total: 0, is_complete: false, is_existing: false }); renderLineList(); loadLineEditor(poLines.length - 1); updateGrandTotal(); }
 
     function updateGrandTotal() {
         var total = poLines.reduce(function(acc,ln){ return acc + (parseFloat(ln.line_total||0)); },0);

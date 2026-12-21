@@ -20,14 +20,12 @@ if ($purchaseOrderId <= 0) {
     exit;
 }
 
-$poSupportsDocumentTotal = function_exists('schema_has_column') ? schema_has_column($db, 'purchase_orders', 'document_total_amount') : false;
-$documentTotalSelect = $poSupportsDocumentTotal ? ', po.document_total_amount' : '';
 $poSupportsEntryStatus = function_exists('schema_has_column') ? schema_has_column($db, 'purchase_orders', 'po_entry_status') : false;
 $entryStatusSelect = $poSupportsEntryStatus ? ', po.po_entry_status' : ", 'full' AS po_entry_status";
 
 $stmt = $db->prepare("
     SELECT po.id, po.system_reference, po.po_number, po.po_date, po.supplier_address, po.place_of_delivery,
-           po.delivery_term_days, po.expected_delivery_date, po.total_amount{$documentTotalSelect}, po.status, po.is_partial_entry{$entryStatusSelect}, po.created_at,
+           po.delivery_term_days, po.expected_delivery_date, po.total_amount, po.status, po.is_partial_entry{$entryStatusSelect}, po.created_at,
            s.supplier_name, s.tin_no, f.fund_name, f.fund_code, f.fund_source, mop.mode_name AS mode_of_procurement_name
     FROM purchase_orders po
     INNER JOIN suppliers s ON s.id = po.supplier_id
@@ -52,12 +50,12 @@ if (!$purchaseOrder) {
 }
 
 $itemStmt = $db->prepare("
-    SELECT poi.line_no, poi.item_type, poi.item_description, poi.quantity, poi.unit_cost, poi.line_total,
-           sc.stock_no, c.classification_name, ac.account_code, ac.account_name, u.uom_name, u.abbreviation
+    SELECT poi.item_description, poi.quantity, poi.unit_cost, poi.line_total,
+           c.classification_name,
+           u.uom_name, u.abbreviation
     FROM purchase_order_items poi
     LEFT JOIN stock_catalog sc ON sc.id = poi.stock_catalog_id
     LEFT JOIN classifications c ON c.id = poi.classification_id
-    LEFT JOIN account_codes ac ON ac.id = poi.account_code_id
     LEFT JOIN unit_of_measures u ON u.id = poi.unit_of_measure_id
     WHERE poi.purchase_order_id = ?
     ORDER BY poi.line_no ASC, poi.id ASC
@@ -115,19 +113,6 @@ if ($receivingsStmt) {
     $receivingsStmt->close();
 }
 
-function po_item_type_label(string $itemType): string
-{
-    if ($itemType === 'equipment') {
-        return 'Equipment';
-    }
-
-    if ($itemType === 'semi_expendable') {
-        return 'Semi-Expendable';
-    }
-
-    return 'Supplies';
-}
-
 function receiving_status_badge(string $status): string
 {
     return operational_status_badge('receiving', $status);
@@ -135,14 +120,11 @@ function receiving_status_badge(string $status): string
 
 function po_print_unit_label(array $item): string
 {
-    $uomLabel = trim((string) ($item['uom_name'] ?? ''));
-    if ($uomLabel === '' && !empty($item['abbreviation'])) {
-        return (string) $item['abbreviation'];
+    $abbreviation = trim((string) ($item['abbreviation'] ?? ''));
+    if ($abbreviation !== '') {
+        return $abbreviation;
     }
-    if ($uomLabel !== '' && !empty($item['abbreviation'])) {
-        return $uomLabel . ' (' . $item['abbreviation'] . ')';
-    }
-    return $uomLabel !== '' ? $uomLabel : '-';
+    return trim((string) ($item['uom_name'] ?? ''));
 }
 
 function po_number_to_words_under_1000(int $number): string
@@ -254,9 +236,6 @@ if (($purchaseOrder['status'] ?? '') === 'completed') {
 }
 
 $totalAmountInWords = po_amount_in_words((float) $purchaseOrder['total_amount']);
-$documentTotalAmount = $poSupportsDocumentTotal && isset($purchaseOrder['document_total_amount']) && $purchaseOrder['document_total_amount'] !== null
-    ? (float) $purchaseOrder['document_total_amount']
-    : null;
 $fundClusterLabel = trim((string) ($purchaseOrder['fund_source'] ?? ''));
 if ($fundClusterLabel === '') {
     $fundClusterLabel = trim((string) ($purchaseOrder['fund_code'] ?? ''));
@@ -275,7 +254,7 @@ $displayPoNumber = strpos((string) ($purchaseOrder['po_number'] ?? ''), 'NO-PO-'
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title><?php echo h(($displayPoNumber !== '' ? 'PO ' . $displayPoNumber : $purchaseOrder['system_reference']) . ' | SPAMS'); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="<?php echo base_url('assets/css/app.css'); ?>" rel="stylesheet">
+    <link href="<?php echo base_url('assets/css/app.css?v=' . (string) filemtime(__DIR__ . '/../../assets/css/app.css')); ?>" rel="stylesheet">
 </head>
 <body class="po-print-page">
     <div class="po-print-toolbar d-print-none">
@@ -335,168 +314,124 @@ $displayPoNumber = strpos((string) ($purchaseOrder['po_number'] ?? ''), 'NO-PO-'
         </section>
 
         <section class="po-document coa-po-document">
-            <header class="po-document-header">
-                <div class="po-document-form-meta">
-                    <span>Fund Cluster: <?php echo h($fundClusterLabel ?: '________________'); ?></span>
-                    <span>Appendix 61</span>
-                </div>
-                <h1>Purchase Order</h1>
-                <div class="po-document-entity">Entity Name</div>
-                <div class="po-document-subtitle po-entity-name">University of Antique</div>
+            <header class="coa-po-header">
+                <div class="coa-po-appendix">Appendix 61</div>
+                <h1>PURCHASE ORDER</h1>
+                <div class="coa-po-entity-rule"></div>
+                <div class="coa-po-entity-label">Entity Name</div>
+                <div class="coa-po-entity-name">University of Antique</div>
             </header>
 
-            <table class="table table-bordered po-detail-table po-sample-header-table">
+            <table class="table coa-po-header-fields">
                 <tbody>
                     <tr>
-                        <td class="po-label-cell">Supplier</td>
-                        <td class="po-value-cell" colspan="3"><?php echo h($purchaseOrder['supplier_name']); ?></td>
-                        <td class="po-label-cell">P.O. No.</td>
-                        <td class="po-value-cell"><?php echo h($displayPoNumber !== '' ? $displayPoNumber : '________________'); ?></td>
+                        <td><div class="coa-po-field"><strong>Supplier :</strong> <span class="coa-po-fill"><?php echo h($purchaseOrder['supplier_name'] ?? ''); ?></span></div></td>
+                        <td><div class="coa-po-field"><strong>P.O. No. :</strong> <span class="coa-po-fill"><?php echo h($displayPoNumber); ?></span></div></td>
                     </tr>
                     <tr>
-                        <td class="po-label-cell">Address</td>
-                        <td class="po-value-cell" colspan="3"><?php echo h($purchaseOrder['supplier_address'] ?: '-'); ?></td>
-                        <td class="po-label-cell">Date</td>
-                        <td class="po-value-cell"><?php echo h(date('F d, Y', strtotime($purchaseOrder['po_date']))); ?></td>
+                        <td><div class="coa-po-field"><strong>Address :</strong> <span class="coa-po-fill"><?php echo h($purchaseOrder['supplier_address'] ?? ''); ?></span></div></td>
+                        <td><div class="coa-po-field"><strong>Date :</strong> <span class="coa-po-fill"><?php echo !empty($purchaseOrder['po_date']) ? h(date('F d, Y', strtotime($purchaseOrder['po_date']))) : ''; ?></span></div></td>
                     </tr>
                     <tr>
-                        <td class="po-label-cell">TIN</td>
-                        <td class="po-value-cell" colspan="3"><?php echo h($purchaseOrder['tin_no'] ?: '________________'); ?></td>
-                        <td class="po-label-cell">Mode of Procurement</td>
-                        <td class="po-value-cell"><?php echo h($purchaseOrder['mode_of_procurement_name'] ?: '-'); ?></td>
+                        <td><div class="coa-po-field"><strong>TIN :</strong> <span class="coa-po-fill"><?php echo h($purchaseOrder['tin_no'] ?? ''); ?></span></div></td>
+                        <td><div class="coa-po-field"><strong>Mode of Procurement :</strong> <span class="coa-po-fill"><?php echo h($purchaseOrder['mode_of_procurement_name'] ?? ''); ?></span></div></td>
                     </tr>
                 </tbody>
             </table>
 
-            <section class="po-document-intro po-gentlemen-row">
-                <div class="po-gentlemen-label">Gentlemen:</div>
-                <p>Please furnish this Office the following articles subject to the terms and conditions contained herein:</p>
-            </section>
+            <div class="coa-po-gentlemen">Gentlemen:</div>
+            <p class="coa-po-intro">Please furnish this Office the following articles subject to the terms and conditions contained herein:</p>
 
-            <table class="table table-bordered po-detail-table">
+            <table class="table coa-po-delivery-fields">
                 <tbody>
                     <tr>
-                        <td class="po-label-cell">Place of Delivery</td>
-                        <td class="po-value-cell"><?php echo h($purchaseOrder['place_of_delivery'] ?: '-'); ?></td>
-                        <td class="po-label-cell">Delivery Term</td>
-                        <td class="po-value-cell"><?php echo $purchaseOrder['delivery_term_days'] !== null ? h((string) $purchaseOrder['delivery_term_days'] . ' day(s)') : '-'; ?></td>
+                        <td><div class="coa-po-field"><strong>Place of Delivery :</strong> <span class="coa-po-fill"><?php echo h($purchaseOrder['place_of_delivery'] ?? ''); ?></span></div></td>
+                        <td><div class="coa-po-field"><strong>Delivery Term :</strong> <span class="coa-po-fill"><?php echo $purchaseOrder['delivery_term_days'] !== null ? h((string) $purchaseOrder['delivery_term_days'] . ' day(s)') : ''; ?></span></div></td>
                     </tr>
                     <tr>
-                        <td class="po-label-cell">Date of Delivery</td>
-                        <td class="po-value-cell"><?php echo $purchaseOrder['expected_delivery_date'] ? h(date('F d, Y', strtotime($purchaseOrder['expected_delivery_date']))) : '-'; ?></td>
-                        <td class="po-label-cell">Payment Term</td>
-                        <td class="po-value-cell">Charge to Available Funds</td>
+                        <td><div class="coa-po-field"><strong>Date of Delivery :</strong> <span class="coa-po-fill"><?php echo !empty($purchaseOrder['expected_delivery_date']) ? h(date('F d, Y', strtotime($purchaseOrder['expected_delivery_date']))) : ''; ?></span></div></td>
+                        <td><div class="coa-po-field"><strong>Payment Term :</strong> <span class="coa-po-fill"></span></div></td>
                     </tr>
-                    <?php if ($documentTotalAmount !== null): ?>
+                </tbody>
+            </table>
+
+            <table class="table coa-po-items">
+                <colgroup>
+                    <col class="coa-po-col-stock"><col class="coa-po-col-unit"><col class="coa-po-col-description">
+                    <col class="coa-po-col-quantity"><col class="coa-po-col-cost"><col class="coa-po-col-amount">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Stock/ Property No.</th>
+                        <th>Unit</th>
+                        <th>Description</th>
+                        <th>Quantity</th>
+                        <th>Unit Cost</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($items as $itemIndex => $item): ?>
+                        <?php
+                            $printedClassification = trim((string) ($item['classification_name'] ?? ''));
+                            $printedDescription = trim((string) ($item['item_description'] ?? ''));
+                        ?>
                         <tr>
-                            <td class="po-label-cell">Hard Copy PO Total</td>
-                            <td class="po-value-cell"><?php echo h(format_currency($documentTotalAmount)); ?></td>
-                            <td class="po-label-cell">Computed Total</td>
-                            <td class="po-value-cell"><?php echo h(format_currency((float) $purchaseOrder['total_amount'])); ?></td>
+                            <td><?php echo h((string) ($itemIndex + 1)); ?></td>
+                            <td><?php echo h(po_print_unit_label($item)); ?></td>
+                            <td class="coa-po-description"><?php if ($printedClassification !== ''): ?><strong><?php echo h($printedClassification); ?></strong><?php echo $printedDescription !== '' ? ' - ' : ''; ?><?php endif; ?><?php echo h($printedDescription); ?></td>
+                            <td><?php echo h(format_quantity($item['quantity'])); ?></td>
+                            <td><?php echo h(format_currency((float) $item['unit_cost'])); ?></td>
+                            <td><?php echo h(format_currency((float) $item['line_total'])); ?></td>
                         </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-
-            <section class="po-document-body">
-                <div class="table-responsive">
-                    <table class="table po-items-table mb-0">
-                        <thead>
-                            <tr>
-                                <th class="text-center po-col-stock ua-style-width-12-bc1989d">Stock / Property No.</th>
-                                <th class="text-center ua-style-width-10-3b30d03">Unit</th>
-                                <th>Description</th>
-                                <th class="text-end ua-style-width-10-3b30d03">Quantity</th>
-                                <th class="text-end ua-style-width-14-226a9d6">Unit Cost</th>
-                                <th class="text-end ua-style-width-14-226a9d6">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if ($items): ?>
-                                <?php foreach ($items as $item): ?>
-                                    <tr>
-                                        <td class="text-center po-col-stock"><?php echo h($item['stock_no'] ?: ''); ?></td>
-                                        <td class="text-center"><?php echo h(po_print_unit_label($item)); ?></td>
-                                        <td>
-                                            <div class="fw-semibold"><?php echo h($item['item_description'] ?: '-'); ?></div>
-                                            <div class="small po-item-meta"><?php echo h(trim(($item['classification_name'] ?: 'Unclassified') . (!empty($item['account_code']) ? ' | ' . $item['account_code'] : ''))); ?></div>
-                                            <div class="small text-muted"><?php echo h(trim(po_item_type_label((string) $item['item_type']) . (!empty($item['account_name']) ? ' | ' . $item['account_name'] : ''))); ?></div>
-                                        </td>
-                                        <td class="text-end"><?php echo h(format_quantity($item['quantity'])); ?></td>
-                                        <td class="text-end"><?php echo h(format_currency((float) $item['unit_cost'])); ?></td>
-                                        <td class="text-end"><?php echo h(format_currency((float) $item['line_total'])); ?></td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">No line items found.</td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <th colspan="5" class="text-end">Total</th>
-                                <th class="text-end"><?php echo h(format_currency((float) $purchaseOrder['total_amount'])); ?></th>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </section>
-
-            <table class="table table-bordered po-detail-table po-total-words-table">
-                <tbody>
-                    <tr>
-                        <td class="po-label-cell po-total-words-label">(Total Amount in Words)</td>
-                        <td class="po-value-cell po-total-words-value"><?php echo h($totalAmountInWords); ?></td>
+                    <?php endforeach; ?>
+                    <?php for ($blankRow = count($items); $blankRow < 16; $blankRow++): ?>
+                        <tr class="coa-po-blank-row"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+                    <?php endfor; ?>
+                    <tr class="coa-po-total-row">
+                        <td colspan="2">(Total Amount in Words)</td>
+                        <td colspan="3" class="coa-po-amount-in-words"><?php echo h($totalAmountInWords); ?></td>
+                        <td><?php echo h(format_currency((float) $purchaseOrder['total_amount'])); ?></td>
                     </tr>
                 </tbody>
             </table>
 
-            <section class="po-document-notes po-penalty-box">
-                <div class="po-note-box">
-                    In case of failure to make the full delivery within the time specified above, a penalty of one-tenth (1/10) of one percent for every day of delay shall be imposed on the undelivered item/s.
+            <p class="coa-po-penalty">In case of failure to make the full delivery within the time specified above, a penalty of one-tenth (1/10) of one percent for every day of delay shall be imposed on the undelivered item/s.</p>
+
+            <section class="coa-po-signatures">
+                <div class="coa-po-signature supplier-conforme">
+                    <div class="coa-po-signature-heading">Conforme:</div>
+                    <div class="coa-po-signature-name"><?php echo h(mb_strtoupper((string) ($purchaseOrder['supplier_name'] ?? ''), 'UTF-8')); ?></div>
+                    <div class="coa-po-signature-line"></div>
+                    <div class="coa-po-signature-caption">Signature over Printed Name of Supplier</div>
+                    <div class="coa-po-signature-line coa-po-date-line"></div>
+                    <div class="coa-po-signature-caption">Date</div>
+                </div>
+                <div class="coa-po-signature authorized-official">
+                    <div class="coa-po-signature-heading">Very truly yours,</div>
+                    <div class="coa-po-signature-line"></div>
+                    <div class="coa-po-signature-caption">Signature over Printed Name of Authorized Official</div>
+                    <div class="coa-po-signature-line coa-po-designation-line"></div>
+                    <div class="coa-po-signature-caption">Designation</div>
                 </div>
             </section>
 
-            <section class="po-document-signatures po-document-signatures-sample">
-                <div class="po-signature-box">
-                    <div class="po-signature-label">Conforme:</div>
-                    <div class="po-signature-line"></div>
-                    <div class="po-signature-meta">Signature over Printed Name of Supplier</div>
-                </div>
-                <div class="po-signature-box">
-                    <div class="po-signature-label">Very truly yours,</div>
-                    <div class="po-signature-line"></div>
-                    <div class="po-signature-meta">Signature over Printed Name of Authorized Official</div>
-                </div>
-                <div class="po-signature-box">
-                    <div class="po-signature-label">Date</div>
-                    <div class="po-signature-line"></div>
-                    <div class="po-signature-meta">Designation</div>
-                </div>
-            </section>
-
-            <table class="table table-bordered po-detail-table po-fund-footer-table">
+            <table class="table coa-po-fund-footer">
                 <tbody>
                     <tr>
-                        <td class="po-label-cell">Fund Cluster :</td>
-                        <td class="po-value-cell"><?php echo h($fundClusterLabel ?: '________________'); ?></td>
-                        <td class="po-label-cell">ORS/BURS No. :</td>
-                        <td class="po-value-cell">&nbsp;</td>
+                        <td><div class="coa-po-field"><strong>Fund Cluster :</strong> <span class="coa-po-fill"><?php echo h($fundClusterLabel); ?></span></div></td>
+                        <td><div class="coa-po-field"><strong>ORS/BURS No. :</strong> <span class="coa-po-fill"></span></div></td>
                     </tr>
                     <tr>
-                        <td class="po-label-cell">Funds Available :</td>
-                        <td class="po-value-cell"><?php echo h($purchaseOrder['fund_name'] ?: '________________'); ?></td>
-                        <td class="po-label-cell">Date of the ORS/BURS:</td>
-                        <td class="po-value-cell">&nbsp;</td>
+                        <td><div class="coa-po-field"><strong>Funds Available :</strong> <span class="coa-po-fill"></span></div></td>
+                        <td><div class="coa-po-field"><strong>Date of the ORS/BURS:</strong> <span class="coa-po-fill"></span></div></td>
                     </tr>
                     <tr>
-                        <td class="po-signoff-cell" colspan="2">
-                            <div class="po-signature-line"></div>
-                            <div class="po-signature-meta">Signature over Printed Name of Chief Accountant/Head of Accounting Division/Unit</div>
+                        <td class="coa-po-accountant-signoff">
+                            <div class="coa-po-accountant-line"></div>
+                            <div class="coa-po-signature-caption">Signature over Printed Name of Chief Accountant/Head of Accounting Division/Unit</div>
                         </td>
-                        <td class="po-label-cell">Amount :</td>
-                        <td class="po-value-cell"><?php echo h(number_format((float) $purchaseOrder['total_amount'], 2)); ?></td>
+                        <td><div class="coa-po-field"><strong>Amount :</strong> <span class="coa-po-fill"></span></div></td>
                     </tr>
                 </tbody>
             </table>

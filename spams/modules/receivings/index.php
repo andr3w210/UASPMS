@@ -336,6 +336,7 @@ if (!$db) {
                         GROUP BY po.id, po.po_number, po.po_date, po.status,
                                          s.supplier_name, f.fund_code, f.fund_name,
                                          mop.mode_name, po.place_of_delivery, po.supplier_address
+                        HAVING total_qty > total_received_qty + 0.0001
                         ORDER BY
                             CASE po.status WHEN 'partial' THEN 0 ELSE 1 END ASC,
                             po.po_date DESC, po.id DESC
@@ -465,7 +466,8 @@ if (!$db) {
                     'max_items' => 500,
                     'required' => true,
                     'items' => [
-                        'actual_item_description' => ['type' => 'string', 'max' => 2000],
+                        // Keep within a TEXT column's 65,535-byte limit for utf8mb4.
+                        'actual_item_description' => ['type' => 'string', 'max' => 65535],
                         'variance_type' => ['type' => 'enum', 'enum' => ['none', 'higher_specs', 'substitution', 'defective', 'short_delivery', 'other']],
                         'variance_note' => ['type' => 'string', 'max' => 1000],
                         'accepted_no_additional_cost' => ['type' => 'enum', 'enum' => ['1']],
@@ -622,6 +624,15 @@ if (!$db) {
             }
             if ($delivered > $remaining) {
                 $errors[] = 'Delivered quantity cannot exceed remaining quantity for line ' . $item['line_no'] . '.';
+                continue;
+            }
+            if (receiving_tracks_identity((string) $item['item_type'])
+                && (
+                    abs($delivered - round($delivered)) > 0.0001
+                    || abs($accepted - round($accepted)) > 0.0001
+                    || abs($rejected - round($rejected)) > 0.0001
+                )) {
+                $errors[] = 'Delivered, accepted, and rejected quantities must be whole units for tracked property on line ' . $item['line_no'] . '.';
                 continue;
             }
             if ($accepted < 0 || $rejected < 0) {
@@ -1669,14 +1680,16 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 <a href="<?php echo base_url('modules/receivings/index.php'); ?>" class="btn btn-sm btn-outline-secondary">← Change PO</a>
                                             </div>
                                         </div>
+                                        <?php if ($receivingItems): ?>
                                         <div class="alert alert-info mb-4 receiving-alert">
                                             <i class="bi bi-info-circle-fill" aria-hidden="true"></i><div><div class="fw-semibold">Workflow cue</div>
                                             <div class="small">After saving this receiving, print the IAR. If equipment or semi-expendable units were accepted, continue to Distribution for PAR or ICS posting. If supplies were accepted, review RIS and stock cards.</div>
                                             </div>
                                         </div>
+                                        <?php endif; ?>
                                 <?php endif; ?>
 
-                                <?php if ($selectedPurchaseOrder): ?>
+                                <?php if ($selectedPurchaseOrder && $receivingItems): ?>
                                         <div class="receiving-stepper mb-4">
                                             <button type="button" class="receiving-step active text-start" data-scroll-target="receivingPoOverview">
                                                 <div class="receiving-step-number">1</div>
@@ -1803,7 +1816,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                             <div>
                         <div class="workspace-header mb-3">
                             <div class="workspace-header-copy">
-                                <div class="small text-muted">Use the compact grid below for fast encoding. Expand details only for semi-expendable and equipment lines.</div>
+                                <div class="small text-muted">Use the compact grid below for fast encoding. Tracked equipment and semi-expendable quantities must be whole units. Expand details only for those lines.</div>
                             </div>
                             <div class="workspace-actions receiving-filter-group">
                                 <button type="button" class="btn btn-sm btn-outline-secondary receiving-filter-btn active" data-filter="all">All</button>
@@ -1841,6 +1854,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                     <?php foreach ($receivingItems as $item): ?>
                                         <?php
                                         $itemId = (int) $item['id'];
+                                        $quantityStep = receiving_tracks_identity((string) $item['item_type']) ? '1' : '0.01';
                                         $uomLabel = trim((string) ($item['uom_name'] ?? ''));
                                         if ($uomLabel === '' && !empty($item['abbreviation'])) {
                                             $uomLabel = $item['abbreviation'];
@@ -1913,9 +1927,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             <td class="text-end"><?php echo h(format_quantity($item['quantity'])); ?></td>
                                             <td class="text-end"><?php echo h(format_quantity($item['quantity_already_received'])); ?></td>
                                             <td class="text-end fw-semibold"><?php echo h(format_quantity($item['remaining_quantity'])); ?></td>
-                                            <td><input type="number" class="form-control form-control-sm receiving-deliver-input" step="0.01" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][deliver_quantity]" value="<?php echo h((string) (float) $item['deliver_quantity']); ?>"></td>
-                                            <td><input type="number" class="form-control form-control-sm receiving-accept-input" step="0.01" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][accept_quantity]" value="<?php echo h((string) (float) $item['accept_quantity']); ?>"></td>
-                                            <td><input type="number" class="form-control form-control-sm" step="0.01" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][reject_quantity]" value="<?php echo h((string) (float) $item['reject_quantity']); ?>"></td>
+                                            <td><input type="number" class="form-control form-control-sm receiving-deliver-input" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][deliver_quantity]" value="<?php echo h((string) (float) $item['deliver_quantity']); ?>"></td>
+                                            <td><input type="number" class="form-control form-control-sm receiving-accept-input" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][accept_quantity]" value="<?php echo h((string) (float) $item['accept_quantity']); ?>"></td>
+                                            <td><input type="number" class="form-control form-control-sm" step="<?php echo h($quantityStep); ?>" min="0" max="<?php echo h((string) (float) $item['remaining_quantity']); ?>" name="items[<?php echo $itemId; ?>][reject_quantity]" value="<?php echo h((string) (float) $item['reject_quantity']); ?>"></td>
                                             <td>
                                                 <?php
                                                 $condition = trim((string) $item['item_condition']);
@@ -2043,6 +2057,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
                         <div class="d-flex justify-content-end" id="receivingSaveSection"><button type="submit" class="btn btn-primary">Save Receiving</button></div>
                     </form>
+                <?php elseif ($selectedPurchaseOrder): ?>
+                    <div class="receiving-empty-state text-center" role="status">
+                        <i class="bi bi-check2-circle" aria-hidden="true"></i>
+                        <h6>No remaining items to receive</h6>
+                        <p>All PO lines have been fully accepted. No new receiving can be posted for this purchase order.</p>
+                    </div>
                 <?php else: ?>
                     <div class="receiving-empty-state text-center">
                         <i class="bi bi-clipboard2-plus" aria-hidden="true"></i>

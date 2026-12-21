@@ -4828,3 +4828,271 @@ body.module-master-data .master-data-workspace .master-data-list-card .d-flex.ju
         width: 100%;
     }
 }
+
+/* COA GAM Volume II Appendix 61 — printable Purchase Order form */
+.coa-po-document {
+    box-sizing: border-box;
+    color: #111;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 9pt;
+    line-height: 1.12;
+    max-width: 8.5in;
+    min-height: 11in;
+    padding: 0.38in 0.42in;
+}
+
+.coa-po-header {
+    margin: 0 0 0.12in;
+    position: relative;
+    text-align: center;
+}
+
+.coa-po-appendix {
+    font-size: 8pt;
+    position: absolute;
+    right: 0;
+    top: 0;
+}
+
+.coa-po-header h1 {
+    font-size: 13pt;
+    font-weight: 700;
+    margin: 0 0 0.04in;
+}
+
+.coa-po-entity-rule {
+    border-bottom: 1px solid #111;
+    height: 0.18in;
+    margin: 0 auto;
+    width: 2.3in;
+}
+
+.coa-po-entity-label,
+.coa-po-entity-name {
+    font-size: 8pt;
+    line-height: 1.1;
+}
+
+.coa-po-header-fields,
+.coa-po-delivery-fields,
+.coa-po-fund-footer {
+    border-collapse: collapse;
+    margin: 0;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.coa-po-header-fields td,
+.coa-po-delivery-fields td,
+.coa-po-fund-footer td {
+    background: transparent;
+    border: 0;
+    color: #111;
+    font-size: 8.5pt;
+    padding: 0.035in 0.025in;
+    vertical-align: bottom;
+}
+
+.coa-po-header-fields td,
+.coa-po-delivery-fields td {
+    gap: 0.04in;
+    min-height: 0.22in;
+}
+
+.coa-po-field {
+    align-items: baseline;
+    display: flex;
+    gap: 0.04in;
+    width: 100%;
+}
+
+.coa-po-field strong {
+    flex: 0 0 auto;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.coa-po-fund-footer td strong {
+    flex: 0 0 auto;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.coa-po-fill {
+    border-bottom: 1px solid #111;
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0.16in;
+    min-width: 0.25in;
+    vertical-align: bottom;
+}
+
+.coa-po-gentlemen {
+    font-size: 9pt;
+    margin: 0.12in 0 0.03in;
+}
+
+.coa-po-intro {
+    font-size: 8.5pt;
+    margin: 0 0 0.07in;
+}
+
+.coa-po-delivery-fields {
+    margin-bottom: 0.08in;
+}
+
+.coa-po-items {
+    border-collapse: collapse;
+    border: 1px solid #111;
+    color: #111;
+    margin: 0;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.coa-po-items .coa-po-col-stock { width: 13%; }
+.coa-po-items .coa-po-col-unit { width: 13%; }
+.coa-po-items .coa-po-col-description { width: 33%; }
+.coa-po-items .coa-po-col-quantity { width: 12%; }
+.coa-po-items .coa-po-col-cost { width: 12.5%; }
+.coa-po-items .coa-po-col-amount { width: 16.5%; }
+
+.coa-po-items th,
+.coa-po-items td {
+    background: #fff;
+    border: 1px solid #111;
+    color: #111;
+    font-size: 8pt;
+    padding: 0.025in 0.035in;
+    vertical-align: top;
+}
+
+.coa-po-items th {
+    font-weight: 700;
+    text-align: center;
+    text-transform: none;
+}
+
+.coa-po-items tbody tr {
+    height: 0.17in;
+}
+
+.coa-po-items td:nth-child(4),
+.coa-po-items td:nth-child(5),
+.coa-po-items td:nth-child(6) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.coa-po-items .coa-po-description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.coa-po-items .coa-po-total-row td {
+    font-weight: 700;
+    height: 0.2in;
+}
+
+.coa-po-items .coa-po-total-row .coa-po-amount-in-words {
+    font-weight: 400;
+    text-align: left;
+    white-space: normal;
+}
+
+.coa-po-penalty {
+    font-size: 8pt;
+    margin: 0.06in 0 0.1in;
+}
+
+.coa-po-signatures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 0.1in;
+}
+
+.coa-po-signature {
+    min-height: 0.9in;
+    padding: 0.03in 0.12in;
+}
+
+.coa-po-signature-heading {
+    font-size: 8.5pt;
+    min-height: 0.18in;
+}
+
+.coa-po-signature-line,
+.coa-po-accountant-line {
+    border-bottom: 1px solid #111;
+    height: 0.28in;
+    margin: 0 auto 0.025in;
+    width: 88%;
+}
+
+.coa-po-date-line,
+.coa-po-designation-line {
+    height: 0.17in;
+    margin-top: 0.03in;
+    width: 48%;
+}
+
+.coa-po-signature-caption {
+    font-size: 7pt;
+    text-align: center;
+}
+
+.coa-po-signature-name {
+    font-size: 8pt;
+    font-weight: 700;
+    min-height: 0.13in;
+    text-align: center;
+}
+
+.coa-po-fund-footer td {
+    min-height: 0.22in;
+}
+
+.coa-po-accountant-signoff {
+    vertical-align: bottom !important;
+}
+
+.coa-po-accountant-line {
+    height: 0.24in;
+}
+
+@media screen {
+    .coa-po-document {
+        border: 1px solid #d1d5db;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+        margin: 0 auto;
+    }
+}
+
+@media print {
+    .coa-po-document {
+        border: 0;
+        box-shadow: none;
+        margin: 0;
+        max-width: none;
+        min-height: auto;
+        padding: 0;
+        width: 100%;
+    }
+
+    .coa-po-items thead {
+        display: table-header-group;
+    }
+
+    .coa-po-items tr,
+    .coa-po-penalty,
+    .coa-po-signatures,
+    .coa-po-fund-footer {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    @page {
+        margin: 0.35in;
+        size: letter portrait;
+    }
+}

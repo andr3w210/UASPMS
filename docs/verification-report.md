@@ -1,5 +1,51 @@
 # Final verification report
 
+## PO-to-receiving continuation audit — 2026-12-17
+
+This continuation builds on the 2026-12-09 audit below. The PO encoding code/UI audit is complete. Receiving now rejects fractional quantities for tracked items and hides fully received POs from the receive workspace. No PO or receiving form was submitted and no operational record was changed.
+
+### PO encoding module audit — 2026-12-17
+
+**Result: code and UI audit complete; database workflow is not certified.** The dedicated encoder is linked from the PO list and was rendered in the authenticated browser. The supply-catalog quick-add dialog was opened and canceled without saving. No isolated disposable database is configured, so persistence through PO → receiving → IAR → distribution/RIS was deliberately not exercised against operational records.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Entry route and roles | **Pass (static/UI)** | PO list links “Encode New PO” to `create.php`; list, create, and edit routes require Administrator or Supply Officer. |
+| Request and write safety | **Pass (static)** | Create/edit and the legacy list POST enforce request schemas and CSRF. PO creation writes the header and lines with prepared statements in one transaction and records an audit event. Edit is transactional and now rechecks editability under a row lock. Quick-add endpoints also require role, schema, and CSRF checks. |
+| Supply identity and stock number | **Pass (static/UI)** | Catalog selection exposes the stock number and item identity; materially different descriptions should be separate catalog entries/stock numbers. Identity edits to referenced entries and importer identity drift are rejected. RIS stock-number rendering is corrected. |
+| Description capacity | **Pass (schema/UI)** | PO/receiving descriptions and catalog descriptions support up to 65,535 characters; migrations 142 and 143 are applied and schema-verified. |
+| Syntax / automated checks | **Pass** | PHP lint passed for PO create, list, and edit. `scripts/tests/run.php`: 42 passed, 0 failed. `scripts/check_csrf_coverage.php`: no missing tokens. `git diff --check`: clean (line-ending warnings only). |
+| End-to-end persistence | **Not run** | Requires an isolated disposable database to avoid leaving operational PO, catalog, receiving, stock, distribution, or audit records. |
+
+**Outstanding before full workflow certification:** exercise one disposable PO through receiving/IAR and the two appropriate fulfillment branches (tracked assets via PAR/ICS; plain supplies via RIS), including a documented variance case. No isolated disposable database is configured, so this remains untested against operational records.
+
+### GAM Appendix 61 PO layout review — 2026-12-17
+
+**Reference:** [Appendix 61 - PO.xls](./coa-gam-reference/Appendix%2061%20-%20PO.xls), supplied with the project. Its 57-row portrait form was inspected, including field labels and the six-column item table. Official context: [COA Circular 2015-007 prescribing the GAM](https://www.coa.gov.ph/wpfd_file/coa-circular-no-2015-007-october-22-2015/).
+
+**Result: the printable PO layout has been reshaped to replicate the supplied Appendix 61 form.** The authenticated existing PO preview was opened read-only after the change; no record was modified. The form now follows the supplied page hierarchy: Appendix marker/title/entity, paired supplier and PO header fields, paired delivery/payment fields, six-column Stock/Property No.–Unit–Description–Quantity–Unit Cost–Amount grid with template-height blank rows, total-in-words and numeric total, penalty clause, side-by-side supplier/authorized-official signature blocks, and the Fund Cluster/Funds Available/ORS-BURS footer. It uses a portrait Letter print page. The encoder remains a practical data-entry screen, not a paper-form replica.
+
+| Data behavior | Result / limitation |
+|---|---|
+| Payment term | Blank on print; no payment-term entry exists in the encoder/database, so it remains blank until an optional input is implemented. No default phrase is substituted. |
+| Missing values | Print lines remain blank for values not captured by SPAMS, including funds available and ORS/BURS number/date/amount. The previous incorrect fund-name-as-funds-available and PO-total-as-ORS-amount substitutions are removed. |
+| Stored values | Supplier name/address/TIN, PO number/date, mode, place of delivery, derived delivery date/term, selected fund cluster, unit, item classification followed by ` - ` and description, quantities and prices print from existing data. The classification is read from the PO line's `classification_id`; no separate item-name field is used in the printout. The supplier name appears in uppercase above the Conforme signature line; the signature and date remain blank for supplier completion. The authorized official/signatory identity is left for the paper signature rather than guessed. |
+| Scope | The print layout remains in `purchase_orders/view.php` and `assets/css/app.css`. Long descriptions wrap and may extend the printout to additional pages. |
+
+This is a layout replica of the supplied workbook, not certification that every Appendix 61 business value is captured digitally. After the user's screenshot showed the form markup with stale/default styling, the PO preview's stylesheet URL was versioned from the CSS file modification time to force browsers to fetch the updated rules; item-column widths were also adjusted to match the workbook's proportions. Supply/Accounting should confirm whether the current derived delivery-date wording is acceptable and whether payment-term/ORS certification values should later be captured in SPAMS or completed on paper.
+
+| Area | Finding / result | Evidence and next step |
+|---|---|---|
+| PO/catalog description length | **Expanded and migrations applied** | PO create, edit, legacy list POST, catalog quick-add, stock-catalog forms, and receiving validation now allow up to 65,535 characters. Migrations 142 and 143 upgraded PO, receiving actual-description, and stock-catalog description columns to `MEDIUMTEXT`; both migration runners verified their resulting types in `spamsdb`. Existing text was preserved by the column type conversions. No live PO/receiving/catalog item was saved. |
+| PO edit status enforcement | **Fixed in code; lint passed** | `edit.php` now applies the same editability rule as the PO list on request load and rechecks the current status under a row lock inside the update transaction. This prevents direct-request bypasses and rejects a status change racing with a stale edit form. No POST was attempted. |
+| Supply catalog identity in PO encoding | **Implemented; lint/diagnostics passed** | The PO supply selector now shows stock number, item name, and a description preview so close variants can be distinguished. Descriptions are read-only from the selected catalog item; a different variant is added as a distinct catalog item and receives a new generated stock number. Exact duplicate catalog entries prompt the encoder to select the existing number. Identity fields cannot be changed after the entry is referenced by any PO or stock row; the bulk catalog importer also rejects identity changes under an existing stock number. No catalog item was created or edited. |
+| Supply stock number on RIS | **Fixed in code; lint passed** | Receiving RIS now displays the catalog stock number. Issuance/distribution RIS uses the catalog stock number when available and keeps the internal stock-row reference only as a legacy/non-catalog fallback. No RIS was printed or saved. |
+| Receiving tracked-unit counts | **Whole-unit rule implemented** | Delivered, accepted, and rejected quantities for equipment/semi-expendables now use `step="1"` and are rejected server-side if fractional; supply quantities retain `step="0.01"`. This aligns tracked identity rows with one row per accepted unit. PHP syntax passed; no receiving was posted. |
+| Receiving COA/security checks | **Static checks look consistent** | Receiving uses the active property threshold/classification helpers and has request schemas, CSRF checks, role checks, prepared statements, and transactional persistence. No end-to-end save was tested. |
+| Live receiving page | **Empty-state guard fixed in code** | Read-only inspection showed PO `2026.05.05.003` already fully accepted; a blank receiving form was previously shown with zero remaining lines. The form is now replaced with a “No remaining items to receive” state, and fully received POs are filtered out of the selectable PO list. Direct-link and list behavior were verified in the authenticated browser; no record was saved. |
+
+**Next audit stage:** continue to Distribution (PAR/ICS) after the PO/edit and receiving findings are triaged. This is a code/browser audit, not a full live workflow certification.
+
 ## Current continuation audit — 2026-12-09
 
 **Source revision before the COA clarification checkpoint:** `b0e68a6`; migration 130 and its RPCI implementation are included in this checkpoint.

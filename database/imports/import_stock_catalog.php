@@ -94,7 +94,7 @@ $accountCodeMap['IT Equipment'] = find_id_by_name(
     'Computers & Peripherals'
 );
 
-$selectStmt = $db->prepare("SELECT id FROM stock_catalog WHERE stock_no = ? LIMIT 1");
+$selectStmt = $db->prepare("SELECT id, item_name, item_description, item_type, classification_id, account_code_id FROM stock_catalog WHERE stock_no = ? LIMIT 1");
 $insertStmt = $db->prepare("
     INSERT INTO stock_catalog (
         stock_no, item_name, item_description, item_type,
@@ -192,6 +192,14 @@ try {
 
         if ($existing) {
             $existingId = (int) $existing['id'];
+            $identityChanged = (string) $existing['item_name'] !== $itemName
+                || (string) ($existing['item_description'] ?? '') !== $itemDescription
+                || (string) $existing['item_type'] !== $itemType
+                || (int) ($existing['classification_id'] ?? 0) !== (int) $classificationId
+                || (int) ($existing['account_code_id'] ?? 0) !== (int) $accountCodeId;
+            if ($identityChanged) {
+                throw new RuntimeException('Import row changes the identity for stock number ' . $stockNo . '. Assign a new stock number to the distinct catalog item.');
+            }
             $updateStmt->bind_param(
                 'sssiii',
                 $itemName,

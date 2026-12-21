@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../../app/config/init.php';
 
 require_role('Administrator', 'Supply Officer');
@@ -134,8 +134,8 @@ if ($db) {
                         'semi_expendable_type' => ['type' => 'enum', 'enum' => ['', 'high_value', 'low_value']],
                         'stock_catalog_id' => ['type' => 'int', 'min' => 0],
                         'account_code_id' => ['type' => 'int', 'min' => 1],
-                        'classification_id' => ['type' => 'int', 'min' => 0],
-                        'item_description' => ['type' => 'string', 'max' => 16383],
+                        'classification_id' => ['type' => 'int', 'min' => 1, 'required' => true],
+                        'item_description' => ['type' => 'string', 'max' => 65535],
                         'quantity' => ['type' => 'float', 'max' => 999999999999.99],
                         'unit_of_measure_id' => ['type' => 'int', 'min' => 1],
                         'unit_cost' => ['type' => 'float', 'max' => 999999999999.99],
@@ -362,7 +362,9 @@ if ($db) {
                                 }
                             }
 
-                            if ($classificationId !== '') {
+                            if ($classificationId === '') {
+                                add_form_error($errors, $fieldErrors, $summaryErrors, $lineFieldPrefix . '[classification_id]', 'Item classification is required on line ' . $lineNo . '.');
+                            } else {
                                 $matchedClassification = null;
                                 foreach ($classifications as $classification) {
                                     if ((int) ($classification['id'] ?? 0) === (int) $classificationId) {
@@ -821,11 +823,11 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                                 Select from Stock Catalog
                                                 <span class="text-muted fw-normal" id="editorCatalogMeta">required for supplies</span>
                                             </label>
-                                            <select class="form-select form-select-sm" id="editorCatalogSearch" data-placeholder="Search stock no. or item name...">
+                                            <select class="form-select form-select-sm" id="editorCatalogSearch" data-placeholder="Search stock no., name, or description...">
                                                 <option value="">-- Type to search catalog --</option>
                                             </select>
                                             <div id="editorCatalogHint" class="small text-muted mt-1" style="display:none;">
-                                                Catalog defaults loaded. You can still refine the PO description below if needed.
+                                                The catalog description and stock number identify this supply. Add a separate catalog item for a different variant.
                                             </div>
                                             <div class="mt-2 workspace-actions workspace-toolbar-cluster">
                                                 <button type="button" class="btn btn-outline-secondary btn-sm ua-style-font-size-12px-e71ae94" id="openCatalogQuickAdd">
@@ -847,7 +849,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                         </div>
 
                                         <div class="mb-3">
-                                            <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-muted ua-style-font-size-10px-0c8a27e">(optional)</span></label>
+                                            <label class="form-label ua-style-font-size-11px-e48b058">Item Classification <span class="text-danger">*</span></label>
                                             <select class="form-select form-select-sm ua-style-font-size-13px-9e6595f" id="editorClassification"></select>
                                             <input type="text" class="form-control form-control-sm bg-light" id="editorClassificationText" style="font-size:13px; display:none;" readonly>
                                             <div class="mt-2">
@@ -934,7 +936,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Add Catalog Item</h5>
+                <h5 class="modal-title">Add Supply Catalog Item</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -954,7 +956,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     </div>
                     <div class="col-12">
                         <label for="quickAddDescription" class="form-label">Description</label>
-                        <textarea class="form-control" id="quickAddDescription" rows="3"></textarea>
+                        <textarea class="form-control" id="quickAddDescription" rows="3" maxlength="65535"></textarea>
+                        <div class="form-text">Use the full canonical description for this supply variant. SPAMS assigns a new stock number when you save.</div>
                     </div>
                     <div class="col-md-6">
                         <label for="quickAddAccountCode" class="form-label">Account Code <span class="text-danger">*</span></label>
@@ -1233,7 +1236,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function lineIsComplete(line) {
         if (!line) return false;
         var hasCatalog = !lineUsesCatalog(line) || (line.stock_catalog_id || '') !== '';
-        return hasCatalog && (line.account_code_id || '') !== '' && (String(line.item_description || '').trim() !== '') && (parseFloat(line.quantity || 0) > 0);
+        return hasCatalog && (String(line.classification_id || '').trim() !== '') && (line.account_code_id || '') !== '' && (String(line.item_description || '').trim() !== '') && (parseFloat(line.quantity || 0) > 0);
     }
     function typeBadgeClass(t) { if (t === 'equipment') return 'bg-warning text-dark'; if (t === 'semi_expendable') return 'bg-primary'; if (t === 'supply') return 'bg-success'; return 'bg-secondary'; }
     function typeLabel(t) { if (t === 'equipment') return 'Equipment'; if (t === 'semi_expendable') return 'Semi-Expendable'; return 'Supply'; }
@@ -1319,7 +1322,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el.editorWorkflowHelp) {
             if (usesCatalog) {
                 el.editorWorkflowHelp.className = 'alert alert-success border py-2 px-3 mb-3';
-                el.editorWorkflowHelp.innerHTML = '<strong>Supply workflow:</strong> select an item from the stock catalog, then adjust the PO description if the hard copy adds extra details.';
+                el.editorWorkflowHelp.innerHTML = '<strong>Supply identity:</strong> the selected catalog description and stock number stay together. Use <em>Add to Catalog</em> for a different variant; SPAMS assigns its stock number.';
             } else if (line.item_type === 'semi_expendable') {
                 el.editorWorkflowHelp.className = 'alert alert-primary border py-2 px-3 mb-3';
                 el.editorWorkflowHelp.innerHTML = '<strong>Manual workflow:</strong> encode this semi-expendable item directly from the hard copy PO. HV/LV will be computed from unit cost.';
@@ -1355,7 +1358,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         if (el.editorDescriptionHint) {
             el.editorDescriptionHint.textContent = usesCatalog
-                ? 'This description comes directly from the selected stock catalog item.'
+                ? 'This exact catalog description identifies the supply. Select or add a separate catalog item for a different variant.'
                 : 'Paste the hard copy PO description/specification here, even if it is long.';
         }
         if (el.editorDescription) {
@@ -1402,14 +1405,18 @@ document.addEventListener('DOMContentLoaded', function () {
             var opt = document.createElement('option');
             opt.value = ci.id;
             opt.setAttribute('data-item', JSON.stringify(ci));
-            opt.textContent = (ci.stock_no || 'NO-STOCK-NO') + ' - ' + ci.item_name + ' [' + typeLabel(ci.item_type) + ']';
+            var description = String(ci.item_description || '').trim();
+            var descriptionPreview = description.length > 120 ? description.slice(0, 117) + '...' : description;
+            opt.title = description;
+            opt.textContent = (ci.stock_no || 'NO-STOCK-NO') + ' - ' + ci.item_name
+                + (descriptionPreview ? ' — ' + descriptionPreview : '') + ' [' + typeLabel(ci.item_type) + ']';
             if (String(ci.id) === String(selectedId)) opt.selected = true;
             sel.appendChild(opt);
         });
         if (window.jQuery && jQuery.fn.select2) {
             var $sel = window.jQuery(sel);
             if ($sel.hasClass('select2-hidden-accessible')) $sel.select2('destroy');
-            $sel.select2({ placeholder: 'Search stock no. or item name...', allowClear: true, width: '100%', dropdownParent: window.jQuery(document.body) });
+            $sel.select2({ placeholder: 'Search stock no., name, or description...', allowClear: true, width: '100%', dropdownParent: window.jQuery(document.body) });
         }
     }
 
@@ -1475,10 +1482,10 @@ document.addEventListener('DOMContentLoaded', function () {
             syncLineMode(ln);
             ln.semi_expendable_type = lineNeedsSemiType(ln) ? getSemiType(ln.unit_cost || 0) : '';
             ln.is_complete = lineIsComplete(ln); if (ln.is_complete) done++; sum += parseFloat(ln.line_total || 0);
-            if (currentFilter === 'done' && !ln.is_complete) continue; if (currentFilter === 'empty' && ln.is_complete) continue; if (currentFilter === 'supply' && ln.item_type !== 'supply') continue; if (currentFilter === 'semi_expendable' && ln.item_type !== 'semi_expendable') continue; if (currentFilter === 'equipment' && ln.item_type !== 'equipment') continue; var searchBlob = [ln.item_description || '', ln.item_type || '', classificationNameById(ln.classification_id || ''), uomLabelById(ln.unit_of_measure_id || ''), accountCodeLabelById(ln.account_code_id || '')].join(' ').toLowerCase(); if (searchTerm && searchBlob.indexOf(searchTerm) === -1) continue;
+            if (currentFilter === 'done' && !ln.is_complete) continue; if (currentFilter === 'empty' && ln.is_complete) continue; if (currentFilter === 'supply' && ln.item_type !== 'supply') continue; if (currentFilter === 'semi_expendable' && ln.item_type !== 'semi_expendable') continue; if (currentFilter === 'equipment' && ln.item_type !== 'equipment') continue; var searchBlob = [ln.item_name || '', ln.item_description || '', ln.item_type || '', classificationNameById(ln.classification_id || ''), uomLabelById(ln.unit_of_measure_id || ''), accountCodeLabelById(ln.account_code_id || '')].join(' ').toLowerCase(); if (searchTerm && searchBlob.indexOf(searchTerm) === -1) continue;
             var dotColor = (i === activeIndex) ? '#0d6efd' : (ln.is_complete ? '#198754' : '#adb5bd');
             var badgeClass = (ln.item_type === 'equipment') ? 'text-bg-warning-subtle' : (ln.item_type === 'semi_expendable' ? 'text-bg-primary-subtle' : 'text-bg-success-subtle');
-            var shortType = typeShortLabel(ln.item_type); var desc = (ln.item_description || 'New item'); var classificationName = classificationNameById(ln.classification_id || ''); var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '-';
+            var shortType = typeShortLabel(ln.item_type); var classificationName = classificationNameById(ln.classification_id || ''); var desc = classificationName ? (classificationName + ' - ' + (ln.item_description || '')) : (ln.item_description || 'New item'); var amt = (parseFloat(ln.line_total || 0) !== 0) ? formatNumber(ln.line_total) : '-';
             var row = document.createElement('div'); row.className = 'po-line-list-item'; row.setAttribute('data-index', i);
             row.style.cssText = 'display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; border:0.5px solid transparent;';
             row.innerHTML = '<span class="ua-style-width-20px-text-align-center-color-var-bs--2edecac">' + (i+1) + '</span>' +
@@ -2023,7 +2030,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 stock_catalog_id: String(item.stock_catalog_id || ''),
                 account_code_id: String(item.account_code_id || ''),
                 classification_id: String(item.classification_id || ''),
-                item_description: String(item.item_description || '').slice(0, 16383),
+                item_description: String(item.item_description || '').slice(0, 65535),
                 quantity: quantity,
                 unit_of_measure_id: String(item.unit_of_measure_id || ''),
                 unit_cost: unitCost,
