@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../app/config/init.php';
 
 require_role('Administrator', 'Supply Officer');
+$poWorkbenchPreview = true;
 
 function po_status_badge(string $status): string {
     $status = ($status ?? '') === '' ? 'encoded' : $status;
@@ -588,6 +589,22 @@ if (($_GET['export'] ?? '') === 'csv') {
             ];
         }
     );
+}
+
+if ($poWorkbenchPreview) {
+    $page_title = 'Purchase Orders';
+    $page_header_action = [
+        'label' => 'Encode Purchase Order',
+        'href' => base_url('modules/purchase_orders/create.php'),
+    ];
+    $pageTitle = $page_title;
+    $body_class = 'po-workbench-preview';
+    require_once __DIR__ . '/../../includes/header.php';
+    require_once __DIR__ . '/../../includes/sidebar.php';
+    require_once __DIR__ . '/../../includes/topbar.php';
+    require __DIR__ . '/workbench_list.php';
+    require_once __DIR__ . '/../../includes/footer.php';
+    return;
 }
 
 $page_header_action = [

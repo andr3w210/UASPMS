@@ -757,3 +757,74 @@ body.ua-auth > .text-center.text-secondary {
         margin: 0.5rem 0.5rem 0;
     }
 }
+
+/* Shared row actions: three primary icon controls and a compact overflow menu. */
+.spams-row-actions {
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    justify-content: flex-end;
+    white-space: nowrap;
+}
+
+.spams-row-action-icon {
+    align-items: center;
+    display: inline-flex;
+    height: 2.125rem;
+    justify-content: center;
+    min-height: 2.125rem;
+    min-width: 2.125rem;
+    padding: 0.25rem;
+    width: 2.125rem;
+}
+
+.spams-row-action-icon::after {
+    display: none;
+}
+
+.spams-row-action-icon i {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.spams-row-action-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.spams-row-actions-overflow .dropdown-menu {
+    max-height: min(70vh, 28rem);
+    min-width: 11rem;
+    overflow-y: auto;
+    z-index: 1080;
+}
+
+.spams-row-actions-overflow .dropdown-item {
+    align-items: center;
+    display: flex;
+    min-height: 2.5rem;
+    white-space: nowrap;
+}
+
+.spams-row-actions-overflow form {
+    margin: 0;
+}
+
+.spams-row-actions-overflow .dropdown-item:focus-visible,
+.spams-row-actions-overflow .dropdown-item:hover {
+    outline-offset: -2px;
+}
+
+@media (max-width: 575.98px) {
+    .spams-row-actions {
+        gap: 0.2rem;
+    }
+
+    .spams-row-action-icon {
+        height: 2.5rem;
+        min-height: 2.5rem;
+        min-width: 2.5rem;
+        width: 2.5rem;
+    }
+}

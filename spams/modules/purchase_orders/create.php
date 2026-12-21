@@ -1,10 +1,13 @@
 <?php
 require_once __DIR__ . '/../../app/config/init.php';
+$poWorkbenchPreview = true;
+$poIndexRoute = 'modules/purchase_orders/index.php';
 
 require_role('Administrator', 'Supply Officer');
 
 $db = db();
 $page_title = 'Encode Purchase Order';
+$body_class = $poWorkbenchPreview ? 'po-workbench-preview' : '';
 $flash = get_flash();
 $errors = [];
 $fieldErrors = [];
@@ -602,7 +605,7 @@ if ($db) {
                                 $db->commit();
                                 $_SESSION['po_draft_saved_user_id'] = (int) ($_SESSION['user_id'] ?? 0);
                                 set_flash('success', 'Purchase order encoded successfully.');
-                                redirect('modules/purchase_orders/index.php');
+                                redirect($poIndexRoute);
 
                             } catch (Throwable $e) {
                                 $db->rollback();
@@ -619,8 +622,18 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 
+<?php if ($poWorkbenchPreview): ?>
+<style>
+.po-preview-encode-intro{align-items:center;background:linear-gradient(115deg,#102b50,#1b5a80);border-radius:1rem;color:#fff;display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;padding:1.25rem 1.5rem}.po-preview-encode-intro p{color:rgba(255,255,255,.78)}.po-preview-encode-intro .po-preview-kicker{color:#a8e2e0}.po-preview-encode-steps{display:flex;flex-wrap:wrap;gap:.55rem}.po-preview-encode-steps a{align-items:center;background:#fff;border:1px solid #dfe7ef;border-radius:.75rem;color:#44566b;display:flex;gap:.5rem;padding:.65rem .9rem;text-decoration:none}.po-preview-encode-steps a:hover,.po-preview-encode-steps a:focus-visible{border-color:#9ebbd5;color:#12345b}.po-preview-encode-steps b{align-items:center;background:#e8f1f8;border-radius:50%;color:#1e5b91;display:inline-flex;height:1.65rem;justify-content:center;width:1.65rem}.po-workbench-preview .card{border-radius:.9rem;border-color:#dfe7ef}.po-workbench-preview .workspace-form-section{box-shadow:0 5px 18px rgba(20,44,72,.045)}.po-workbench-preview #poPreviewHeader,.po-workbench-preview #poPreviewItems{scroll-margin-top:6rem}
+</style>
+<?php endif; ?>
+
 <section class="row g-4 page-section mx-0">
     <div class="col-12">
+        <?php if ($poWorkbenchPreview): ?>
+            <section class="po-preview-encode-intro mb-3"><div><span class="po-preview-kicker">Purchase Orders</span><h1 class="h3 mt-2 mb-1">Encode a Purchase Order</h1><p class="mb-0">Enter the PO header, add the ordered items, then review the total before saving.</p></div><a class="btn btn-outline-secondary" href="<?php echo h(base_url($poIndexRoute)); ?>">Back to PO queue</a></section>
+            <nav class="po-preview-encode-steps mb-3" aria-label="Encoding steps"><a href="#poPreviewHeader"><b>1</b> PO details</a><a href="#poPreviewItems"><b>2</b> Items & quantities</a><a href="#poPreviewReview"><b>3</b> Review & save</a></nav>
+        <?php endif; ?>
         <div class="card">
             <div class="card-body p-4">
                 <div class="workspace-header mb-3">
@@ -663,7 +676,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                             </div>
                                         </div>
 
-                                        <div class="row g-3 workspace-filter-panel po-header-panel mb-4">
+                                        <div class="row g-3 workspace-filter-panel po-header-panel mb-4" id="poPreviewHeader">
                         <div class="col-md-4">
                             <label for="po_number" class="form-label">Hard Copy PO Number</label>
                             <input type="text" class="form-control" id="po_number" name="po_number" value="<?php echo h(strpos((string) $form['po_number'], 'NO-PO-') === 0 ? '' : $form['po_number']); ?>" placeholder="Leave blank if none">
@@ -738,7 +751,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
                     </div>
 
-                    <div class="workspace-header mb-3 mt-4">
+                    <div class="workspace-header mb-3 mt-4" id="poPreviewItems">
                         <div class="workspace-header-copy">
                             <h6 class="mb-0">PO Items</h6>
                         </div>
@@ -906,7 +919,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                     <div id="poHiddenInputs"></div>
 
-                    <div class="workspace-sticky-bar">
+                    <div class="workspace-sticky-bar" id="poPreviewReview">
                         <div class="workspace-header">
                             <div class="workspace-header-copy">
                                 <span class="text-muted small" id="footerLineCount">0 line(s)</span>

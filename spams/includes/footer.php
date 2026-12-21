@@ -33,6 +33,7 @@
 <script src="<?php echo base_url('assets/vendor/tabler/jquery/jquery.min.js'); ?>"></script>
 <script src="<?php echo base_url('assets/vendor/tabler/select2/select2.min.js'); ?>"></script>
 <script src="<?php echo base_url('assets/js/app.js?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/js/app.js'))); ?>"></script>
+<script src="<?php echo base_url('assets/js/row-actions.js?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/js/row-actions.js'))); ?>"></script>
 <script src="<?php echo base_url('assets/js/confirm.js?v=' . rawurlencode((string) filemtime(__DIR__ . '/../assets/js/confirm.js'))); ?>"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {

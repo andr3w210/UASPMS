@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__ . '/../../app/config/init.php';
+$poWorkbenchPreview = true;
+$poListRoute = 'modules/purchase_orders/index.php';
+$poEditRoute = 'modules/purchase_orders/edit.php';
 
 require_role('Administrator', 'Supply Officer');
 
@@ -228,7 +231,7 @@ if (($purchaseOrder['status'] ?? '') === 'completed') {
 } elseif (($purchaseOrder['status'] ?? '') === 'cancelled') {
     $poWorkflowStep = 'No Next Action';
     $poWorkflowNote = 'This purchase order is cancelled and should remain available for record review only.';
-    $poWorkflowHref = base_url('modules/purchase_orders/index.php?status=cancelled');
+    $poWorkflowHref = base_url($poListRoute . '?status=cancelled');
     $poWorkflowTone = 'secondary';
 } elseif (($purchaseOrder['status'] ?? '') === 'partial' || $receivingsForPo) {
     $poWorkflowStep = 'Continue Receiving';
@@ -260,7 +263,7 @@ $displayPoNumber = strpos((string) ($purchaseOrder['po_number'] ?? ''), 'NO-PO-'
     <div class="po-print-toolbar d-print-none">
         <div class="container-fluid d-flex justify-content-between align-items-center gap-3">
             <div>
-                <div class="fw-semibold">Purchase Order Preview</div>
+                <div class="fw-semibold">Purchase Order</div>
                 <small class="text-muted"><?php echo h($displayPoNumber !== '' ? $displayPoNumber . ' | ' . $purchaseOrder['system_reference'] : $purchaseOrder['system_reference']); ?></small>
                 <?php $poEntryStatus = (string) ($purchaseOrder['po_entry_status'] ?? (!empty($purchaseOrder['is_partial_entry']) ? 'partial' : 'full')); ?>
                 <?php if ($poEntryStatus === 'property_items_complete'): ?>
@@ -270,9 +273,9 @@ $displayPoNumber = strpos((string) ($purchaseOrder['po_number'] ?? ''), 'NO-PO-'
                 <?php endif; ?>
             </div>
             <div class="d-flex gap-2 flex-wrap justify-content-end">
-                <a href="<?php echo base_url('modules/purchase_orders/index.php'); ?>" class="btn btn-outline-secondary">Back</a>
+                <a href="<?php echo base_url($poListRoute); ?>" class="btn btn-outline-secondary">Back</a>
                 <?php if (!empty($purchaseOrder['is_partial_entry']) && ($purchaseOrder['status'] ?? '') !== 'cancelled'): ?>
-                    <a href="<?php echo base_url('modules/purchase_orders/edit.php?id=' . (int) $purchaseOrder['id']); ?>" class="btn btn-outline-secondary">Edit / Add Items</a>
+                    <a href="<?php echo base_url($poEditRoute . '?id=' . (int) $purchaseOrder['id']); ?>" class="btn btn-outline-secondary">Edit / Add Items</a>
                 <?php endif; ?>
                 <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
                 <?php if (!empty($purchaseOrder['expected_delivery_date'])

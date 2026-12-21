@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../../app/config/init.php';
+$poWorkbenchPreview = true;
+$poIndexRoute = 'modules/purchase_orders/index.php';
 
 require_role('Administrator', 'Supply Officer');
 
@@ -146,7 +148,7 @@ if (!$db) {
         $errors[] = 'Purchase order not found.';
     } elseif (!po_edit_is_allowed($existingPo)) {
         set_flash('error', 'This purchase order is no longer available for editing.');
-        redirect('modules/purchase_orders/index.php');
+        redirect($poIndexRoute);
     } else {
         $form = [
             'id' => (int) $existingPo['id'],
@@ -825,7 +827,7 @@ if (!$db) {
 
                     $db->commit();
                     set_flash('success', 'Purchase order updated successfully.');
-                    redirect('modules/purchase_orders/index.php');
+                    redirect($poIndexRoute);
                 } catch (Throwable $e) {
                     $db->rollback();
                     error_log('Purchase order update failed for ID ' . $id . ': ' . $e->getMessage());
@@ -845,16 +847,27 @@ if (!$db) {
 $page_title = $form['system_reference'] !== ''
     ? 'Edit Purchase Order - ' . $form['system_reference']
     : 'Edit Purchase Order';
+$body_class = $poWorkbenchPreview ? 'po-workbench-preview' : '';
 
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 
+<?php if ($poWorkbenchPreview): ?>
+<style>
+.po-preview-encode-intro{align-items:center;background:linear-gradient(115deg,#102b50,#1b5a80);border-radius:1rem;color:#fff;display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between;padding:1.25rem 1.5rem}.po-preview-encode-intro p{color:rgba(255,255,255,.78)}.po-preview-encode-intro .po-preview-kicker{color:#a8e2e0}.po-preview-encode-steps{display:flex;flex-wrap:wrap;gap:.55rem}.po-preview-encode-steps a{align-items:center;background:#fff;border:1px solid #dfe7ef;border-radius:.75rem;color:#44566b;display:flex;gap:.5rem;padding:.65rem .9rem;text-decoration:none}.po-preview-encode-steps a:hover,.po-preview-encode-steps a:focus-visible{border-color:#9ebbd5;color:#12345b}.po-preview-encode-steps b{align-items:center;background:#e8f1f8;border-radius:50%;color:#1e5b91;display:inline-flex;height:1.65rem;justify-content:center;width:1.65rem}.po-workbench-preview .card{border-radius:.9rem;border-color:#dfe7ef}.po-workbench-preview #poPreviewHeader,.po-workbench-preview #poPreviewItems{scroll-margin-top:6rem}
+</style>
+<?php endif; ?>
+
 <section class="row g-4">
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
+                <?php if ($poWorkbenchPreview): ?>
+                    <section class="po-preview-encode-intro mb-3"><div><span class="po-preview-kicker">Purchase Orders</span><h1 class="h3 mt-2 mb-1">Review and update this PO</h1><p class="mb-0">Changes continue to use the existing PO validation and item rules.</p></div><a class="btn btn-outline-secondary" href="<?php echo h(base_url($poIndexRoute)); ?>">Back to PO queue</a></section>
+                    <nav class="po-preview-encode-steps mb-3" aria-label="Editing steps"><a href="#poPreviewHeader"><b>1</b> PO details</a><a href="#poPreviewItems"><b>2</b> Items & quantities</a><a href="#poPreviewReview"><b>3</b> Review & save</a></nav>
+                <?php endif; ?>
                 <h5 class="card-title mb-3">Edit Purchase Order</h5>
 
                 <?php if (!empty($errors)): ?>
@@ -873,7 +886,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <input type="hidden" name="action" value="update">
                     <div id="purchaseOrderFormSummary" class="alert alert-danger d-none mb-3" role="alert" aria-live="polite"></div>
 
-                    <div class="row g-3">
+                    <div class="row g-3" id="poPreviewHeader">
                         <div class="col-md-4">
                             <label for="po_number" class="form-label">Hard Copy PO Number</label>
                             <input type="text" class="form-control" id="po_number" name="po_number" value="<?php echo h(strpos((string) $form['po_number'], 'NO-PO-') === 0 ? '' : $form['po_number']); ?>" placeholder="Leave blank if none">
@@ -940,7 +953,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 mt-4" id="poPreviewItems">
                         <h6 class="mb-0">PO Items</h6>
                         <div class="d-flex gap-2 flex-wrap justify-content-end">
                             <button class="btn btn-success btn-sm add-line-btn" type="button" data-type="supply">+ Supply</button>
@@ -1083,7 +1096,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 
                     <div id="poHiddenInputs"></div>
 
-                    <div class="ua-style-position-sticky-bottom-0-z-index-10-backgr-6d5c2bf">
+                    <div class="ua-style-position-sticky-bottom-0-z-index-10-backgr-6d5c2bf" id="poPreviewReview">
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <span class="text-muted small" id="footerLineCount">0 line(s)</span>
                             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -1570,7 +1583,7 @@ document.addEventListener('DOMContentLoaded', function () {
         buildHiddenInputs();
     }
 
-    function loadLineEditor(index) { if (poLines.length === 0) { el.editorEmpty.style.display = ''; el.editorContent.style.display = 'none'; activeIndex = -1; renderLineList(); return; } activeIndex = index; var line = poLines[index]; syncLineMode(line); el.editorEmpty.style.display = 'none'; el.editorContent.style.display = ''; el.editorLineLabel.textContent = 'Line ' + (index + 1); el.editorTypeBadge.className = 'badge ' + typeBadgeClass(line.item_type); el.editorTypeBadge.textContent = typeLabel(line.item_type); updateSemiTypeBadge(line); el.editorLineCounter.textContent = (index + 1) + ' of ' + poLines.length; populateCatalogSelect(line.stock_catalog_id || ''); updateEditorMode(line); rebuildAccountCodeSelect(line.item_type, line.account_code_id); rebuildClassificationSelect(line.item_type, line.classification_id); rebuildUomSelect(line.unit_of_measure_id); updateEditorMode(line); if (lineUsesCatalog(line) && !line.item_description && line.stock_catalog_id) { for (var ciIdx = 0; ciIdx < catalogItems.length; ciIdx++) { if (String(catalogItems[ciIdx].id) === String(line.stock_catalog_id)) { line.item_description = catalogItems[ciIdx].item_description || catalogItems[ciIdx].item_name || ''; break; } } } el.editorDescription.value = line.item_description || '' el.editorQty.value = line.quantity || '1'; el.editorUnitCost.value = line.unit_cost || '0.00'; el.editorAmount.textContent = formatNumber(line.line_total || 0); var isExistingLine = isPartialMode && !!line.is_existing; ['editorDescription','editorQty','editorUnitCost'].forEach(function(id){ var n = document.getElementById(id); if (n) { n.disabled = isExistingLine; n.readOnly = false; } }); if (el.editorCatalogSearch) el.editorCatalogSearch.disabled = isExistingLine; if (el.editorAccountCode) el.editorAccountCode.disabled = isExistingLine; if (el.editorClassification) el.editorClassification.disabled = isExistingLine; if (el.editorUom) el.editorUom.disabled = isExistingLine; if (el.editorDeleteLine) el.editorDeleteLine.style.display = isExistingLine ? 'none' : ''; if (isExistingLine && el.editorWorkflowHelp) { el.editorWorkflowHelp.className = 'alert alert-secondary border py-2 px-3 mb-3'; el.editorWorkflowHelp.textContent = 'Existing item \u2014 read only. Items already in the PO cannot be modified.'; } el.editorPrev.disabled = (index === 0); el.editorNext.disabled = (index === poLines.length - 1); var done = poLines.filter(lineIsComplete).length; var pct = poLines.length ? Math.round((done / poLines.length) * 100) : 0; el.editorProgress.style.width = pct + '%'; el.editorProgressLabel.textContent = done + ' / ' + poLines.length + ' completed'; renderLineList(); if (window.SPAMS && typeof window.SPAMS.initSelect2 === 'function') window.SPAMS.initSelect2(document.getElementById('poLineEditor')); }
+    function loadLineEditor(index) { if (poLines.length === 0) { el.editorEmpty.style.display = ''; el.editorContent.style.display = 'none'; activeIndex = -1; renderLineList(); return; } activeIndex = index; var line = poLines[index]; syncLineMode(line); el.editorEmpty.style.display = 'none'; el.editorContent.style.display = ''; el.editorLineLabel.textContent = 'Line ' + (index + 1); el.editorTypeBadge.className = 'badge ' + typeBadgeClass(line.item_type); el.editorTypeBadge.textContent = typeLabel(line.item_type); updateSemiTypeBadge(line); el.editorLineCounter.textContent = (index + 1) + ' of ' + poLines.length; populateCatalogSelect(line.stock_catalog_id || ''); updateEditorMode(line); rebuildAccountCodeSelect(line.item_type, line.account_code_id); rebuildClassificationSelect(line.item_type, line.classification_id); rebuildUomSelect(line.unit_of_measure_id); updateEditorMode(line); if (lineUsesCatalog(line) && !line.item_description && line.stock_catalog_id) { for (var ciIdx = 0; ciIdx < catalogItems.length; ciIdx++) { if (String(catalogItems[ciIdx].id) === String(line.stock_catalog_id)) { line.item_description = catalogItems[ciIdx].item_description || catalogItems[ciIdx].item_name || ''; break; } } } el.editorDescription.value = line.item_description || ''; el.editorQty.value = line.quantity || '1'; el.editorUnitCost.value = line.unit_cost || '0.00'; el.editorAmount.textContent = formatNumber(line.line_total || 0); var isExistingLine = isPartialMode && !!line.is_existing; ['editorDescription','editorQty','editorUnitCost'].forEach(function(id){ var n = document.getElementById(id); if (n) { n.disabled = isExistingLine; n.readOnly = false; } }); if (el.editorCatalogSearch) el.editorCatalogSearch.disabled = isExistingLine; if (el.editorAccountCode) el.editorAccountCode.disabled = isExistingLine; if (el.editorClassification) el.editorClassification.disabled = isExistingLine; if (el.editorUom) el.editorUom.disabled = isExistingLine; if (el.editorDeleteLine) el.editorDeleteLine.style.display = isExistingLine ? 'none' : ''; if (isExistingLine && el.editorWorkflowHelp) { el.editorWorkflowHelp.className = 'alert alert-secondary border py-2 px-3 mb-3'; el.editorWorkflowHelp.textContent = 'Existing item \u2014 read only. Items already in the PO cannot be modified.'; } el.editorPrev.disabled = (index === 0); el.editorNext.disabled = (index === poLines.length - 1); var done = poLines.filter(lineIsComplete).length; var pct = poLines.length ? Math.round((done / poLines.length) * 100) : 0; el.editorProgress.style.width = pct + '%'; el.editorProgressLabel.textContent = done + ' / ' + poLines.length + ' completed'; renderLineList(); if (window.SPAMS && typeof window.SPAMS.initSelect2 === 'function') window.SPAMS.initSelect2(document.getElementById('poLineEditor')); }
 
     function saveCurrentLine() { if (activeIndex < 0 || activeIndex >= poLines.length) return; var ln = poLines[activeIndex]; if (isPartialMode && ln.is_existing) return; ln.stock_catalog_id = lineUsesCatalog(ln) && el.editorCatalogSearch ? (el.editorCatalogSearch.value || '') : ''; ln.account_code_id = el.editorAccountCode.value || ''; var currentClassOpt = el.editorClassification ? el.editorClassification.options[el.editorClassification.selectedIndex] : null; var currentClassType = currentClassOpt ? currentClassOpt.getAttribute('data-item-type') : ''; if (currentClassType && currentClassType !== ln.item_type) { el.editorClassification.value = ''; } ln.classification_id = el.editorClassification ? (el.editorClassification.value || '') : ''; if (lineUsesCatalog(ln)) { var supplyCatalog = null; for (var catIdx = 0; catIdx < catalogItems.length; catIdx++) { if (String(catalogItems[catIdx].id) === String(ln.stock_catalog_id)) { supplyCatalog = catalogItems[catIdx]; break; } } ln.item_description = supplyCatalog ? ((supplyCatalog.item_description || supplyCatalog.item_name || '').trim()) : ''; ln.account_code_id = supplyCatalog ? String(supplyCatalog.account_code_id || '') : ''; ln.classification_id = ln.classification_id || (supplyCatalog ? String(supplyCatalog.classification_id || '') : ''); ln.unit_of_measure_id = supplyCatalog ? String(supplyCatalog.unit_of_measure_id || '') : ''; if (el.editorDescription) { el.editorDescription.value = ln.item_description; } if (el.editorAccountCodeText) el.editorAccountCodeText.value = accountCodeLabelById(ln.account_code_id || ''); if (el.editorUomText) el.editorUomText.value = uomLabelById(ln.unit_of_measure_id || ''); } else { ln.item_description = (el.editorDescription.value || '').trim(); ln.unit_of_measure_id = el.editorUom.value || ''; } ln.quantity = el.editorQty.value || '0'; ln.unit_cost = el.editorUnitCost.value || '0'; ln.semi_expendable_type = lineNeedsSemiType(ln) ? getSemiType(ln.unit_cost) : ''; syncLineMode(ln); ln.line_total = Math.round((parseFloat(ln.quantity || 0) * parseFloat(ln.unit_cost || 0)) * 100) / 100; ln.is_complete = lineIsComplete(ln); el.editorAmount.textContent = formatNumber(ln.line_total || 0); updateSemiTypeBadge(ln); renderLineList(); updateGrandTotal(); }
 
