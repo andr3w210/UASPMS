@@ -2,7 +2,7 @@
 $page_title = 'Receiving Desk';
 $workbenchUrl = base_url('modules/receiving/index.php');
 $typeLabel = static fn(string $type): string => receiving_type_label($type);
-$partialPurchaseOrderCount = count(array_filter($purchaseOrders, static fn(array $po): bool => ($po['status'] ?? '') === 'partial'));
+$partialPurchaseOrderCount = (int) ($receivingQueuePartialCount ?? count(array_filter($purchaseOrders, static fn(array $po): bool => ($po['status'] ?? '') === 'partial')));
 ?>
 <style>
 .receiving-workbench-shell { --desk-navy: #12345b; --desk-blue: #1f5f9b; --desk-teal: #167d83; background: #f3f6fa; display: grid; gap: 1.15rem; margin: -1rem -1.25rem; min-height: calc(100vh - 6rem); padding: 1.25rem; }
@@ -23,6 +23,9 @@ $partialPurchaseOrderCount = count(array_filter($purchaseOrders, static fn(array
 .receiving-workbench-grid { display: grid; gap: 1rem; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); }
 .receiving-workbench-card { background: #fff; border: 1px solid #e0e7ef; border-radius: 1rem; box-shadow: 0 5px 20px rgba(20, 44, 72, .045); min-width: 0; padding: 1.15rem; }
 .receiving-workbench-po-list { display: grid; gap: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.receiving-workbench-queue-filters { align-items: end; background: #f5f8fb; border: 1px solid #e2eaf2; border-radius: .85rem; display: grid; gap: .75rem; grid-template-columns: minmax(230px, 1fr) minmax(190px, 260px) auto; padding: .85rem; }
+.receiving-workbench-queue-filters .form-label { color: #52647a; margin-bottom: .35rem; }
+.receiving-workbench-pagination { align-items: center; border-top: 1px solid #e5ebf1; display: flex; flex-wrap: wrap; gap: .8rem; justify-content: space-between; padding-top: .9rem; }
 .receiving-workbench-po { background: #fff; border: 1px solid #dce5ef; border-left: 4px solid #b6c7d9; border-radius: .85rem; color: inherit; display: block; min-height: 142px; padding: .95rem 1rem; text-decoration: none; transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
 .receiving-workbench-po:hover, .receiving-workbench-po:focus-visible { background: #f9fcff; border-color: #83a9c9; border-left-color: var(--desk-blue); box-shadow: 0 8px 22px rgba(31, 95, 155, .1); color: inherit; outline: 0; transform: translateY(-1px); }
 .receiving-workbench-po .po-number { color: var(--desk-navy); font-size: 1.02rem; font-weight: 750; letter-spacing: .01em; }
@@ -66,7 +69,7 @@ $partialPurchaseOrderCount = count(array_filter($purchaseOrders, static fn(array
 .receiving-workbench-record-table thead th { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); font-size: .74rem; white-space: nowrap; }
 .receiving-workbench-record-table td { vertical-align: middle; }
 @media (max-width: 991.98px) { .receiving-workbench-grid, .receiving-workbench-lines { grid-template-columns: 1fr; } .receiving-workbench-po-list { grid-template-columns: 1fr; } }
-@media (max-width: 767.98px) { .receiving-workbench-shell { margin: -.5rem -.75rem; padding: .75rem; } .receiving-workbench-hero { border-radius: .9rem; min-height: 0; padding: 1.25rem; } .receiving-workbench-flow { gap: .25rem; grid-template-columns: 1fr; } .receiving-workbench-flow-step { min-height: 44px; } .receiving-workbench-flow-step + .receiving-workbench-flow-step::before { display: none; } .receiving-workbench-dashboard-stats { grid-template-columns: 1fr; } .receiving-workbench-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-qty-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-input-grid { grid-template-columns: 1fr; } .receiving-workbench-detail { grid-template-columns: 1fr; } .receiving-workbench-review { bottom: .4rem; padding: .8rem; } }
+@media (max-width: 767.98px) { .receiving-workbench-shell { margin: -.5rem -.75rem; padding: .75rem; } .receiving-workbench-hero { border-radius: .9rem; min-height: 0; padding: 1.25rem; } .receiving-workbench-flow { gap: .25rem; grid-template-columns: 1fr; } .receiving-workbench-flow-step { min-height: 44px; } .receiving-workbench-flow-step + .receiving-workbench-flow-step::before { display: none; } .receiving-workbench-dashboard-stats { grid-template-columns: 1fr; } .receiving-workbench-queue-filters { grid-template-columns: 1fr; } .receiving-workbench-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-qty-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .receiving-workbench-input-grid { grid-template-columns: 1fr; } .receiving-workbench-detail { grid-template-columns: 1fr; } .receiving-workbench-review { bottom: .4rem; padding: .8rem; } }
 </style>
 <section class="container-fluid receiving-workbench-shell py-3">
     <?php if ($errors): ?>
@@ -87,12 +90,17 @@ $partialPurchaseOrderCount = count(array_filter($purchaseOrders, static fn(array
 
     <?php if (!$selectedPurchaseOrderId): ?>
         <section class="receiving-workbench-dashboard-stats" aria-label="Receiving overview">
-            <div class="receiving-workbench-dashboard-stat"><span class="receiving-workbench-dashboard-icon"><i class="bi bi-inboxes" aria-hidden="true"></i></span><span><small>POs waiting for delivery</small><strong><?php echo count($purchaseOrders); ?></strong></span></div>
+            <div class="receiving-workbench-dashboard-stat"><span class="receiving-workbench-dashboard-icon"><i class="bi bi-inboxes" aria-hidden="true"></i></span><span><small>POs waiting for delivery</small><strong><?php echo (int) $receivingQueueTotalCount; ?></strong></span></div>
             <div class="receiving-workbench-dashboard-stat"><span class="receiving-workbench-dashboard-icon"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span><span><small>Partially received</small><strong><?php echo $partialPurchaseOrderCount; ?></strong></span></div>
             <div class="receiving-workbench-dashboard-stat"><span class="receiving-workbench-dashboard-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span><span><small>Receipt records</small><strong><?php echo count($receivings); ?></strong></span></div>
         </section>
         <section class="receiving-workbench-card" aria-labelledby="receivingPoQueueHeading">
-            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3"><div><div class="small text-uppercase fw-bold text-primary mb-1">01 / Open orders</div><h2 class="h4 mb-1" id="receivingPoQueueHeading">Choose a purchase order</h2><p class="text-muted mb-0">Open a PO to view its remaining lines and record today’s delivery.</p></div><div class="input-group" style="max-width: 360px"><span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span><input class="form-control" id="receivingPoSearch" type="search" placeholder="Search PO or supplier" aria-label="Search purchase orders"></div></div>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3"><div><div class="small text-uppercase fw-bold text-primary mb-1">01 / Open orders</div><h2 class="h4 mb-1" id="receivingPoQueueHeading">Choose a purchase order</h2><p class="text-muted mb-0">Open a PO to view its remaining lines and record today’s delivery.</p></div><span class="badge rounded-pill text-bg-light border px-3 py-2"><?php echo (int) $receivingQueueTotalCount; ?> open</span></div>
+            <form method="get" action="<?php echo h($workbenchUrl); ?>" class="receiving-workbench-queue-filters mb-3" role="search">
+                <div class="receiving-workbench-queue-search"><label for="receivingPoSearch" class="form-label small fw-semibold">Search open POs</label><div class="input-group"><span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span><input class="form-control" id="receivingPoSearch" name="po_q" type="search" value="<?php echo h($receivingQueueSearch); ?>" placeholder="PO number or supplier" aria-label="Search by PO number or supplier"></div></div>
+                <div><label for="receivingPoStatus" class="form-label small fw-semibold">Delivery status</label><select class="form-select" id="receivingPoStatus" name="po_status"><option value="all" <?php echo $receivingQueueStatus === 'all' ? 'selected' : ''; ?>>All open POs</option><option value="new" <?php echo $receivingQueueStatus === 'new' ? 'selected' : ''; ?>>Not yet received</option><option value="partial" <?php echo $receivingQueueStatus === 'partial' ? 'selected' : ''; ?>>Partially received</option></select></div>
+                <div class="d-flex gap-2"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" href="<?php echo h($workbenchUrl); ?>">Reset</a></div>
+            </form>
             <?php if ($purchaseOrders): ?>
                 <div class="receiving-workbench-po-list" id="receivingWorkbenchPoList">
                     <?php foreach ($purchaseOrders as $po): ?>
@@ -103,9 +111,14 @@ $partialPurchaseOrderCount = count(array_filter($purchaseOrders, static fn(array
                         </a>
                     <?php endforeach; ?>
                 </div>
-                <div class="text-muted small mt-2 d-none" id="receivingPoSearchEmpty">No open PO matches that search.</div>
+                <?php if ($receivingQueuePageCount > 1): ?>
+                    <nav class="receiving-workbench-pagination mt-3" aria-label="Purchase order pages">
+                        <span class="small text-muted">Showing <?php echo min(($receivingQueuePage - 1) * $receivingQueuePageSize + 1, $receivingQueueFilteredCount); ?>–<?php echo min($receivingQueuePage * $receivingQueuePageSize, $receivingQueueFilteredCount); ?> of <?php echo $receivingQueueFilteredCount; ?> matching POs</span>
+                        <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary <?php echo $receivingQueuePage <= 1 ? 'disabled' : ''; ?>" <?php echo $receivingQueuePage <= 1 ? 'aria-disabled="true" tabindex="-1"' : ''; ?> href="<?php echo h($workbenchUrl . '?' . http_build_query(['po_q' => $receivingQueueSearch, 'po_status' => $receivingQueueStatus, 'po_page' => max(1, $receivingQueuePage - 1)])); ?>">Previous</a><span class="btn btn-sm btn-light disabled" aria-current="page">Page <?php echo $receivingQueuePage; ?> of <?php echo $receivingQueuePageCount; ?></span><a class="btn btn-sm btn-outline-secondary <?php echo $receivingQueuePage >= $receivingQueuePageCount ? 'disabled' : ''; ?>" <?php echo $receivingQueuePage >= $receivingQueuePageCount ? 'aria-disabled="true" tabindex="-1"' : ''; ?> href="<?php echo h($workbenchUrl . '?' . http_build_query(['po_q' => $receivingQueueSearch, 'po_status' => $receivingQueueStatus, 'po_page' => min($receivingQueuePageCount, $receivingQueuePage + 1)])); ?>">Next</a></div>
+                    </nav>
+                <?php endif; ?>
             <?php else: ?>
-                <div class="text-center py-5"><i class="bi bi-check2-circle display-6 text-success" aria-hidden="true"></i><h3 class="h6 mt-2">No outstanding PO balances</h3><p class="text-muted mb-0">Every available purchase order is fully received.</p></div>
+                <div class="text-center py-5"><i class="bi <?php echo $receivingQueueTotalCount > 0 ? 'bi-search' : 'bi-check2-circle'; ?> display-6 <?php echo $receivingQueueTotalCount > 0 ? 'text-primary' : 'text-success'; ?>" aria-hidden="true"></i><h3 class="h6 mt-2"><?php echo $receivingQueueTotalCount > 0 ? 'No POs match these filters' : 'No outstanding PO balances'; ?></h3><p class="text-muted mb-0"><?php echo $receivingQueueTotalCount > 0 ? 'Try another PO number, supplier, or delivery status.' : 'Every available purchase order is fully received.'; ?></p><?php if ($receivingQueueTotalCount > 0): ?><a class="btn btn-sm btn-outline-secondary mt-3" href="<?php echo h($workbenchUrl); ?>">Clear filters</a><?php endif; ?></div>
             <?php endif; ?>
         </section>
     <?php else: ?>
@@ -182,18 +195,6 @@ $partialPurchaseOrderCount = count(array_filter($purchaseOrders, static fn(array
 </section>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    var poSearch = document.getElementById('receivingPoSearch');
-    if (poSearch) poSearch.addEventListener('input', function () {
-        var query = poSearch.value.trim().toLowerCase();
-        var visible = 0;
-        document.querySelectorAll('.receiving-workbench-po').forEach(function (card) {
-            var show = (card.getAttribute('data-search') || '').indexOf(query) !== -1;
-            card.hidden = !show;
-            if (show) visible++;
-        });
-        document.getElementById('receivingPoSearchEmpty').classList.toggle('d-none', visible !== 0);
-    });
-
     document.querySelectorAll('[data-workbench-line]').forEach(function (button) {
         button.addEventListener('click', function () {
             var lineId = button.getAttribute('data-workbench-line');

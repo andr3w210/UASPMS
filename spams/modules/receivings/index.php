@@ -104,6 +104,18 @@ $thresholdDefaults = property_threshold_defaults();
 $semiHighValueMin = (float) $thresholdDefaults['semi_hv_min'];
 $filterPoNumber = '';
 $filterStatus = '';
+$receivingQueueSearch = $receivingWorkbenchMode ? trim((string) ($_GET['po_q'] ?? '')) : '';
+$receivingQueueSearch = function_exists('mb_substr') ? mb_substr($receivingQueueSearch, 0, 120) : substr($receivingQueueSearch, 0, 120);
+$receivingQueueStatus = trim((string) ($_GET['po_status'] ?? 'all'));
+if (!in_array($receivingQueueStatus, ['all', 'new', 'partial'], true)) {
+    $receivingQueueStatus = 'all';
+}
+$receivingQueuePage = max(1, (int) ($_GET['po_page'] ?? 1));
+$receivingQueuePageSize = 12;
+$receivingQueuePageCount = 1;
+$receivingQueueTotalCount = 0;
+$receivingQueueFilteredCount = 0;
+$receivingQueuePartialCount = 0;
 $selectedPurchaseOrder = null;
 $selectedPurchaseOrderId = (int) ($_GET['po_id'] ?? ($_POST['purchase_order_id'] ?? 0));
 $form = [
@@ -355,6 +367,27 @@ if (!$db) {
                         $po['pct'] = $po['total_qty'] > 0 ? min(100, (int) round(($po['total_received_qty'] / $po['total_qty']) * 100)) : 0;
                     }
                     unset($po);
+
+                    if ($receivingWorkbenchMode && $selectedPurchaseOrderId <= 0) {
+                        $receivingQueueTotalCount = count($purchaseOrders);
+                        $receivingQueuePartialCount = count(array_filter($purchaseOrders, static fn (array $po): bool => ($po['status'] ?? '') === 'partial'));
+                        if ($receivingQueueSearch !== '') {
+                            $purchaseOrders = array_values(array_filter($purchaseOrders, static function (array $po) use ($receivingQueueSearch): bool {
+                                $searchable = (string) ($po['po_number'] ?? '') . ' ' . (string) ($po['supplier_name'] ?? '');
+                                return function_exists('mb_stripos')
+                                    ? mb_stripos($searchable, $receivingQueueSearch) !== false
+                                    : stripos($searchable, $receivingQueueSearch) !== false;
+                            }));
+                        }
+                        if ($receivingQueueStatus !== 'all') {
+                            $statusToMatch = $receivingQueueStatus === 'new' ? 'encoded' : 'partial';
+                            $purchaseOrders = array_values(array_filter($purchaseOrders, static fn (array $po): bool => ($po['status'] ?? '') === $statusToMatch));
+                        }
+                        $receivingQueueFilteredCount = count($purchaseOrders);
+                        $receivingQueuePageCount = max(1, (int) ceil($receivingQueueFilteredCount / $receivingQueuePageSize));
+                        $receivingQueuePage = min($receivingQueuePage, $receivingQueuePageCount);
+                        $purchaseOrders = array_slice($purchaseOrders, ($receivingQueuePage - 1) * $receivingQueuePageSize, $receivingQueuePageSize);
+                    }
                 }
     $brandResult = $db->query("SELECT id, brand_name FROM brands WHERE is_active = 1 ORDER BY brand_name ASC");
     if ($brandResult) {

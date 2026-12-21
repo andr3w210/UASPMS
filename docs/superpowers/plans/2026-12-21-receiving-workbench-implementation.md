@@ -41,7 +41,7 @@
 
 **Files:** Create `spams/modules/receiving/workbench.php`.
 
-- [x] Render a PO queue, selected-PO summary, compact receipt header, responsive single-active-line delivery editor, live review summary, and submit control.
+- [x] Render a searchable/filterable PO queue with 12-card pagination, selected-PO summary, compact receipt header, responsive single-active-line delivery editor, live review summary, and submit control.
 - [x] Keep every submitted field name and required detail input compatible with the shared handler.
 - [x] Render saved receipt history and no-data states with links to new detail plus existing authorized IAR/correction and downstream RIS/distribution routes.
 - [x] Provide keyboard-operable line navigation and preserve all entry values while switching lines.
@@ -65,4 +65,5 @@
 
 - PHP lint passed for the changed Receiving controller, detail route, navigation, and new workbench route/view files.
 - Browser review covered PO queue, entry form, accepted-quantity detail row expansion, live summary updates, paginated history, downstream actions, and saved receipt detail. No receipt was submitted.
+- Browser review also confirmed PO search/filter values and the no-match state; PO pagination is configured at 12 cards per page.
 - No database migration or test suite run was needed for this UI/controller-routing slice.

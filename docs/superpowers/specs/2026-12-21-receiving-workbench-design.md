@@ -13,7 +13,7 @@ Build a new, complete Receiving module that is easier to navigate for receiving 
 
 ## Proposed user flow
 
-1. **Choose a PO:** show only POs with remaining quantities, searchable by PO number or supplier, with status and receipt progress. Selecting a PO previews its supplier and remaining lines.
+1. **Choose a PO:** show only POs with remaining quantities, searchable by PO number or supplier, filterable by new/partial status, with status and receipt progress. Paginate the queue in groups of 12 so large open-order lists remain scannable. Selecting a PO previews its supplier and remaining lines.
 2. **Record a delivery:** capture received date, DR/invoice references, inspector and remarks. Show PO lines with ordered, previously accepted, and remaining quantities. Encode any subset of lines and quantities; allow multiple receipt dates against the same PO.
 3. **Inspect line items:** record delivered, accepted and rejected quantities; condition and notes; actual-vs-ordered description and variance reason when applicable. Show brand/model/serial details only for tracked equipment and semi-expendables. Supplies may use fractional quantities; equipment and semi-expendable quantities remain whole units.
 4. **Review and save:** summarize touched lines, delivery/acceptance/rejection line counts, accepted value, missing tracked-unit details, and physical verification. Preserve existing validation, CSRF and role checks, audit events, and transactional stock/property updates.
