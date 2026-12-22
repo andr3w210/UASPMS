@@ -10,7 +10,7 @@ if (!in_array($distributionPage, ['list', 'create', 'edit'], true)) {
 }
 
 // Page metadata and UI state
-$page_title = $distributionPage === 'create' ? 'New Distribution' : ($distributionPage === 'edit' ? 'Edit Distribution' : 'Posted Distributions');
+$page_title = $distributionPage === 'create' ? 'New Distribution' : ($distributionPage === 'edit' ? 'Edit Distribution' : 'Distribution Desk');
 $errors = [];
 $flash = get_flash();
 
@@ -1628,34 +1628,30 @@ if (($_GET['export'] ?? '') === 'csv') {
 
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/topbar.php';
-$distributionHeaderAction = $distributionPage === 'list'
-    ? [
-        'label' => 'New Distribution',
-        'href' => base_url('modules/distributions/create.php?document_type=' . urlencode((string) $distributionType) . '&semi_type=' . urlencode((string) $distributionSemiType)),
-    ]
-    : null;
-render_page_header($page_title, [
-    ['label' => 'Home', 'href' => base_url('index.php')],
-    ...($distributionPage === 'list' ? [] : [['label' => 'Distributions', 'href' => base_url('modules/distributions/index.php')]]),
-    ['label' => $page_title],
-], $distributionHeaderAction);
 ?>
 <section class="row g-4 page-section mx-0">
     <?php if ($distributionPage === 'create'): ?>
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
-                                <div class="alert alert-info mb-3">
-                                    <div class="fw-semibold">Workflow cue</div>
-                                    <div class="small">Start from completed receiving records, choose the right accountability document, assign the accountable office and employee, then print PAR/ICS and QR tags after posting.</div>
+                                <div class="distribution-create-heading mb-4">
+                                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+                                        <div>
+                                            <div class="small fw-semibold text-primary text-uppercase mb-1">Distribution workbench</div>
+                                            <h2 class="h3 fw-bold mb-1">Create <?php echo h(distribution_doc_label($distributionType)); ?></h2>
+                                            <p class="text-muted mb-0">Choose received property, select the units being handed over, and confirm accountability before posting.</p>
+                                        </div>
+                                        <a class="btn btn-outline-secondary" href="<?php echo h(base_url('modules/distributions/index.php?document_type=' . urlencode((string) $distributionType) . '&semi_type=' . urlencode((string) $distributionSemiType))); ?>"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Distribution Desk</a>
+                                    </div>
                                 </div>
-                                <div class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Distribution workflow steps">
-                                    <span class="badge text-bg-primary rounded-pill">1</span><span class="small fw-semibold me-2">Document</span>
-                                    <span class="badge text-bg-primary rounded-pill">2</span><span class="small fw-semibold me-2">Source IAR</span>
-                                    <span class="badge text-bg-primary rounded-pill">3</span><span class="small fw-semibold me-2">Units &amp; accountability</span>
-                                    <span class="badge text-bg-primary rounded-pill">4</span><span class="small fw-semibold">Review &amp; post</span>
-                                </div>
+                                <ol class="distribution-flow-steps mb-4" aria-label="Distribution workflow steps">
+                                    <li class="active"><span>1</span><div><strong>Document</strong><small>PAR / ICS type</small></div></li>
+                                    <li><span>2</span><div><strong>Receiving</strong><small>Choose source IAR</small></div></li>
+                                    <li><span>3</span><div><strong>Accountability</strong><small>Office and employee</small></div></li>
+                                    <li><span>4</span><div><strong>Review &amp; post</strong><small>Confirm selected units</small></div></li>
+                                </ol>
                                 <form method="post" id="distributionForm">
                                 <!-- SPA: Step 1 + Split panel editor -->
                                 <div class="card mb-3 workspace-form-section">
@@ -1878,19 +1874,18 @@ render_page_header($page_title, [
     <div class="col-12">
         <div class="card">
             <div class="card-body p-4">
+                <?php if ($distributionPage === 'edit'): ?>
                 <div class="workspace-header mb-3">
                     <div class="workspace-header-copy">
-                        <h5 class="card-title mb-0">Posted Distributions</h5>
-                        <p class="text-muted mb-0">Review posted accountability documents and correct the header details when the assigned office, employee, or notes were entered incorrectly.</p>
+                        <div class="small fw-semibold text-primary text-uppercase mb-1">Record maintenance</div>
+                        <h2 class="h4 fw-bold mb-1">Edit distribution</h2>
+                        <p class="text-muted mb-0">Correct accountability details while preserving the record’s posted unit history.</p>
                     </div>
                     <div class="workspace-actions">
-                        <a href="<?php echo h(base_url('modules/distributions/print_history.php')); ?>" class="btn btn-sm btn-outline-primary">Print History</a>
-                        <a href="<?php echo h(base_url('modules/distributions/index.php?' . http_build_query(array_merge($_GET, ['export' => 'csv'])))); ?>" class="btn btn-sm btn-outline-success">Export CSV</a>
-                        <a href="<?php echo base_url('modules/distributions/par_office.php'); ?>" class="btn btn-sm btn-outline-primary" target="_blank">PAR by Office</a>
-                        <a href="<?php echo base_url('modules/distributions/ics_office.php'); ?>" class="btn btn-sm btn-outline-success" target="_blank">ICS by Office</a>
-                        <span class="badge text-bg-light"><?php echo count($distributions); ?> record(s)</span>
+                        <a href="<?php echo h(base_url('modules/distributions/index.php?document_type=' . urlencode((string) $distributionType))); ?>" class="btn btn-outline-secondary">Back to Distribution Desk</a>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <?php if ($editingDistribution): ?>
                     <div class="card mb-3 workspace-editor-shell border-primary-subtle" id="distribution-edit-panel">
@@ -2080,6 +2075,90 @@ render_page_header($page_title, [
                 <?php endif; ?>
 
                 <?php if ($distributionPage === 'list'): ?>
+                <section class="distribution-desk-intro mb-4" aria-labelledby="distribution-desk-title">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+                        <div>
+                            <div class="small fw-semibold text-primary text-uppercase mb-1">Property accountability</div>
+                            <h2 id="distribution-desk-title" class="h3 fw-bold mb-1">Distribution Desk</h2>
+                            <p class="text-muted mb-0">Work from accepted receiving records with property still awaiting assignment.</p>
+                        </div>
+                    </div>
+                    <div class="distribution-desk-stats mt-3">
+                        <div class="distribution-desk-stat">
+                            <span class="small text-muted">Receiving records ready</span>
+                            <strong><?php echo h((string) count($iarList)); ?></strong>
+                        </div>
+                        <div class="distribution-desk-stat">
+                            <span class="small text-muted">Units awaiting distribution</span>
+                            <strong><?php echo h((string) array_sum(array_map(static fn(array $row): int => (int) ($row['available_units'] ?? 0), $iarList))); ?></strong>
+                        </div>
+                        <div class="distribution-desk-note">
+                            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                            Equipment → PAR · Semi-expendable → ICS · Consumable supplies → RIS
+                        </div>
+                    </div>
+                </section>
+                <section class="distribution-queue-panel mb-4" aria-labelledby="distribution-queue-heading">
+                    <div class="distribution-queue-heading d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+                        <div>
+                            <div class="small fw-semibold text-primary text-uppercase mb-1">Next action</div>
+                            <h3 id="distribution-queue-heading" class="h5 fw-bold mb-1">Ready to distribute</h3>
+                            <p class="small text-muted mb-0">Select a receiving record, then assign one or more available units to an accountable person.</p>
+                        </div>
+                        <label class="distribution-queue-search">
+                            <span class="visually-hidden">Search ready receiving records</span>
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="search" id="distributionQueueSearch" class="form-control" placeholder="Search PO, IAR, supplier...">
+                        </label>
+                    </div>
+                    <nav class="distribution-type-switch" aria-label="Property type to distribute">
+                        <a class="<?php echo $distributionType === 'par' ? 'active' : ''; ?>" href="<?php echo h(base_url('modules/distributions/index.php?document_type=par')); ?>"><i class="bi bi-pc-display" aria-hidden="true"></i><span>Equipment</span><small>PAR</small></a>
+                        <a class="<?php echo $distributionType === 'ics' && $distributionSemiType === 'high_value' ? 'active' : ''; ?>" href="<?php echo h(base_url('modules/distributions/index.php?document_type=ics&semi_type=high_value')); ?>"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Semi-expendable</span><small>ICS · High Value</small></a>
+                        <a class="<?php echo $distributionType === 'ics' && $distributionSemiType === 'low_value' ? 'active' : ''; ?>" href="<?php echo h(base_url('modules/distributions/index.php?document_type=ics&semi_type=low_value')); ?>"><i class="bi bi-box" aria-hidden="true"></i><span>Semi-expendable</span><small>ICS · Low Value</small></a>
+                    </nav>
+                    <div class="distribution-queue-grid mt-3" id="distributionQueueList">
+                        <?php foreach ($iarList as $iar): ?>
+                            <?php
+                                $availableUnitCount = (int) ($iar['available_units'] ?? 0);
+                                $queueSearchText = strtolower(trim((string) ($iar['system_reference'] ?? '') . ' ' . (string) ($iar['po_number'] ?? '') . ' ' . (string) ($iar['supplier_name'] ?? '')));
+                                $createQueueUrl = 'modules/distributions/create.php?document_type=' . urlencode((string) $distributionType)
+                                    . '&semi_type=' . urlencode((string) $distributionSemiType)
+                                    . '&receiving_id=' . (int) ($iar['id'] ?? 0);
+                            ?>
+                            <article class="distribution-queue-card" data-search="<?php echo h($queueSearchText); ?>">
+                                <div class="d-flex align-items-start justify-content-between gap-2">
+                                    <div>
+                                        <div class="small text-muted">Receiving reference</div>
+                                        <strong><?php echo h((string) ($iar['system_reference'] ?? '')); ?></strong>
+                                    </div>
+                                    <span class="distribution-units-pill"><?php echo h((string) $availableUnitCount); ?> unit<?php echo $availableUnitCount === 1 ? '' : 's'; ?></span>
+                                </div>
+                                <div class="distribution-queue-card-body">
+                                    <div class="fw-semibold"><?php echo h((string) ($iar['po_number'] ?? 'Purchase order')); ?></div>
+                                    <div class="text-muted"><?php echo h((string) ($iar['supplier_name'] ?? 'Supplier not available')); ?></div>
+                                    <div class="small text-muted mt-2"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>Received <?php echo h(date('M d, Y', strtotime((string) ($iar['received_date'] ?? 'now')))); ?></div>
+                                </div>
+                                <a class="btn btn-primary w-100" href="<?php echo h(base_url($createQueueUrl)); ?>">Review units <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+                            </article>
+                        <?php endforeach; ?>
+                        <?php if (!$iarList): ?>
+                            <div class="distribution-queue-empty">
+                                <span class="distribution-empty-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                                <div class="fw-semibold">No <?php echo $distributionType === 'par' ? 'equipment' : ($distributionSemiType === 'low_value' ? 'low-value semi-expendable' : 'high-value semi-expendable'); ?> units are waiting in this queue.</div>
+                                <p class="small text-muted mb-0">Accepted units appear here after receiving is completed or partially completed.</p>
+                            </div>
+                        <?php endif; ?>
+                        <div id="distributionQueueNoMatches" class="distribution-queue-empty d-none">No receiving records match this search.</div>
+                    </div>
+                </section>
+                <details class="distribution-history" <?php echo !empty($filterDistType) || !empty($filterDistQ) ? 'open' : ''; ?>>
+                <summary>Posted accountability records <span class="badge text-bg-light ms-2"><?php echo h((string) count($distributions)); ?></span><span class="small text-muted ms-2">Search, review, edit, export, or print PAR and ICS documents</span></summary>
+                <div class="distribution-history-tools d-flex flex-wrap gap-2 mb-3">
+                    <a href="<?php echo h(base_url('modules/distributions/print_history.php')); ?>" class="btn btn-sm btn-outline-primary">Print history</a>
+                    <a href="<?php echo h(base_url('modules/distributions/index.php?' . http_build_query(array_merge($_GET, ['export' => 'csv'])))); ?>" class="btn btn-sm btn-outline-success">Export CSV</a>
+                    <a href="<?php echo h(base_url('modules/distributions/par_office.php')); ?>" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">PAR by office</a>
+                    <a href="<?php echo h(base_url('modules/distributions/ics_office.php')); ?>" class="btn btn-sm btn-outline-success" target="_blank" rel="noopener">ICS by office</a>
+                </div>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                     <span class="small text-muted fw-semibold">Quick filters:</span>
                     <a href="<?php echo base_url('modules/distributions/index.php?document_type=' . urlencode((string) $distributionType)); ?>" class="btn btn-sm <?php echo empty($filterDistType) ? 'btn-primary' : 'btn-outline-secondary'; ?>">All Posted</a>
@@ -2219,6 +2298,7 @@ render_page_header($page_title, [
                     </table>
                 </div>
                 </form>
+                </details>
                 <?php endif; ?>
             </div>
         </div>
@@ -2400,6 +2480,22 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    var queueSearch = document.getElementById('distributionQueueSearch');
+    var queueCards = Array.prototype.slice.call(document.querySelectorAll('.distribution-queue-card'));
+    var noQueueMatches = document.getElementById('distributionQueueNoMatches');
+    if (queueSearch) {
+        queueSearch.addEventListener('input', function () {
+            var query = queueSearch.value.trim().toLowerCase();
+            var shown = 0;
+            queueCards.forEach(function (card) {
+                var matches = !query || (card.getAttribute('data-search') || '').indexOf(query) !== -1;
+                card.hidden = !matches;
+                if (matches) shown += 1;
+            });
+            if (noQueueMatches) noQueueMatches.classList.toggle('d-none', shown > 0 || queueCards.length === 0);
+        });
+    }
+
     var officeSelect = document.getElementById('office_id');
     var employeeSelect = document.getElementById('employee_id');
     var iarRows = Array.prototype.slice.call(document.querySelectorAll('.iar-list-row'));

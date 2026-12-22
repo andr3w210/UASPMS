@@ -439,27 +439,23 @@ if (!$distribution) {
     echo 'Distribution record not found.';
     exit;
 }
+$page_title = (string) ($distribution['document_no'] ?? 'Distribution details');
+$body_class = 'distribution-detail-body';
+require_once __DIR__ . '/../../includes/header.php';
+require_once __DIR__ . '/../../includes/sidebar.php';
+require_once __DIR__ . '/../../includes/topbar.php';
+render_page_header($page_title, [
+    ['label' => 'Home', 'href' => base_url('index.php')],
+    ['label' => 'Distribution', 'href' => base_url('modules/distributions/index.php')],
+    ['label' => $page_title],
+], ['label' => 'Back to Distribution Desk', 'href' => base_url('modules/distributions/index.php')]);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo h($distribution['document_no']); ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body{font-size:12px;background:#fff}
-        .print-wrap{max-width:1050px;margin:24px auto;padding:24px}
-        .table th,.table td{font-size:12px;vertical-align:top}
-        .correction-panel{border:1px solid #dee2e6;border-radius:8px;background:#f8f9fa;padding:14px;margin-bottom:16px}
-        .unit-correction-form{border-top:1px dashed #ced4da;margin-top:8px;padding-top:8px}
-        @media print {.no-print{display:none}.print-wrap{margin:0;max-width:none;padding:0}}
-    </style>
-</head>
-<body>
-    <div class="print-wrap">
+<section class="row g-3 page-section mx-0 distribution-detail-page">
+    <div class="col-12">
+        <div class="card distribution-detail-shell">
+            <div class="card-body p-3 p-lg-4">
         <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-            <a href="<?php echo base_url('modules/distributions/index.php'); ?>" class="btn btn-outline-secondary btn-sm">Back</a>
+            <div><div class="small text-muted">Accountability record</div><div class="fw-bold"><?php echo h($distribution['system_reference']); ?></div></div>
             <div class="d-flex gap-2">
                 <?php if ($canCancelDistribution && ($distribution['status'] ?? '') === 'posted'): ?>
                     <button type="button" class="btn btn-outline-danger btn-sm" onclick="var panel=document.getElementById('cancelDistributionPanel'); if(panel){panel.classList.toggle('d-none');}">Cancel Distribution</button>
@@ -498,11 +494,11 @@ if (!$distribution) {
             <div class="text-muted mb-2">Use this only when the PAR/ICS was created but the unit was not physically issued yet. The unit will be removed from this distribution and blocked from redistribution until resolved.</div>
             <div class="small">Open an item below, then use <strong>Correct this unit</strong> on the affected serial/property number.</div>
         </div>
-        <div class="text-center mb-4">
+        <div class="distribution-detail-document-heading text-center mb-4">
             <div class="fw-bold"><?php echo h(distribution_doc_title((string) $distribution['document_type'])); ?></div>
             <div>University of Antique</div>
         </div>
-        <div class="row g-3 mb-3">
+        <div class="distribution-detail-meta row g-3 mb-3">
             <div class="col-4"><strong>Reference:</strong> <?php echo h($distribution['system_reference']); ?></div>
             <div class="col-4"><strong>Document No.:</strong> <?php echo h($distribution['document_no']); ?></div>
             <div class="col-4"><strong>Date:</strong> <?php echo h(date('M d, Y', strtotime($distribution['distribution_date']))); ?></div>
@@ -512,7 +508,8 @@ if (!$distribution) {
             <div class="col-12"><strong>Purpose:</strong> <?php echo h($distribution['purpose'] ?: ''); ?></div>
         </div>
 
-        <table class="table table-bordered">
+        <div class="table-responsive distribution-detail-table-wrap">
+        <table class="table table-bordered align-middle distribution-detail-table">
             <thead>
                 <tr>
                     <th class="ua-style-width-5-479f6b5">Line</th>
@@ -608,6 +605,7 @@ if (!$distribution) {
                 </tr>
             </tfoot>
         </table>
+        </div>
 
         <div class="row mt-5">
             <div class="col-6 text-center">
@@ -624,6 +622,8 @@ if (!$distribution) {
                 <div class="small text-muted">Supply Officer</div>
             </div>
         </div>
+            </div>
+        </div>
     </div>
-</body>
-</html>
+</section>
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

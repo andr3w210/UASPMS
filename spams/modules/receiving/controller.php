@@ -1208,6 +1208,7 @@ $body_class = 'module-receivings';
 if ($receivingWorkbenchMode) {
     $page_title = 'Receiving Desk';
     $pageTitle = $page_title;
+    $suppress_standard_page_header = true;
 }
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
