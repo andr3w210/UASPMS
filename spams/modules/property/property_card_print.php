@@ -222,8 +222,8 @@ function property_card_append_movement_rows(mysqli $db, array &$card, string $so
                     'receipt_cost' => $unitCost,
                     'issue_qty' => 0,
                     'issue_reference' => '',
-                    'issue_party' => '',
-                    'remarks' => 'Returned to Supply' . ($formerParty !== '' ? ' from ' . $formerParty : '')
+                    'issue_party' => $formerParty,
+                    'remarks' => 'Returned to Supply'
                         . (!empty($row['reason']) ? ': ' . trim((string) $row['reason']) : ''),
                     '_order' => 2,
                 ];
