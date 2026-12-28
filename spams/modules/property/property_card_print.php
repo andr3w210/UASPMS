@@ -778,7 +778,6 @@ if ($db) {
                     'unit_cost' => (float) ($row['unit_cost'] ?? 0),
                     'ledger' => $legacyLedger,
                 ];
-                property_card_append_movement_rows($db, $card, 'legacy', (int) $row['card_key']);
                 $cards[] = $card;
             }
             $legacyStmt->close();
