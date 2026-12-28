@@ -454,7 +454,16 @@ if ($db) {
                 LEFT JOIN employees issue_e ON issue_e.id = d.employee_id
                 LEFT JOIN employees curr_e ON curr_e.id = did.current_employee_id
                 LEFT JOIN responsibility_codes rc ON rc.id = did.current_responsibility_code_id
-                WHERE poi.item_type IN ('equipment', 'semi_expendable')";
+                WHERE poi.item_type IN ('equipment', 'semi_expendable')
+                  AND (
+                      did.is_distributed = 1
+                      OR EXISTS (
+                          SELECT 1
+                          FROM returns issued_return
+                          WHERE issued_return.distribution_item_detail_id = did.id
+                            AND issued_return.status = 'posted'
+                      )
+                  )";
 
         $types = '';
         $params = [];
@@ -627,7 +636,16 @@ if ($db) {
                     )
                     LEFT JOIN offices first_from_o ON first_from_o.id = first_at.from_office_id
                     LEFT JOIN employees first_from_e ON first_from_e.id = first_at.from_employee_id
-                    WHERE la.is_active = 1";
+                    WHERE (
+                        la.is_active = 1
+                        OR EXISTS (
+                            SELECT 1
+                            FROM disposals posted_disposal
+                            WHERE posted_disposal.source_type = 'legacy'
+                              AND posted_disposal.legacy_asset_id = la.id
+                              AND posted_disposal.status = 'posted'
+                        )
+                    )";
         $legacyTypes = '';
         $legacyParams = [];
         if ($officeId > 0) {
