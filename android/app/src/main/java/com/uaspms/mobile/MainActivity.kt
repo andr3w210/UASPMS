@@ -269,6 +269,7 @@ class MainActivity : AppCompatActivity() {
         scanFab.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    view.animate().cancel()
                     downRawX = event.rawX
                     downRawY = event.rawY
                     startX = view.x
@@ -293,6 +294,21 @@ class MainActivity : AppCompatActivity() {
                 MotionEvent.ACTION_UP -> {
                     if (!dragged) {
                         view.performClick()
+                    } else {
+                        val parentView = view.parent as? android.view.View ?: return@setOnTouchListener true
+                        val maxX = max(0f, (parentView.width - view.width).toFloat())
+                        val maxY = max(0f, (parentView.height - view.height).toFloat())
+                        val horizontalDistance = minOf(view.x, maxX - view.x)
+                        val verticalDistance = minOf(view.y, maxY - view.y)
+                        val animation = view.animate()
+                            .setDuration(180L)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator())
+                        if (horizontalDistance <= verticalDistance) {
+                            animation.x(if (view.x <= maxX / 2f) 0f else maxX)
+                        } else {
+                            animation.y(if (view.y <= maxY / 2f) 0f else maxY)
+                        }
+                        animation.start()
                     }
                     true
                 }
@@ -301,7 +317,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-
     private fun configurePullToRefresh() {
         swipeRefreshLayout.setOnRefreshListener {
             webView.reload()

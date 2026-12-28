@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="launcher_background">#0E7490</color>
+    <color name="launcher_background">#102A43</color>
     <color name="launcher_accent">#14B8A6</color>
+    <color name="launcher_asset_gold">#F2B632</color>
     <color name="launcher_foreground">#F8FAFC</color>
     <color name="launcher_foreground_dark">#0F172A</color>
     <color name="scanner_frame">#CCF8FAFC</color>
