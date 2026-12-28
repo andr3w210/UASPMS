@@ -328,14 +328,26 @@ function offices_merge_into(mysqli $db, int $fromOfficeId, int $toOfficeId, int 
 
 $db = db();
 $page_title = 'Offices';
+$body_class = 'office-directory-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $offices = [];
 $unitHeads = [];
+$officeStats = ['active_count' => 0, 'inactive_count' => 0, 'assigned_employees' => 0];
 
 if (!$db) {
     $errors[] = 'Unable to connect to the database.';
 } else {
+    $assignedEmployeeCountSql = schema_has_table($db, 'employee_assignments')
+        ? '(SELECT COUNT(DISTINCT ea.employee_id) FROM employee_assignments ea INNER JOIN employees e ON e.id = ea.employee_id WHERE ea.is_active = 1 AND e.is_active = 1)'
+        : '0';
+    $officeStatsResult = $db->query("SELECT SUM(CASE WHEN o.is_active = 1 THEN 1 ELSE 0 END) AS active_count,
+        SUM(CASE WHEN o.is_active = 0 THEN 1 ELSE 0 END) AS inactive_count,
+        {$assignedEmployeeCountSql} AS assigned_employees FROM offices o");
+    if ($officeStatsResult) {
+        $officeStats = array_merge($officeStats, $officeStatsResult->fetch_assoc() ?: []);
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         request_schema_enforce([
             'delete' => ['id' => ['type' => 'int', 'min' => 1, 'required' => true]],
@@ -608,14 +620,21 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="alert alert-<?php echo $flash['type'] === 'success' ? 'success' : 'info'; ?> mb-4"><?php echo h($flash['message']); ?></div>
             <?php endif; ?>
 
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="office-directory-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                 <div>
-                    <h4 class="mb-1">Offices</h4>
-                    <div class="text-muted"><?php echo count($offices); ?> office<?php echo count($offices) === 1 ? '' : 's'; ?> found</div>
+                    <div class="page-kicker">Organization &amp; accountability</div>
+                    <h1 class="mb-1">Office Directory</h1>
+                    <div class="office-directory-subtitle"><?php echo count($offices); ?> office<?php echo count($offices) === 1 ? '' : 's'; ?> found for the current view</div>
                 </div>
                 <a href="<?php echo base_url('modules/offices/form.php'); ?>" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add Office</a>
             </div>
-            <div class="card shadow-sm mb-3"><div class="card-body">
+            <div class="office-directory-summary mb-3" aria-label="Office registry overview">
+                <div><i class="bi bi-buildings" aria-hidden="true"></i><span><small>Active offices</small><strong><?php echo number_format((int) $officeStats['active_count']); ?></strong></span></div>
+                <div><i class="bi bi-person-check" aria-hidden="true"></i><span><small>Employees assigned</small><strong><?php echo number_format((int) $officeStats['assigned_employees']); ?></strong></span></div>
+                <div><i class="bi bi-archive" aria-hidden="true"></i><span><small>Inactive offices</small><strong><?php echo number_format((int) $officeStats['inactive_count']); ?></strong></span></div>
+            </div>
+            <div class="card office-directory-filter mb-3"><div class="card-body">
+                <div class="office-filter-heading"><i class="bi bi-diagram-3" aria-hidden="true"></i><div><strong>Find an office</strong><span>Search by office name, code, description, or office head.</span></div></div>
                 <form method="get" class="row g-2 align-items-end">
                     <div class="col-md-7">
                         <label class="form-label small mb-1">Search</label>
@@ -635,9 +654,10 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     </div>
                 </form>
             </div></div>
-            <div class="card shadow-sm">
+            <div class="office-results-heading"><div><span class="page-kicker">Organization</span><h2>Offices</h2></div><span><?php echo count($offices); ?> result<?php echo count($offices) === 1 ? '' : 's'; ?></span></div>
+            <div class="card office-directory-results">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0" data-no-table-search="true">
+                    <table class="table align-middle mb-0 office-directory-grid" data-no-table-search="true">
                         <thead>
                             <tr>
                                 <th>Office</th>
@@ -649,18 +669,18 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         </thead>
                         <tbody>
                         <?php if (!$offices): ?>
-                            <tr><td colspan="5" class="text-center text-muted py-4">No offices match the filters.</td></tr>
+                            <tr class="office-empty-row"><td colspan="5" class="text-center text-muted py-4">No offices match the filters.</td></tr>
                         <?php endif; ?>
                         <?php foreach ($offices as $office): $oid = (int) $office['id']; $displayHead = $unitHeads[$oid] ?? trim(employee_display_name($office)); ?>
                             <tr>
-                                <td>
+                                <td data-label="Office">
                                     <a class="fw-semibold text-reset" href="<?php echo base_url('modules/offices/view.php?id=' . $oid); ?>"><?php echo h($office['office_name']); ?></a>
                                     <div class="text-muted small"><?php echo h($office['office_code']); ?><?php echo !empty($office['description']) ? ' · ' . h($office['description']) : ''; ?></div>
                                 </td>
-                                <td><?php echo $displayHead !== '' ? h($displayHead) : '<span class="text-muted">Not assigned</span>'; ?></td>
-                                <td class="text-center"><?php echo (int) ($office['employee_count'] ?? 0); ?></td>
-                                <td><span class="badge <?php echo (int) $office['is_active'] === 1 ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo (int) $office['is_active'] === 1 ? 'Active' : 'Inactive'; ?></span></td>
-                                <td class="text-end">
+                                <td data-label="Office head"><?php echo $displayHead !== '' ? h($displayHead) : '<span class="text-muted">Not assigned</span>'; ?></td>
+                                <td data-label="Employees" class="text-center"><?php echo (int) ($office['employee_count'] ?? 0); ?></td>
+                                <td data-label="Status"><span class="badge <?php echo (int) $office['is_active'] === 1 ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo (int) $office['is_active'] === 1 ? 'Active' : 'Inactive'; ?></span></td>
+                                <td data-label="Actions" class="text-end">
                                     <div class="dropdown">
                                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">Actions</button>
                                         <ul class="dropdown-menu dropdown-menu-end">

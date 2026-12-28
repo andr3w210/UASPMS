@@ -392,6 +392,8 @@ function li_parse_upload(array $file): array
 
 $db = db();
 $page_title = 'Import Legacy Assets';
+$body_class = 'legacy-import-workbench';
+$suppress_standard_page_header = true;
 $errors = [];
 $flash = get_flash();
 $preview = $_SESSION['legacy_import_preview'] ?? [];
@@ -662,7 +664,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <div class="col-12">
         <div class="card">
             <div class="card-header">
-                <h5 class="card-title mb-0">Import Legacy Assets</h5>
+                <h1 class="card-title h3 mb-1">Import Legacy Assets</h1>
                 <div class="small text-muted">Upload a CSV or XLSX file from Excel, review the parsed rows, then import the valid ones.</div>
                 <div class="small text-muted">Missing classifications, brands, and models are created only when you import the valid rows.</div>
             </div>

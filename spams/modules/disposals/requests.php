@@ -4,6 +4,7 @@ require_role('Administrator', 'Supply Officer', 'Property Officer');
 
 $db = db();
 $page_title = 'Disposal Requests';
+$body_class = 'disposal-requests-workbench';
 $errors = [];
 $flash = get_flash();
 $requestId = max((int) ($_GET['id'] ?? 0), (int) ($_POST['request_id'] ?? 0));
@@ -139,6 +140,25 @@ function disposal_request_draft_for_update(mysqli $db, int $id, int $userId, boo
     return $draft;
 }
 
+function disposal_request_for_item_edit(mysqli $db, int $id, int $userId, bool $isAdmin): array
+{
+    $stmt = $db->prepare("SELECT id, request_number, form_type, status, created_by FROM disposal_requests WHERE id = ? AND status IN ('draft', 'pending_approval') AND (created_by = ? OR ? = 1) LIMIT 1 FOR UPDATE");
+    if (!$stmt) {
+        throw new RuntimeException('Unable to load the disposal request for editing.');
+    }
+    $stmt->bind_param('iii', $id, $userId, $isAdmin);
+    if (!$stmt->execute()) {
+        $stmt->close();
+        throw new RuntimeException('Unable to load the disposal request for editing.');
+    }
+    $request = $stmt->get_result()->fetch_assoc() ?: null;
+    $stmt->close();
+    if (!$request) {
+        throw new RuntimeException('Only a draft or pending request created by you or an Administrator may be changed.');
+    }
+    return $request;
+}
+
 function disposal_request_validate_item_type(string $formType, array $candidate): void
 {
     $candidateForm = disposal_request_form_type_for_item_type((string) ($candidate['item_type'] ?? ''));
@@ -150,13 +170,13 @@ function disposal_request_validate_item_type(string $formType, array $candidate)
     }
 }
 
-function disposal_request_assert_not_active(mysqli $db, int $returnId): void
+function disposal_request_assert_not_active(mysqli $db, int $returnId, int $exceptRequestId = 0): void
 {
-    $stmt = $db->prepare("SELECT dr.id FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = ? AND dr.status IN ('pending_approval', 'approved') LIMIT 1 FOR UPDATE");
+    $stmt = $db->prepare("SELECT dr.id FROM disposal_request_items dri INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id WHERE dri.return_id = ? AND dr.status IN ('pending_approval', 'approved') AND dr.id <> ? LIMIT 1 FOR UPDATE");
     if (!$stmt) {
         throw new RuntimeException('Unable to check whether the return is already in an active disposal request.');
     }
-    $stmt->bind_param('i', $returnId);
+    $stmt->bind_param('ii', $returnId, $exceptRequestId);
     $stmt->execute();
     $activeRequest = $stmt->get_result()->fetch_assoc();
     $stmt->close();
@@ -315,13 +335,13 @@ if (!$db) {
         $isAdmin = current_user_role() === 'Administrator';
         $db->begin_transaction();
         try {
-            $draft = disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
+            $draft = disposal_request_for_item_edit($db, $id, $userId, $isAdmin);
             $candidate = disposal_request_candidate($db, $selectedReturnId, $supplyOfficeId);
             if (!$candidate) {
                 throw new RuntimeException('This return is no longer eligible in the Supply Pool. Refresh and try again.');
             }
             disposal_request_validate_item_type((string) $draft['form_type'], $candidate);
-            disposal_request_assert_not_active($db, $selectedReturnId);
+            disposal_request_assert_not_active($db, $selectedReturnId, $id);
             $duplicate = $db->prepare('SELECT id FROM disposal_request_items WHERE disposal_request_id = ? AND return_id = ? LIMIT 1 FOR UPDATE');
             if (!$duplicate) {
                 throw new RuntimeException('Unable to check the draft item list.');
@@ -331,29 +351,30 @@ if (!$db) {
             $alreadyAdded = $duplicate->get_result()->fetch_assoc();
             $duplicate->close();
             if ($alreadyAdded) {
-                throw new RuntimeException('This return is already listed in the draft.');
+                throw new RuntimeException('This return is already listed in the request.');
             }
-            $stmt = $db->prepare("INSERT INTO disposal_request_items (disposal_request_id, return_id, status) VALUES (?, ?, 'draft')");
+            $itemStatus = ($draft['status'] ?? '') === 'pending_approval' ? 'pending_disposal' : 'draft';
+            $stmt = $db->prepare('INSERT INTO disposal_request_items (disposal_request_id, return_id, status) VALUES (?, ?, ?)');
             if (!$stmt) {
-                throw new RuntimeException('Unable to add the item to the draft.');
+                throw new RuntimeException('Unable to add the item to the request.');
             }
-            $stmt->bind_param('ii', $id, $selectedReturnId);
+            $stmt->bind_param('iis', $id, $selectedReturnId, $itemStatus);
             if (!$stmt->execute()) {
                 $stmt->close();
-                throw new RuntimeException('Unable to add the item to the draft.');
+                throw new RuntimeException('Unable to add the item to the request.');
             }
             $requestItemId = (int) $db->insert_id;
             $stmt->close();
             if (!write_audit_log($db, [
                 'action' => 'create', 'table_name' => 'disposal_request_items', 'record_id' => $requestItemId,
-                'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'add_disposal_draft_item',
-                'new_values' => ['disposal_request_id' => $id, 'return_id' => $selectedReturnId, 'status' => 'draft'],
-                'description' => 'Added one returned asset to a disposal request draft; the asset remains available in the Supply Pool.',
+                'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'add_disposal_request_item',
+                'new_values' => ['disposal_request_id' => $id, 'return_id' => $selectedReturnId, 'status' => $itemStatus],
+                'description' => 'Added one returned asset to a disposal request; it remains available in the Supply Pool until approval.',
             ])) {
                 throw new RuntimeException('Unable to write the draft item audit log.');
             }
             $db->commit();
-            set_flash('success', 'One item added to the draft.');
+            set_flash('success', 'One item added to the request.');
             redirect('modules/disposals/requests.php?id=' . $id);
         } catch (Throwable $e) {
             $db->rollback();
@@ -367,27 +388,27 @@ if (!$db) {
         $isAdmin = current_user_role() === 'Administrator';
         $db->begin_transaction();
         try {
-            $draft = disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
+            $draft = disposal_request_for_item_edit($db, $id, $userId, $isAdmin);
             if (($draft['form_type'] ?? '') !== 'iirusp') {
-                throw new RuntimeException('Accounting balances can only be entered on an IIRUSP draft.');
+                throw new RuntimeException('Accounting balances can only be entered on an IIRUSP request.');
             }
             $itemRow = null;
             foreach (disposal_request_item_rows($db, $id) as $candidateRow) {
                 if ((int) ($candidateRow['request_item_id'] ?? 0) === $requestItemId
-                    && ($candidateRow['item_status'] ?? '') === 'draft'
+                    && ($candidateRow['item_status'] ?? '') === (($draft['status'] ?? '') === 'pending_approval' ? 'pending_disposal' : 'draft')
                     && ($candidateRow['item_type'] ?? '') === 'semi_expendable') {
                     $itemRow = $candidateRow;
                     break;
                 }
             }
             if (!$itemRow) {
-                throw new RuntimeException('The IIRUSP draft item could not be found or has already been submitted.');
+                throw new RuntimeException('The IIRUSP item could not be found or is no longer editable.');
             }
             $totalCost = (float) ($itemRow['unit_cost'] ?? 0) * max(1, (int) ($itemRow['quantity'] ?? 1));
             if ($accumulatedImpairmentLosses > $totalCost + 0.005) {
                 throw new RuntimeException('Accumulated impairment losses cannot exceed the item total cost.');
             }
-            $stmt = $db->prepare("UPDATE disposal_request_items SET accumulated_impairment_losses = ? WHERE id = ? AND disposal_request_id = ? AND status = 'draft'");
+            $stmt = $db->prepare("UPDATE disposal_request_items SET accumulated_impairment_losses = ? WHERE id = ? AND disposal_request_id = ? AND status IN ('draft', 'pending_disposal')");
             if (!$stmt) {
                 throw new RuntimeException('Unable to save the IIRUSP accounting balances.');
             }
@@ -402,7 +423,7 @@ if (!$db) {
                 'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'save_iirusp_accounting_balances',
                 'old_values' => ['accumulated_impairment_losses' => (float) ($itemRow['accumulated_impairment_losses'] ?? 0)],
                 'new_values' => ['accumulated_impairment_losses' => $accumulatedImpairmentLosses],
-                'description' => 'Updated accumulated impairment balance on an IIRUSP draft item.',
+                'description' => 'Updated accumulated impairment balance on an IIRUSP request item.',
             ])) {
                 throw new RuntimeException('Unable to write the IIRUSP balance audit log.');
             }
@@ -420,12 +441,13 @@ if (!$db) {
         $isAdmin = current_user_role() === 'Administrator';
         $db->begin_transaction();
         try {
-            disposal_request_draft_for_update($db, $id, $userId, $isAdmin);
-            $stmt = $db->prepare("DELETE FROM disposal_request_items WHERE id = ? AND disposal_request_id = ? AND status = 'draft'");
+            $editableRequest = disposal_request_for_item_edit($db, $id, $userId, $isAdmin);
+            $itemStatus = ($editableRequest['status'] ?? '') === 'pending_approval' ? 'pending_disposal' : 'draft';
+            $stmt = $db->prepare('DELETE FROM disposal_request_items WHERE id = ? AND disposal_request_id = ? AND status = ?');
             if (!$stmt) {
                 throw new RuntimeException('Unable to remove the item from the draft.');
             }
-            $stmt->bind_param('ii', $requestItemId, $id);
+            $stmt->bind_param('iis', $requestItemId, $id, $itemStatus);
             if (!$stmt->execute() || $stmt->affected_rows !== 1) {
                 $stmt->close();
                 throw new RuntimeException('The draft item could not be found or was already changed.');
@@ -433,14 +455,14 @@ if (!$db) {
             $stmt->close();
             if (!write_audit_log($db, [
                 'action' => 'delete', 'table_name' => 'disposal_request_items', 'record_id' => $requestItemId,
-                'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'remove_disposal_draft_item',
+                'module_name' => 'disposals', 'record_type' => 'disposal_request_item', 'action_name' => 'remove_disposal_request_item',
                 'new_values' => ['disposal_request_id' => $id],
-                'description' => 'Removed one item from a disposal request draft; the asset remains available in the Supply Pool.',
+                'description' => 'Removed one item from a disposal request; the asset remains available in the Supply Pool.',
             ])) {
                 throw new RuntimeException('Unable to write the draft item audit log.');
             }
             $db->commit();
-            set_flash('success', 'Item removed from the draft.');
+            set_flash('success', 'Item removed from the request.');
             redirect('modules/disposals/requests.php?id=' . $id);
         } catch (Throwable $e) {
             $db->rollback();
@@ -759,7 +781,7 @@ if ($schemaReady) {
         }
     }
 
-    if ($request && ($request['status'] ?? '') === 'draft') {
+    if ($request && in_array(($request['status'] ?? ''), ['draft', 'pending_approval'], true)) {
         $draftReturnIds = array_fill_keys(array_map('intval', array_column($requestItems, 'return_id')), true);
         $availableReturns = array_values(array_filter($availableReturns, static function (array $asset) use ($draftReturnIds, $request): bool {
             $returnId = (int) ($asset['return_id'] ?? 0);
@@ -779,6 +801,7 @@ if ($schemaReady) {
     }
 }
 
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
@@ -795,6 +818,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
         $requestFormType = (string) ($request['form_type'] ?? '');
         $requestReport = $requestFormType === 'iirup' ? 'iirup' : ($requestFormType === 'iirusp' ? 'iirusp' : 'wmr');
         $canEditDraft = $requestStatus === 'draft' && ((int) ($request['created_by'] ?? 0) === (int) current_user_id() || current_user_role() === 'Administrator');
+        $canEditItems = in_array($requestStatus, ['draft', 'pending_approval'], true) && ((int) ($request['created_by'] ?? 0) === (int) current_user_id() || current_user_role() === 'Administrator');
         $canPostDisposal = $requestStatus === 'approved';
         $canCancelRequest = $requestStatus === 'pending_approval' && ((int) ($request['created_by'] ?? 0) === (int) current_user_id() || current_user_role() === 'Administrator');
         $requesterTitleKey = $requestFormType . '_requester_title';
@@ -804,7 +828,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
                     <h2 class="h5 mb-1"><?php echo h((string) $request['request_number']); ?></h2>
-                    <div><?php echo h(strtoupper($requestFormType)); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', $requestStatus))); ?></span> <span class="badge text-bg-primary"><?php echo number_format(count($requestItems)); ?> item<?php echo count($requestItems) === 1 ? '' : 's'; ?> saved in draft</span></div>
+                    <div><?php echo h(strtoupper($requestFormType)); ?> · <span class="badge text-bg-secondary"><?php echo h(ucwords(str_replace('_', ' ', $requestStatus))); ?></span> <span class="badge text-bg-primary"><?php echo number_format(count($requestItems)); ?> item<?php echo count($requestItems) === 1 ? '' : 's'; ?> in this request</span></div>
                     <div class="small text-muted mt-1">Requested by: <?php echo h(trim((string) $request['requested_by_title'] . ' ' . (string) $request['requested_by_name'])); ?> · Created <?php echo h(format_date($request['created_at'] ?? null)); ?></div>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
@@ -815,7 +839,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
         </div>
         <div class="table-responsive mobile-table-frame mb-4">
             <table class="table align-middle">
-                <thead><tr><th scope="col">Property No.</th><th scope="col">Item</th><th scope="col">Serial No.</th><th scope="col">Type</th><th scope="col">Unit Cost</th><?php if ($requestFormType === 'iirusp'): ?><th scope="col">Accumulated Depreciation</th><th scope="col">Accumulated Impairment Losses</th><th scope="col">Carrying Amount</th><?php endif; ?><th scope="col">Return Date</th><th scope="col">Status</th><?php if ($canEditDraft || $canPostDisposal): ?><th scope="col">Action</th><?php endif; ?></tr></thead>
+                <thead><tr><th scope="col">Property No.</th><th scope="col">Item</th><th scope="col">Serial No.</th><th scope="col">Type</th><th scope="col">Unit Cost</th><?php if ($requestFormType === 'iirusp'): ?><th scope="col">Accumulated Depreciation</th><th scope="col">Accumulated Impairment Losses</th><th scope="col">Carrying Amount</th><?php endif; ?><th scope="col">Return Date</th><th scope="col">Status</th><?php if ($canEditItems || $canPostDisposal): ?><th scope="col">Action</th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php if ($requestItems): foreach ($requestItems as $item): ?>
                     <?php
@@ -833,23 +857,23 @@ require_once __DIR__ . '/../../includes/topbar.php';
                         <td><?php echo h(format_currency((float) ($item['unit_cost'] ?? 0))); ?></td>
                         <?php if ($requestFormType === 'iirusp'): ?>
                             <td><?php echo h(format_currency($itemAccumulatedDepreciation)); ?> <span class="small text-muted">Not applicable</span></td>
-                            <td><?php if ($canEditDraft): ?><input class="form-control form-control-sm" type="number" step="0.01" min="0" max="<?php echo h(number_format($itemTotalCost, 2, '.', '')); ?>" name="accumulated_impairment_losses" value="<?php echo h(number_format($itemAccumulatedImpairmentLosses, 2, '.', '')); ?>" form="<?php echo h($balanceFormId); ?>" aria-label="Accumulated impairment losses for item <?php echo (int) $item['request_item_id']; ?>"><?php else: ?><?php echo h(format_currency($itemAccumulatedImpairmentLosses)); ?><?php endif; ?></td>
+                            <td><?php if ($canEditItems): ?><input class="form-control form-control-sm" type="number" step="0.01" min="0" max="<?php echo h(number_format($itemTotalCost, 2, '.', '')); ?>" name="accumulated_impairment_losses" value="<?php echo h(number_format($itemAccumulatedImpairmentLosses, 2, '.', '')); ?>" form="<?php echo h($balanceFormId); ?>" aria-label="Accumulated impairment losses for item <?php echo (int) $item['request_item_id']; ?>"><?php else: ?><?php echo h(format_currency($itemAccumulatedImpairmentLosses)); ?><?php endif; ?></td>
                             <td><?php echo h(format_currency($itemCarryingAmount)); ?></td>
                         <?php endif; ?>
                         <td><?php echo h(format_date($item['return_date'] ?? null)); ?></td>
                         <td><?php echo h(ucwords(str_replace('_', ' ', (string) $item['item_status']))); ?></td>
-                        <?php if ($canEditDraft || $canPostDisposal): ?><td><?php if ($canEditDraft): ?><?php if ($requestFormType === 'iirusp'): ?><form method="post" id="<?php echo h($balanceFormId); ?>" class="mb-2"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="save_iirusp_balances"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-primary" type="submit">Save Balances</button></form><?php endif; ?><form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="remove_draft_item"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form><?php elseif ($canPostDisposal && ($item['item_status'] ?? '') === 'pending_disposal'): ?><a class="btn btn-sm btn-outline-danger" href="<?php echo h(base_url('modules/disposals/index.php?request_id=' . $requestId . '&source=' . urlencode((string) $item['source_type']) . ($item['source_type'] === 'legacy' ? '&legacy_asset_id=' . (int) $item['asset_id'] : ''))); ?>">Post Disposal</a><?php endif; ?></td><?php endif; ?>
+                        <?php if ($canEditItems || $canPostDisposal): ?><td><?php if ($canEditItems): ?><?php if ($requestFormType === 'iirusp'): ?><form method="post" id="<?php echo h($balanceFormId); ?>" class="mb-2"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="save_iirusp_balances"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-primary" type="submit">Save Balances</button></form><?php endif; ?><form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="remove_draft_item"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><input type="hidden" name="request_item_id" value="<?php echo (int) $item['request_item_id']; ?>"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form><?php elseif ($canPostDisposal && ($item['item_status'] ?? '') === 'pending_disposal'): ?><a class="btn btn-sm btn-outline-danger" href="<?php echo h(base_url('modules/disposals/index.php?request_id=' . $requestId . '&source=' . urlencode((string) $item['source_type']) . ($item['source_type'] === 'legacy' ? '&legacy_asset_id=' . (int) $item['asset_id'] : ''))); ?>">Post Disposal</a><?php endif; ?></td><?php endif; ?>
                     </tr>
                 <?php endforeach; else: ?>
-                    <tr><td colspan="<?php echo 7 + ($requestFormType === 'iirusp' ? 3 : 0) + (($canEditDraft || $canPostDisposal) ? 1 : 0); ?>" class="text-center text-muted py-4">No items added yet. Add eligible returned assets below.</td></tr>
+                    <tr><td colspan="<?php echo 7 + ($requestFormType === 'iirusp' ? 3 : 0) + (($canEditItems || $canPostDisposal) ? 1 : 0); ?>" class="text-center text-muted py-4">No items added yet. Add eligible returned assets below.</td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>
         </div>
-        <?php if ($requestStatus === 'draft' && $canEditDraft): ?>
+        <?php if ($canEditItems): ?>
             <div class="report-filter-card mb-4">
-                <h3 class="h6">Add one item to this draft</h3>
-                <p class="small text-muted">Select one asset, then click <strong>Add Selected Item</strong> to save it. Selecting a row alone does not add it; repeat for each asset. Items remain in the Return Pool until submission. <?php echo $requestFormType === 'iirup' ? 'IIRUP accepts equipment only; semi-expendable assets need a separate IIRUSP draft.' : ($requestFormType === 'iirusp' ? 'IIRUSP accepts semi-expendable assets only; equipment needs a separate IIRUP draft. Enter accumulated balances from accounting records; the system does not calculate depreciation for semi-expendable property.' : 'WMR may include equipment or semi-expendable assets.'); ?></p>
+                <h3 class="h6">Add one item to this <?php echo $requestStatus === 'pending_approval' ? 'pending request' : 'draft'; ?></h3>
+                <p class="small text-muted">Select one asset, then click <strong>Add Selected Item</strong> to save it. Selecting a row alone does not add it; repeat for each asset. Items remain in the Return Pool until approval. <?php echo $requestFormType === 'iirup' ? 'IIRUP accepts equipment only; semi-expendable assets need a separate IIRUSP request.' : ($requestFormType === 'iirusp' ? 'IIRUSP accepts semi-expendable assets only; equipment needs a separate IIRUP request. Enter accumulated balances from accounting records; the system does not calculate depreciation for semi-expendable property.' : 'WMR may include equipment or semi-expendable assets.'); ?><?php if ($requestStatus === 'pending_approval'): ?> Changes will not change its Pending Approval status.<?php endif; ?></p>
                 <form method="post" id="add-draft-item-form">
                     <input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>">
                     <input type="hidden" name="action" value="add_draft_item">
@@ -876,10 +900,12 @@ require_once __DIR__ . '/../../includes/topbar.php';
                     <button class="btn btn-primary" type="submit" <?php echo !$availableReturns ? 'disabled' : ''; ?>>Add Selected Item</button>
                 </form>
             </div>
-            <div class="d-flex flex-wrap gap-2 mb-4">
-                <form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="submit_draft"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-danger" type="submit" <?php echo !$requestItems ? 'disabled' : ''; ?>>Submit for Paper Approval</button></form>
-                <form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="cancel_draft"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-outline-secondary" type="submit">Cancel Draft</button></form>
-            </div>
+            <?php if ($canEditDraft): ?>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="submit_draft"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-danger" type="submit" <?php echo !$requestItems ? 'disabled' : ''; ?>>Submit for Paper Approval</button></form>
+                    <form method="post"><input type="hidden" name="_csrf" value="<?php echo h(csrf_token()); ?>"><input type="hidden" name="action" value="cancel_draft"><input type="hidden" name="request_id" value="<?php echo $requestId; ?>"><button class="btn btn-outline-secondary" type="submit">Cancel Draft</button></form>
+                </div>
+            <?php endif; ?>
         <?php elseif ($requestStatus === 'draft'): ?>
             <p class="text-muted">This draft can only be changed by its creator or an Administrator.</p>
         <?php endif; ?>

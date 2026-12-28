@@ -1067,6 +1067,8 @@ if ($db) {
 }
 
 $page_title = 'Encode Beginning Balance Asset';
+$body_class = 'legacy-asset-encoding-workbench';
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
@@ -1079,7 +1081,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
                     <div>
                         <div class="text-uppercase small text-muted fw-semibold">Beginning Balance Encoding</div>
-                        <h4 class="mb-1">Encode Legacy Asset</h4>
+                        <h1 class="h3 mb-1">Encode Legacy Asset</h1>
                         <div class="small text-muted">Record an existing asset already owned by the university. One physical unit corresponds to one property number. If quantity is greater than 1, the system creates separate records and separate property numbers per unit. If date or fund is still unknown, the system saves a temporary property number first.</div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">

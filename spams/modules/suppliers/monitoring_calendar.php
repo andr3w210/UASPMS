@@ -157,6 +157,7 @@ $calendarQuery = static function (string $month) use ($rangeStart, $rangeEnd): s
         . '&from=' . rawurlencode($rangeStart) . '&to=' . rawurlencode($rangeEnd));
 };
 
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';

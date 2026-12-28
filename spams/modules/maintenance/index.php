@@ -5,6 +5,8 @@ require_role('Administrator', 'Supply Officer', 'Property Officer');
 
 $db = db();
 $page_title = 'Maintenance Log';
+$body_class = 'maintenance-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $records = [];
@@ -490,6 +492,18 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
+<section class="maintenance-workbench-hero" aria-labelledby="maintenance-workbench-title">
+    <div>
+        <div class="workbench-eyebrow">Property care / service history</div>
+        <h1 id="maintenance-workbench-title">Maintenance Desk</h1>
+        <p>Record work performed on distributed assets, then follow each record through completion.</p>
+    </div>
+    <div class="maintenance-workbench-counts" aria-label="Maintenance status summary">
+        <span><strong><?php echo number_format((int) $stats['total']); ?></strong> records</span>
+        <span><strong><?php echo number_format((int) $stats['posted']); ?></strong> posted</span>
+        <span><strong><?php echo number_format((int) $stats['completed']); ?></strong> completed</span>
+    </div>
+</section>
 <section class="row g-4">
     <div class="col-12">
         <div class="row g-3">

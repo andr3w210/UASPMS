@@ -4,6 +4,8 @@ require_login();
 
 $db = db();
 $page_title = 'Messages';
+$body_class = 'messages-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $users = [];
@@ -189,13 +191,14 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
-<section class="row g-4 page-section">
+<section class="messages-workbench-section row g-4 page-section">
     <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
-                    <h2 class="h4 fw-bold mb-1 card-title">Internal Messages</h2>
-                    <div class="small text-muted">Direct chat, linked discussions, and a shared General channel.</div>
+                    <div class="page-kicker">Team coordination</div>
+                    <h1 class="h3 fw-bold mb-1 card-title">Messages</h1>
+                    <div class="small text-muted">Direct conversations, record-linked discussions, and the General channel.</div>
                 </div>
                 <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#composeCollapse"><i class="bi bi-chat-dots me-1"></i>New Message</button>
             </div>

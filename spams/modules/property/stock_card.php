@@ -5,6 +5,8 @@ require_role('Administrator', 'Supply Officer', 'Property Officer', 'Viewer');
 
 $db = db();
 $page_title = 'Stock Card Workspace';
+$body_class = 'stock-card-workbench';
+$suppress_standard_page_header = true;
 $purchaseOrderId = (int) ($_GET['purchase_order_id'] ?? 0);
 $stockItemId = (int) ($_GET['stock_item_id'] ?? 0);
 $receivingId = (int) ($_GET['receiving_id'] ?? 0);
@@ -233,7 +235,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4 stock-card-screen-only">
                     <div>
-                        <h4 class="mb-1">Stock Card Workspace</h4>
+                        <h1 class="h3 mb-1">Stock Card Workspace</h1>
                         <div class="text-muted small">Supply stock lots with receipt and issuance history, ready for review and print.</div>
                     </div>
                     <?php if ($selectedLot): ?>

@@ -99,7 +99,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="section">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h4 class="mb-1"><?php echo h($page_title); ?></h4>
+            <h1 class="h3 mb-1"><?php echo h($page_title); ?></h1>
             <div class="text-muted">Keep one clean record per legal entity so procurement history is not split.</div>
         </div>
         <a href="<?php echo base_url($isEdit ? 'modules/suppliers/view.php?id=' . $recordId : 'modules/suppliers/index.php'); ?>" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>

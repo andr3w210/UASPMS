@@ -63,8 +63,15 @@ $designations = [];
 $employees = [];
 $total = 0;
 $employeeUserMap = [];
+$directoryStats = ['active' => 0, 'drivers' => 0, 'unit_heads' => 0];
 
 if ($db) {
+    $statsResult = $db->query("SELECT COUNT(*) AS active, SUM(CASE WHEN is_driver = 1 THEN 1 ELSE 0 END) AS drivers,
+        (SELECT COUNT(DISTINCT employee_id) FROM employee_assignments WHERE is_active = 1 AND is_unit_head = 1) AS unit_heads
+        FROM employees WHERE is_active = 1");
+    if ($statsResult) {
+        $directoryStats = array_merge($directoryStats, $statsResult->fetch_assoc() ?: []);
+    }
     $offices = $db->query("SELECT id, office_name FROM offices WHERE is_active = 1 ORDER BY office_name ASC")->fetch_all(MYSQLI_ASSOC);
     $designations = array_column($db->query("SELECT DISTINCT role_title FROM employee_assignments WHERE is_active = 1 AND role_title <> '' ORDER BY role_title ASC")->fetch_all(MYSQLI_ASSOC), 'role_title');
 
@@ -132,6 +139,8 @@ if ($db) {
     }
 }
 $pages = $pages ?? 1;
+$body_class = 'employee-directory-workbench';
+$suppress_standard_page_header = true;
 
 $queryBase = array_filter(['q' => $q, 'office_id' => $officeFilter ?: '', 'designation' => $designationFilter, 'status' => $statusFilter, 'flag' => $flagFilter, 'per_page' => $perPage], static fn($v) => $v !== '');
 $isAdministrator = current_user_role() === 'Administrator';
@@ -141,12 +150,19 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 <section class="section">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="employee-directory-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-            <h4 class="mb-1">Employees</h4>
-            <div class="text-muted"><?php echo (int) $total; ?> employee<?php echo $total === 1 ? '' : 's'; ?> found</div>
+            <div class="page-kicker">People &amp; accountability</div>
+            <h1 class="mb-1">Employee Directory</h1>
+            <div class="employee-directory-subtitle"><?php echo (int) $total; ?> employee<?php echo $total === 1 ? '' : 's'; ?> match the current filters</div>
         </div>
         <a href="<?php echo base_url('modules/employees/form.php'); ?>" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i> Add Employee</a>
+    </div>
+
+    <div class="employee-directory-stats mb-3" aria-label="Employee directory summary">
+        <div class="employee-directory-stat"><span class="employee-directory-stat-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span><div><span>Active employees</span><strong><?php echo number_format((int) $directoryStats['active']); ?></strong></div></div>
+        <div class="employee-directory-stat"><span class="employee-directory-stat-icon"><i class="bi bi-person-workspace" aria-hidden="true"></i></span><div><span>Unit heads</span><strong><?php echo number_format((int) $directoryStats['unit_heads']); ?></strong></div></div>
+        <div class="employee-directory-stat"><span class="employee-directory-stat-icon"><i class="bi bi-car-front-fill" aria-hidden="true"></i></span><div><span>Registered drivers</span><strong><?php echo number_format((int) $directoryStats['drivers']); ?></strong></div></div>
     </div>
 
     <?php if ($flash): ?>
@@ -156,8 +172,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
         <div class="alert alert-danger"><?php echo h($error); ?></div>
     <?php endforeach; ?>
 
-    <form method="get" class="card shadow-sm mb-3">
+    <form method="get" class="card employee-directory-filter mb-3">
         <div class="card-body">
+            <div class="employee-directory-filter-heading"><i class="bi bi-sliders2" aria-hidden="true"></i><div><strong>Find a staff member</strong><span>Filter by office, designation, status, or operational role.</span></div></div>
             <div class="row g-2 align-items-end">
                 <div class="col-lg-3 col-md-6">
                     <label class="form-label small mb-1">Search</label>
@@ -205,9 +222,10 @@ require_once __DIR__ . '/../../includes/topbar.php';
         </div>
     </form>
 
-    <div class="card shadow-sm">
+    <div class="employee-directory-results-heading"><div><span class="page-kicker">Directory results</span><h2>People</h2></div><span><?php echo (int) $total; ?> result<?php echo $total === 1 ? '' : 's'; ?></span></div>
+    <div class="card employee-directory-results-card">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" data-no-table-search="true">
+            <table class="table align-middle mb-0 employee-directory-table" data-no-table-search="true">
                 <thead>
                     <tr>
                         <th>Employee</th>

@@ -3,6 +3,7 @@ require_once __DIR__ . '/../app/config/init.php';
 require_login();
 
 $page_title = 'Dashboard';
+$suppress_standard_page_header = true;
 $db = db();
 $displayName = trim((string) ($_SESSION['user_name'] ?? $_SESSION['full_name'] ?? $_SESSION['username'] ?? 'User'));
 $roleName = trim((string) ($_SESSION['role_name'] ?? $_SESSION['user_role'] ?? 'User'));
@@ -943,9 +944,9 @@ require_once __DIR__ . '/../includes/topbar.php';
 <section class="dashboard-v2 container-fluid px-0">
     <header class="dashboard-v2-intro d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3 mb-4">
         <div>
-            <span class="dashboard-v2-intro-label">University of Antique · Operations</span>
-            <h2 class="h2 fw-bold mb-1">Daily operations</h2>
-            <p class="text-secondary mb-0">As of <?php echo h(date('M j, Y')); ?></p>
+            <span class="dashboard-v2-intro-label">University of Antique · <?php echo h($roleName); ?></span>
+            <h1 class="h2 fw-bold mb-1">Operations overview</h1>
+            <p class="text-secondary mb-0">Your work, inventory, and activity · <?php echo h(date('M j, Y')); ?></p>
         </div>
         <nav class="dashboard-v2-intro-actions d-flex flex-wrap gap-2" aria-label="Dashboard shortcuts">
             <?php foreach ($quickLinks as $index => $link): ?>
@@ -957,14 +958,14 @@ require_once __DIR__ . '/../includes/topbar.php';
     </header>
 
     <nav class="dashboard-v2-nav nav nav-pills gap-2 mb-4" aria-label="Dashboard sections">
-        <a class="nav-link active" href="#today">Today</a>
+        <a class="nav-link active" href="#today">Needs attention</a>
         <a class="nav-link" href="#inventory">Inventory</a>
         <a class="nav-link" href="#movement">Movement</a>
         <a class="nav-link" href="#analytics">Analytics</a>
     </nav>
 
     <section id="today" class="dashboard-v2-section mb-4" aria-labelledby="today-heading">
-        <h2 id="today-heading" class="visually-hidden">Today</h2>
+        <h2 id="today-heading" class="visually-hidden">Needs attention</h2>
         <?php if ($cardVisibleForRole(['href' => base_url('modules/property/inventory_reconciliation.php?resolution=unresolved')])): ?>
             <?php $unresolvedDiscrepancyCount = (int) ($summary['unresolved_property_discrepancies'] ?? 0); ?>
             <a class="alert <?php echo $unresolvedDiscrepancyCount > 0 ? 'alert-warning' : 'alert-success'; ?> d-flex align-items-center justify-content-between gap-3 text-decoration-none mb-3" href="<?php echo base_url('modules/property/inventory_reconciliation.php?resolution=unresolved'); ?>">
@@ -977,7 +978,7 @@ require_once __DIR__ . '/../includes/topbar.php';
         <?php endif; ?>
 
         <div class="d-flex justify-content-between align-items-center gap-3 mb-2 dashboard-v2-metric-heading">
-            <h2 class="h5 fw-bold mb-0">Key indicators</h2>
+            <h2 class="h5 fw-bold mb-0">Work at a glance</h2>
         </div>
         <div class="row g-3 dashboard-v2-metric-grid">
             <?php

@@ -356,6 +356,8 @@ if ($db) {
 }
 
 $page_title = 'RPCPPE Inclusion';
+$body_class = 'rpcppe-inclusion-workbench';
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
@@ -371,7 +373,7 @@ $rangeEnd = $total > 0 ? min($total, $rangeStart + count($rows) - 1) : 0;
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
                         <div>
                             <div class="text-uppercase small text-muted fw-semibold">RPCPPE Workspace</div>
-                            <h4 class="mb-1">RPCPPE Inclusion</h4>
+                            <h1 class="h3 mb-1">RPCPPE Inclusion</h1>
                             <div class="text-muted">Manage inclusion, exclusion, and submission status for equipment assets from both system and beginning balance records.</div>
                         </div>
                         <a href="<?php echo h(base_url('modules/reports/rpcppe_batches.php')); ?>" class="btn btn-outline-primary">

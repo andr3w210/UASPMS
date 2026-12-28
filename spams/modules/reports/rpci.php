@@ -109,6 +109,7 @@ if ($isPrint && $selectedSession && !$errors) {
     exit;
 }
 
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';

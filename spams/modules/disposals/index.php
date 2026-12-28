@@ -15,6 +15,8 @@ function disposal_asset_label(array $row): string
 
 $db = db();
 $page_title = 'Disposals';
+$body_class = 'disposals-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $schemaReady = false;
@@ -822,7 +824,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="report-page-shell">
                     <div class="report-toolbar">
                         <div>
-                            <h5 class="report-toolbar-title mb-0">Disposals</h5>
+                            <div class="workbench-eyebrow">Asset lifecycle / disposal</div>
+                            <h1 class="report-toolbar-title mb-1">Disposal Desk</h1>
                             <p class="report-toolbar-copy">Post only items from an approved IIRUP, IIRUSP, or WMR request. Returned property cannot be disposed directly from the Return Pool.</p>
                         </div>
                         <div class="report-toolbar-actions">

@@ -250,6 +250,8 @@ function fr_find_or_create_gas_station(mysqli $tripDb, array &$gasStationByName,
 $mainDb = db();
 $tripDb = trip_db();
 $page_title = 'Fuel RIS Encoding';
+$body_class = 'fuel-ris-encoding-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $importRowErrors = [];
@@ -896,7 +898,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <div class="card border-0 shadow-sm mb-3">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-start gap-3">
             <div>
-                <h4 class="mb-1">Fuel RIS Encoding Workspace</h4>
+<div class="page-kicker">Transport operations</div>
+<h1 class="mb-1">Fuel RIS Encoding</h1>
                 <div class="text-muted">Professional and user-friendly encoding view using your Excel fields: Date, Type, Unit, Quantity, Purpose, Driver, Vehicle, and Gasoline Station.</div>
             </div>
             <div class="d-flex flex-wrap gap-2">

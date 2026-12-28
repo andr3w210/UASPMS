@@ -116,6 +116,8 @@ function return_resolve_spmu_employee_id(mysqli $db, int $spmuOfficeId): int
 
 $db = db();
 $page_title = 'Returns';
+$body_class = 'returns-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $success = '';
@@ -1299,7 +1301,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="report-page-shell">
                     <div class="report-toolbar">
                         <div>
-                            <h5 class="report-toolbar-title mb-0">Returns</h5>
+                            <div class="workbench-eyebrow">Asset movement / returns</div>
+                            <h1 class="report-toolbar-title mb-1">Return Desk</h1>
                             <p class="report-toolbar-copy">Accept distributed semi-expendable or equipment assets back from the end-user, receive them into the Supply Office pool, and keep the audit trail plus the correct COA/GAM return form.</p>
                         </div>
                     </div>

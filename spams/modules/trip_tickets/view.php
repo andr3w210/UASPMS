@@ -5,6 +5,8 @@ require_role('Administrator', 'Transport Officer');
 
 $tripDb = trip_db();
 $page_title = 'Trip Ticket Details';
+$body_class = 'trip-ticket-detail-workbench';
+$suppress_standard_page_header = true;
 $errors = [];
 $ticket = null;
 $passengers = [];
@@ -44,7 +46,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="section">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h4 class="mb-1">Trip Ticket Details</h4>
+            <div class="page-kicker">Transport operations</div>
+            <h1 class="h3 mb-1">Trip Ticket Details</h1>
             <div class="text-muted">Review the saved trip ticket and print the forms.</div>
         </div>
         <div class="d-flex gap-2">

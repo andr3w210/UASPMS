@@ -6,6 +6,8 @@ require_role('Administrator', 'Supply Officer');
 
 $db = db();
 $page_title = 'Stock Catalog';
+$body_class = 'stock-catalog-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $warnings = [];
@@ -502,6 +504,14 @@ require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
+<section class="stock-catalog-workbench-hero" aria-labelledby="stock-catalog-workbench-title">
+    <div>
+        <div class="workbench-eyebrow">Item master / reusable records</div>
+        <h1 id="stock-catalog-workbench-title">Stock Catalog</h1>
+        <p>Find and maintain the item details used across purchase orders, receipts, and stock records.</p>
+    </div>
+    <div class="stock-catalog-workbench-count"><strong><?php echo number_format(count($items)); ?></strong><span>matching items</span></div>
+</section>
 <section class="row g-4">
     <div class="col-lg-5 col-xl-4">
         <div class="card h-100">

@@ -5,6 +5,8 @@ require_role('Administrator', 'Transport Officer');
 
 $tripDb = trip_db();
 $page_title = 'Monthly Report of Official Travels';
+$body_class = 'trip-monthly-report-workbench';
+$suppress_standard_page_header = true;
 $errors = [];
 $vehicles = [];
 $reportRows = [];
@@ -132,7 +134,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="section">
     <div class="d-flex justify-content-between align-items-center mb-3 no-print">
         <div>
-            <h4 class="mb-1">Monthly Report of Official Travels</h4>
+            <div class="page-kicker">Transport reporting</div>
+            <h1 class="h3 mb-1">Monthly Report of Official Travels</h1>
             <div class="text-muted">Printable monthly travel report for each vehicle.</div>
         </div>
         <div class="d-flex gap-2">

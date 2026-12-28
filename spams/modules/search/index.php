@@ -4,6 +4,8 @@ require_login();
 
 $db = db();
 $page_title = 'Global Search';
+$body_class = 'search-workbench';
+$suppress_standard_page_header = true;
 $query = trim((string) ($_GET['q'] ?? ''));
 $results = [];
 $resultCount = 0;
@@ -326,8 +328,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="card-body p-4 p-lg-5">
                     <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-4">
                         <div>
-                            <div class="text-uppercase small text-muted fw-semibold">Global Lookup</div>
-                            <h2 class="h3 page-title fw-bold mb-2">Search the system</h2>
+                            <div class="page-kicker">Records &amp; assets</div>
+                            <h1 class="h3 page-title fw-bold mb-2">Search the system</h1>
                             <p class="text-muted mb-0">Find purchase orders, receivings, RIS records, distributions, assets, employees, offices, suppliers, and stock catalog items.</p>
                         </div>
                         <form class="row g-2 align-items-center workspace-filter-panel mb-0" method="get" action="<?php echo base_url('modules/search/index.php'); ?>">

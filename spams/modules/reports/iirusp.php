@@ -185,6 +185,7 @@ if ($isPrint && $request) {
     </section><?php endforeach; ?><?php render_print_page_number(); ?></body></html><?php exit; ?>
 <?php }
 
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';

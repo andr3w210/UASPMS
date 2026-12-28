@@ -6,6 +6,8 @@ require_role('Administrator', 'Transport Officer');
 $mainDb = db();
 $tripDb = trip_db();
 $page_title = 'Trip Tickets';
+$body_class = 'trip-tickets-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $tickets = [];
@@ -64,35 +66,40 @@ if ($tripDb) {
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
+$tripTicketCounts = ['total' => count($tickets), 'scheduled' => 0, 'ongoing' => 0, 'completed' => 0];
+foreach ($tickets as $ticketSummaryRow) {
+    $ticketStatus = (string) ($ticketSummaryRow['status'] ?? 'scheduled');
+    if (isset($tripTicketCounts[$ticketStatus])) {
+        $tripTicketCounts[$ticketStatus]++;
+    }
+}
 ?>
 <section class="section page-section">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            <h4 class="mb-1">Trip Tickets</h4>
-            <div class="text-muted">Driver’s trip ticket with embedded fuel RIS.</div>
+    <div class="trip-ticket-hero mb-4">
+        <div class="trip-ticket-hero-copy">
+            <div class="page-kicker">Transport operations</div>
+            <h1 class="mb-1">Trip Ticket Desk</h1>
+            <p class="mb-0">Coordinate vehicle trips, drivers, schedules, and fuel issuance from one workspace.</p>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="<?php echo base_url('modules/trip_tickets/monthly_report.php'); ?>" class="btn btn-outline-secondary">
-                <i class="bi bi-file-earmark-bar-graph me-1"></i> Monthly Report
-            </a>
-            <a href="<?php echo base_url('modules/trip_tickets/fuel_consumption_report.php'); ?>" class="btn btn-outline-secondary">
-                <i class="bi bi-fuel-pump me-1"></i> Fuel Report
-            </a>
-            <a href="<?php echo base_url('modules/trip_tickets/schedules.php'); ?>" class="btn btn-outline-secondary">
-                <i class="bi bi-calendar3 me-1"></i> Schedule Calendar
-            </a>
-            <a href="<?php echo base_url('modules/trip_tickets/vehicles.php'); ?>" class="btn btn-outline-secondary">
-                <i class="bi bi-truck-front me-1"></i> Vehicles
-            </a>
-            <a href="<?php echo base_url('modules/trip_tickets/fuel_ris.php'); ?>" class="btn btn-outline-secondary">
-                <i class="bi bi-journal-plus me-1"></i> Fuel RIS Encoding
-            </a>
-            <a href="<?php echo base_url('modules/trip_tickets/fuel_ris_report.php'); ?>" class="btn btn-outline-secondary">
-                <i class="bi bi-graph-up-arrow me-1"></i> Fuel Consolidated
-            </a>
-            <a href="<?php echo base_url('modules/trip_tickets/create.php'); ?>" class="btn btn-primary">
-                <i class="bi bi-plus-circle me-1"></i> New Trip Ticket
-            </a>
+        <div class="trip-ticket-summary" aria-label="Trip ticket status summary">
+            <div><strong><?php echo $tripTicketCounts['total']; ?></strong><span>All tickets</span></div>
+            <div><strong><?php echo $tripTicketCounts['scheduled']; ?></strong><span>Scheduled</span></div>
+            <div><strong><?php echo $tripTicketCounts['ongoing']; ?></strong><span>Ongoing</span></div>
+            <div><strong><?php echo $tripTicketCounts['completed']; ?></strong><span>Completed</span></div>
+        </div>
+        <div class="trip-ticket-actions">
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false"><i class="bi bi-grid me-1"></i>Tools &amp; reports</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="<?php echo base_url('modules/trip_tickets/monthly_report.php'); ?>"><i class="bi bi-file-earmark-bar-graph me-2"></i>Monthly Report</a></li>
+                    <li><a class="dropdown-item" href="<?php echo base_url('modules/trip_tickets/fuel_consumption_report.php'); ?>"><i class="bi bi-fuel-pump me-2"></i>Fuel Report</a></li>
+                    <li><a class="dropdown-item" href="<?php echo base_url('modules/trip_tickets/schedules.php'); ?>"><i class="bi bi-calendar3 me-2"></i>Schedule Calendar</a></li>
+                    <li><a class="dropdown-item" href="<?php echo base_url('modules/trip_tickets/vehicles.php'); ?>"><i class="bi bi-truck-front me-2"></i>Vehicles</a></li>
+                    <li><a class="dropdown-item" href="<?php echo base_url('modules/trip_tickets/fuel_ris.php'); ?>"><i class="bi bi-journal-plus me-2"></i>Fuel RIS Encoding</a></li>
+                    <li><a class="dropdown-item" href="<?php echo base_url('modules/trip_tickets/fuel_ris_report.php'); ?>"><i class="bi bi-graph-up-arrow me-2"></i>Fuel Consolidated</a></li>
+                </ul>
+            </div>
+            <a href="<?php echo base_url('modules/trip_tickets/create.php'); ?>" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>New Trip Ticket</a>
         </div>
     </div>
 

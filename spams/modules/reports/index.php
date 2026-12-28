@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../app/config/init.php';
 require_role('Administrator', 'Supply Officer', 'Property Officer', 'Viewer');
 
 $page_title = 'Reports';
+$suppress_standard_page_header = true;
 
 $sections = [
     [

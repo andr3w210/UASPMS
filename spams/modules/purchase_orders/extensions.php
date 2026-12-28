@@ -3,6 +3,8 @@ require_once __DIR__ . '/../../app/config/init.php';
 require_role('Administrator', 'Supply Officer');
 
 $page_title = 'Delivery Extensions';
+$body_class = 'delivery-extensions-workbench';
+$suppress_standard_page_header = true;
 $db = db();
 $flash = get_flash();
 $errors = [];
@@ -225,7 +227,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="workspace-header mb-3">
                     <div class="workspace-header-copy">
                         <p class="page-kicker mb-1">Delivery monitoring</p>
-                        <h5 class="page-title mb-1">POs needing extension</h5>
+                        <h1 class="page-title h3 mb-1">Delivery extensions</h1>
                         <p class="text-muted mb-0">Choose an overdue or due-soon purchase order to load it into the extension form.</p>
                     </div>
                     <div class="workspace-actions workspace-toolbar-cluster">

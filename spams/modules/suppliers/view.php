@@ -14,6 +14,8 @@ if (!$supplier) {
     redirect('modules/suppliers/index.php');
 }
 $page_title = 'Supplier: ' . $supplier['supplier_name'];
+$body_class = 'supplier-profile-workbench';
+$suppress_standard_page_header = true;
 $isAdministrator = current_user_role() === 'Administrator';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -72,7 +74,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="d-flex align-items-center gap-3">
                     <?php echo employees_avatar_html(['first_name' => $supplier['supplier_name'], 'last_name' => '', 'photo_path' => ''], 72); ?>
                     <div>
-                        <h4 class="mb-1"><?php echo h($supplier['supplier_name']); ?></h4>
+                        <div class="page-kicker">Supplier profile</div>
+                        <h1 class="h3 mb-1"><?php echo h($supplier['supplier_name']); ?></h1>
                         <div class="text-muted"><?php echo h($supplier['supplier_code']); ?></div>
                         <span class="badge <?php echo $active ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo $active ? 'Active' : 'Inactive'; ?></span>
                     </div>

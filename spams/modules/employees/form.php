@@ -193,7 +193,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="section">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h4 class="mb-1"><?php echo h($page_title); ?></h4>
+            <h1 class="h3 mb-1"><?php echo h($page_title); ?></h1>
             <div class="text-muted"><?php echo $isEdit ? 'Update personal, contact and employment details. Designations are managed on the profile page.' : 'Enter the employee details. More designations can be added from the profile afterwards.'; ?></div>
         </div>
         <a href="<?php echo base_url($isEdit ? 'modules/employees/view.php?id=' . $recordId : 'modules/employees/index.php'); ?>" class="btn btn-outline-secondary">Cancel</a>

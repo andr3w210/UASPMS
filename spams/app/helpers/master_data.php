@@ -429,11 +429,14 @@ function master_data_bootstrap(string $key): array
     return [$cfg, db()];
 }
 
-function master_data_render_open(string $title): void
+function master_data_render_open(string $title, string $key = ''): void
 {
-    global $page_title, $db;
+    global $page_title, $db, $body_class;
     $db = db();
     $page_title = $title;
+    if ($key !== '') {
+        $body_class = trim((string) ($body_class ?? '') . ' master-data-' . preg_replace('/[^a-z0-9-]/', '', strtolower($key)) . '-workbench');
+    }
     require_once __DIR__ . '/../../includes/header.php';
     require_once __DIR__ . '/../../includes/sidebar.php';
     require_once __DIR__ . '/../../includes/topbar.php';
@@ -574,6 +577,7 @@ function master_data_page_list(string $key): void
     $rows = [];
     $total = 0;
     $pages = 1;
+    $summary = ['active_count' => 0, 'inactive_count' => 0];
 
     if ($db) {
         $where = ['1=1'];
@@ -596,6 +600,14 @@ function master_data_page_list(string $key): void
         }
         $whereSql = implode(' AND ', $where);
         $from = $cfg['table'] . ' t ' . ($cfg['join'] ?? '');
+
+        $summaryStmt = $db->prepare("SELECT SUM(CASE WHEN t.is_active = 1 THEN 1 ELSE 0 END) AS active_count,
+            SUM(CASE WHEN t.is_active = 0 THEN 1 ELSE 0 END) AS inactive_count FROM {$from}");
+        if ($summaryStmt) {
+            $summaryStmt->execute();
+            $summary = array_merge($summary, $summaryStmt->get_result()->fetch_assoc() ?: []);
+            $summaryStmt->close();
+        }
 
         $stmt = $db->prepare("SELECT COUNT(*) AS c FROM {$from} WHERE {$whereSql}");
         if ($types !== '') {
@@ -624,15 +636,28 @@ function master_data_page_list(string $key): void
     $codeCol = $cfg['code']['col'];
     $showCodeSub = empty($cfg['no_code_row']);
 
-    master_data_render_open($cfg['title']);
+    master_data_render_open($cfg['title'], $key);
     ?>
 <section class="section master-data-page">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 master-data-page-header">
-        <div>
-            <h2 class="h3 fw-bold mb-1"><?php echo h($cfg['title']); ?></h2>
-            <div class="text-muted"><?php echo (int) $total; ?> record<?php echo $total === 1 ? '' : 's'; ?> found. <?php echo h($cfg['intro']); ?></div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 master-data-page-header master-data-workbench-hero">
+        <div class="master-data-page-heading">
+            <span class="master-data-page-icon" aria-hidden="true"><i class="bi <?php echo h($cfg['icon']); ?>"></i></span>
+            <div>
+                <div class="page-kicker">System setup / registry</div>
+                <h1 class="h3 fw-bold mb-1"><?php echo h($cfg['title']); ?></h1>
+                <div class="text-muted"><?php echo h($cfg['intro']); ?></div>
+            </div>
         </div>
-        <a href="<?php echo h(master_data_url($cfg, 'form')); ?>" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add <?php echo h($cfg['singular']); ?></a>
+        <div class="master-data-page-actions">
+            <span class="master-data-record-total"><strong><?php echo (int) $total; ?></strong> record<?php echo $total === 1 ? '' : 's'; ?> found</span>
+            <a href="<?php echo h(master_data_url($cfg, 'form')); ?>" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add <?php echo h($cfg['singular']); ?></a>
+        </div>
+    </div>
+
+    <div class="master-data-workbench-summary mb-3" aria-label="Registry overview">
+        <div><span class="master-data-summary-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><span><small>Active records</small><strong><?php echo number_format((int) ($summary['active_count'] ?? 0)); ?></strong></span></div>
+        <div><span class="master-data-summary-icon muted"><i class="bi bi-pause-circle" aria-hidden="true"></i></span><span><small>Inactive records</small><strong><?php echo number_format((int) ($summary['inactive_count'] ?? 0)); ?></strong></span></div>
+        <div class="master-data-summary-note"><i class="bi <?php echo h($cfg['icon']); ?>" aria-hidden="true"></i><span><?php echo h($cfg['intro']); ?></span></div>
     </div>
 
     <?php if ($flash): ?>
@@ -675,7 +700,7 @@ function master_data_page_list(string $key): void
 
     <div class="card master-data-table-card">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" data-no-table-search="true">
+            <table class="table align-middle mb-0 master-data-record-grid" data-no-table-search="true">
                 <thead>
                     <tr>
                         <th scope="col"><?php echo h($cfg['singular']); ?></th>
@@ -688,11 +713,11 @@ function master_data_page_list(string $key): void
                 </thead>
                 <tbody>
                 <?php if (!$rows): ?>
-                    <tr><td colspan="<?php echo count($cfg['columns']) + 3; ?>" class="text-center text-muted py-4">No records match the filters.</td></tr>
+                    <tr class="master-data-empty-row"><td colspan="<?php echo count($cfg['columns']) + 3; ?>" class="text-center text-muted py-4">No records match the filters.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($rows as $row): $rid = (int) $row['id']; ?>
                     <tr>
-                        <td>
+                        <td data-label="<?php echo h($cfg['singular']); ?>">
                             <a class="fw-semibold text-reset" href="<?php echo h(master_data_url($cfg, 'view', ['id' => $rid])); ?>"><?php echo h((string) $row[$primary]); ?></a>
                             <?php if ($showCodeSub): ?>
                                 <div class="text-muted small"><?php echo h((string) ($row[$codeCol] ?? '')); ?></div>
@@ -701,10 +726,10 @@ function master_data_page_list(string $key): void
                             <?php endif; ?>
                         </td>
                         <?php foreach ($cfg['columns'] as $col): ?>
-                            <td class="<?php echo h($col['class'] ?? ''); ?>"><?php echo master_data_cell($col, $row); ?></td>
+                            <td data-label="<?php echo h($col['label']); ?>" class="<?php echo h($col['class'] ?? ''); ?>"><?php echo master_data_cell($col, $row); ?></td>
                         <?php endforeach; ?>
-                        <td><?php echo master_data_status_badge((int) $row['is_active'] === 1); ?></td>
-                        <td class="text-end"><?php echo master_data_action_menu($cfg, $row); ?></td>
+                        <td data-label="Status"><?php echo master_data_status_badge((int) $row['is_active'] === 1); ?></td>
+                        <td data-label="Actions" class="text-end"><?php echo master_data_action_menu($cfg, $row); ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -913,13 +938,17 @@ function master_data_page_form(string $key): void
 
     $title = ($isEdit ? 'Edit ' : 'Add ') . $cfg['singular'];
     $backUrl = $isEdit ? master_data_url($cfg, 'view', ['id' => $recordId]) : master_data_url($cfg, 'index');
-    master_data_render_open($title);
+    master_data_render_open($title, $key);
     ?>
 <section class="section master-data-page">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 master-data-page-header">
-        <div>
-            <h2 class="h3 fw-bold mb-1"><?php echo h($title); ?></h2>
-            <div class="text-muted"><?php echo h($cfg['intro']); ?></div>
+        <div class="master-data-page-heading">
+            <span class="master-data-page-icon" aria-hidden="true"><i class="bi <?php echo h($cfg['icon']); ?>"></i></span>
+            <div>
+                <div class="page-kicker"><?php echo $isEdit ? 'Update reference data' : 'Create reference data'; ?></div>
+                <h1 class="h3 fw-bold mb-1"><?php echo h($title); ?></h1>
+                <div class="text-muted"><?php echo h($cfg['intro']); ?></div>
+            </div>
         </div>
         <a href="<?php echo h($backUrl); ?>" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
     </div>
@@ -1022,7 +1051,7 @@ function master_data_page_view(string $key): void
         }
     }
 
-    master_data_render_open($cfg['singular'] . ': ' . $primary);
+    master_data_render_open($cfg['singular'] . ': ' . $primary, $key);
     ?>
 <section class="section master-data-page">
     <?php if ($flash): ?>
@@ -1033,7 +1062,8 @@ function master_data_page_view(string $key): void
             <div class="d-flex align-items-center gap-3">
                 <?php echo employees_avatar_html(['first_name' => $primary, 'last_name' => '', 'photo_path' => ''], 64); ?>
                 <div>
-                    <h2 class="h4 fw-bold mb-1"><?php echo h($primary); ?></h2>
+                    <div class="page-kicker"><?php echo h($cfg['singular']); ?> profile</div>
+                    <h1 class="h4 fw-bold mb-1"><?php echo h($primary); ?></h1>
                     <div class="text-muted"><?php echo h($cfg['singular']); ?> &middot; <?php echo h((string) ($row[$codeCol] ?? '')); ?> &nbsp; <?php echo master_data_status_badge($active); ?></div>
                 </div>
             </div>

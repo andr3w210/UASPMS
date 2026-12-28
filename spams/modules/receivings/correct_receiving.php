@@ -4,6 +4,8 @@ require_role('Administrator', 'Supply Officer');
 
 $db = db();
 $page_title = 'Correct Receiving';
+$body_class = 'receiving-correction-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $receiving = null;
@@ -391,7 +393,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <div class="card mb-3">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <h5 class="mb-1">Correct Receiving Line</h5>
+                <div class="page-kicker">Receiving correction</div>
+                <h1 class="h3 mb-1">Correct Receiving Line</h1>
                 <div class="small text-muted">
                     Reference: <?php echo h($receiving['system_reference']); ?> |
                     RIS: <?php echo h($receiving['ris_no'] ?? 'N/A'); ?> |

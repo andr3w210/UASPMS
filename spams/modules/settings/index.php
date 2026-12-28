@@ -3,7 +3,9 @@ require_once __DIR__ . '/../../app/config/init.php';
 require_role('Administrator');
 
 $page_title = 'Settings';
+$body_class = 'settings-hub';
 
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';

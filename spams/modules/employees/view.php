@@ -163,6 +163,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $employee = employee_load($db, $employeeId);
 $page_title = employee_display_name($employee);
+$body_class = 'employee-profile-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $accountModal = $_SESSION['employee_account_modal'] ?? null;
 unset($_SESSION['employee_account_modal']);
@@ -214,7 +216,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="d-flex flex-wrap align-items-center gap-3">
                 <?php echo employees_avatar_html($employee, 96); ?>
                 <div class="flex-fill">
-                    <h3 class="mb-1"><?php echo h(employee_display_name($employee)); ?></h3>
+                    <div class="page-kicker">Employee profile</div>
+                    <h1 class="h3 mb-1"><?php echo h(employee_display_name($employee)); ?></h1>
                     <div class="text-muted mb-2"><?php echo h($employee['employee_no']); ?><?php echo $employee['employment_status'] !== '' ? ' · ' . h($employee['employment_status']) : ''; ?></div>
                     <span class="badge <?php echo $employee['is_active'] ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo $employee['is_active'] ? 'Active' : 'Inactive'; ?></span>
                     <?php if (!empty($employee['is_driver'])): ?><span class="badge bg-azure-lt">Driver</span><?php endif; ?>

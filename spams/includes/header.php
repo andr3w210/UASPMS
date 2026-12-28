@@ -41,9 +41,23 @@ if (!empty($body_class)) {
 }
 if ($isMasterDataPage) {
     $bodyClasses[] = 'module-master-data';
+    if (basename($path) === 'index.php') {
+        $bodyClasses[] = 'module-master-data-list';
+        $GLOBALS['suppress_standard_page_header'] = true;
+    } elseif (basename($path) === 'form.php') {
+        $bodyClasses[] = 'module-master-data-form';
+        $GLOBALS['suppress_standard_page_header'] = true;
+    } elseif (basename($path) === 'view.php') {
+        $bodyClasses[] = 'module-master-data-profile';
+        $GLOBALS['suppress_standard_page_header'] = true;
+    }
 }
 if ($isReportPage) {
     $bodyClasses[] = 'module-reports';
+}
+if (str_contains($path, '/settings/')) {
+    $bodyClasses[] = 'module-settings-page';
+    $GLOBALS['suppress_standard_page_header'] = true;
 }
 $bodyClasses[] = 'ua-skin';
 $bodyClass = trim(implode(' ', array_filter($bodyClasses)));

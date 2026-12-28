@@ -5,6 +5,8 @@ require_role('Administrator', 'Transport Officer');
 
 $tripDb = trip_db();
 $page_title = 'Trip Schedule Calendar';
+$body_class = 'trip-schedule-workbench';
+$suppress_standard_page_header = true;
 $errors = [];
 $tickets = [];
 
@@ -109,7 +111,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="section page-section">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h4 class="mb-1">Trip Schedule Calendar</h4>
+            <div class="page-kicker">Transport operations</div>
+            <h1 class="h3 mb-1">Trip Schedule Calendar</h1>
             <div class="text-muted">Monthly view of saved trip ticket schedules.</div>
         </div>
         <div class="d-flex flex-wrap gap-2">

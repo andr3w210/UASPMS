@@ -4,6 +4,8 @@ require_role('Administrator', 'Supply Officer', 'Property Officer');
 
 $db = db();
 $page_title = 'Inventory Count Workspace';
+$body_class = 'inventory-count-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $offices = [];
@@ -1519,6 +1521,14 @@ require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 <section class="page-section">
+<header class="inventory-count-hero mb-4">
+    <div>
+        <div class="page-kicker">Registry &amp; verification</div>
+        <h1>Inventory Count Desk</h1>
+        <p>Start a count session, verify assigned assets, and resolve exceptions from one workspace.</p>
+    </div>
+    <div class="inventory-count-hero-note"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Record observations in the checklist, then review exceptions before finalizing.</span></div>
+</header>
 <div class="row g-4 mx-0">
     <div class="col-xl-4">
         <div class="card workspace-list-card">

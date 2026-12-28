@@ -5,6 +5,8 @@ require_role('Administrator', 'Supply Officer', 'Property Officer', 'Viewer');
 
 $db = db();
 $page_title = 'Distribution Print History';
+$body_class = 'distribution-print-history-workbench';
+$suppress_standard_page_header = true;
 $filter = (string) ($_GET['type'] ?? 'all');
 $actionMap = [
     'par' => ['print_par'],
@@ -80,12 +82,12 @@ if ($db) {
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
-render_page_header($page_title, [
-    ['label' => 'Distributions', 'href' => base_url('modules/distributions/index.php')],
-    ['label' => $page_title],
-]);
 ?>
 <section class="page-section">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div><div class="page-kicker">Distribution records</div><h1 class="mb-1">Print history</h1><div class="text-muted">Audit trail of opened PAR, ICS, and acknowledgment receipt print pages.</div></div>
+        <a class="btn btn-outline-secondary" href="<?php echo h(base_url('modules/distributions/index.php')); ?>"><i class="bi bi-arrow-left me-1"></i>Back to Distributions</a>
+    </div>
     <div class="card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div><h2 class="h5 mb-1">PAR, ICS &amp; acknowledgment receipt print requests</h2><div class="small text-muted">Opening a print page is logged; this does not confirm that a physical printer completed the job.</div></div>

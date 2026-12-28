@@ -8,6 +8,8 @@ $page_title = 'Property Card Print';
 
 $purchaseOrderId = (int) ($_GET['purchase_order_id'] ?? 0);
 $officeId = (int) ($_GET['office_id'] ?? 0);
+$itemSearch = trim((string) ($_GET['item_search'] ?? ''));
+$itemSearch = function_exists('mb_substr') ? mb_substr($itemSearch, 0, 120) : substr($itemSearch, 0, 120);
 $source = trim($_GET['source'] ?? 'all');
 $itemType = trim($_GET['item_type'] ?? 'all');
 $year = (int) ($_GET['year'] ?? 0);
@@ -30,6 +32,7 @@ $cards = [];
 $fundNumberLabels = [];
 $hasScopingFilter = $purchaseOrderId > 0
     || $officeId > 0
+    || $itemSearch !== ''
     || $year > 0
     || $fundNumber !== ''
     || $source !== 'all'
@@ -37,6 +40,7 @@ $hasScopingFilter = $purchaseOrderId > 0
 
 if ($db) {
     ensure_legacy_assets_fund_column($db);
+    ensure_legacy_assets_accountability_no_column($db);
 }
 
 function property_card_meta(array $card): array
@@ -174,10 +178,185 @@ function property_card_merge_cards(array $cards): array
         $card['serial_numbers'] = array_values(array_filter((array) ($card['serial_numbers'] ?? [])));
         $card['property_number'] = implode(', ', $card['property_numbers']);
         $card['serial_no'] = implode(', ', $card['serial_numbers']);
+        usort($card['ledger'], static function (array $left, array $right): int {
+            return strcmp((string) ($left['date'] ?? ''), (string) ($right['date'] ?? ''));
+        });
     }
     unset($card);
 
     return array_values($grouped);
+}
+
+function property_card_append_movement_rows(mysqli $db, array &$card, string $sourceType, int $assetId): void
+{
+    $movementRows = [];
+    $sourceType = $sourceType === 'legacy' ? 'legacy' : 'system';
+    $unitCost = (float) ($card['unit_cost'] ?? 0);
+
+    if (schema_has_table($db, 'returns')
+        && schema_has_column($db, 'returns', 'source_type')
+        && schema_has_column($db, 'returns', 'legacy_asset_id')
+        && schema_has_column($db, 'returns', 'distribution_item_detail_id')) {
+        $returnColumn = $sourceType === 'legacy' ? 'rt.legacy_asset_id' : 'rt.distribution_item_detail_id';
+        $stmt = $db->prepare("SELECT rt.system_reference, rt.return_date, rt.reason, rt.remarks,
+                                     o.office_name, e.first_name, e.middle_name, e.last_name, e.suffix_name
+                              FROM returns rt
+                              LEFT JOIN offices o ON o.id = rt.office_id
+                              LEFT JOIN employees e ON e.id = rt.employee_id
+                              WHERE rt.source_type = ? AND {$returnColumn} = ? AND rt.status = 'posted'
+                              ORDER BY rt.return_date ASC, rt.id ASC");
+        if ($stmt) {
+            $stmt->bind_param('si', $sourceType, $assetId);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            while ($result && ($row = $result->fetch_assoc())) {
+                $formerParty = trim(implode(' / ', array_filter([
+                    $row['office_name'] ?? '',
+                    employee_display_name($row),
+                ])));
+                $movementRows[] = [
+                    'date' => $row['return_date'] ?? null,
+                    'reference' => $row['system_reference'] ?? '',
+                    'receipt_qty' => 1,
+                    'receipt_unit_cost' => $unitCost,
+                    'receipt_cost' => $unitCost,
+                    'issue_qty' => 0,
+                    'issue_reference' => '',
+                    'issue_party' => '',
+                    'remarks' => 'Returned to Supply' . ($formerParty !== '' ? ' from ' . $formerParty : '')
+                        . (!empty($row['reason']) ? ': ' . trim((string) $row['reason']) : ''),
+                    '_order' => 2,
+                ];
+            }
+            $stmt->close();
+        }
+    }
+
+    if (schema_has_table($db, 'asset_transfers') && schema_has_column($db, 'asset_transfers', 'source_type')) {
+        $transferColumn = $sourceType === 'legacy' ? 'at.legacy_asset_id' : 'at.distribution_item_detail_id';
+        $stmt = $db->prepare("SELECT at.system_reference, at.transfer_date, at.reason, at.remarks,
+                                     to_o.office_name AS to_office_name, to_e.first_name AS to_first_name,
+                                     to_e.middle_name AS to_middle_name, to_e.last_name AS to_last_name,
+                                     to_e.suffix_name AS to_suffix_name
+                              FROM asset_transfers at
+                              LEFT JOIN offices to_o ON to_o.id = at.to_office_id
+                              LEFT JOIN employees to_e ON to_e.id = at.to_employee_id
+                              WHERE at.source_type = ? AND {$transferColumn} = ? AND at.status = 'posted'
+                              ORDER BY at.transfer_date ASC, at.id ASC");
+        if ($stmt) {
+            $stmt->bind_param('si', $sourceType, $assetId);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            while ($result && ($row = $result->fetch_assoc())) {
+                $toParty = trim(implode(' / ', array_filter([
+                    $row['to_office_name'] ?? '',
+                    employee_display_name([
+                        'first_name' => $row['to_first_name'] ?? '',
+                        'middle_name' => $row['to_middle_name'] ?? '',
+                        'last_name' => $row['to_last_name'] ?? '',
+                        'suffix_name' => $row['to_suffix_name'] ?? '',
+                    ]),
+                ])));
+                $isSupply = strtolower(trim((string) ($row['to_office_name'] ?? ''))) === 'supply and property management unit';
+                $movementRows[] = [
+                    'date' => $row['transfer_date'] ?? null,
+                    'reference' => $row['system_reference'] ?? '',
+                    'receipt_qty' => 1,
+                    'receipt_unit_cost' => $unitCost,
+                    'receipt_cost' => $unitCost,
+                    'issue_qty' => $isSupply ? 0 : 1,
+                    'issue_reference' => '',
+                    'issue_party' => $toParty,
+                    'remarks' => 'Transferred to ' . ($toParty !== '' ? $toParty : 'new custodian')
+                        . (!empty($row['reason']) ? ': ' . trim((string) $row['reason']) : ''),
+                    '_order' => 3,
+                ];
+            }
+            $stmt->close();
+        }
+    }
+
+    if (schema_has_table($db, 'disposal_requests') && schema_has_table($db, 'disposal_request_items')
+        && schema_has_table($db, 'returns') && schema_has_column($db, 'returns', 'source_type')
+        && schema_has_column($db, 'returns', 'legacy_asset_id')
+        && schema_has_column($db, 'returns', 'distribution_item_detail_id')) {
+        $returnColumn = $sourceType === 'legacy' ? 'rt.legacy_asset_id' : 'rt.distribution_item_detail_id';
+        $stmt = $db->prepare("SELECT dr.request_number, dr.form_type,
+                                     COALESCE(dr.approval_recorded_at, dr.decision_recorded_at, dr.created_at) AS approved_at
+                              FROM disposal_request_items dri
+                              INNER JOIN disposal_requests dr ON dr.id = dri.disposal_request_id AND dr.status = 'approved'
+                              INNER JOIN returns rt ON rt.id = dri.return_id AND rt.source_type = ?
+                              WHERE {$returnColumn} = ? AND dri.status = 'pending_disposal'
+                              ORDER BY approved_at ASC, dri.id ASC");
+        if ($stmt) {
+            $stmt->bind_param('si', $sourceType, $assetId);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            while ($result && ($row = $result->fetch_assoc())) {
+                $movementRows[] = [
+                    'date' => $row['approved_at'] ?? null,
+                    'reference' => $row['request_number'] ?? '',
+                    'receipt_qty' => 0,
+                    'receipt_unit_cost' => 0,
+                    'receipt_cost' => 0,
+                    'issue_qty' => 0,
+                    'issue_reference' => '',
+                    'issue_party' => '',
+                    'remarks' => strtoupper((string) ($row['form_type'] ?? 'disposal')) . ' approved - disposal pending',
+                    '_order' => 4,
+                ];
+            }
+            $stmt->close();
+        }
+    }
+
+    if (schema_has_table($db, 'disposals') && schema_has_column($db, 'disposals', 'source_type')) {
+        $disposalColumn = $sourceType === 'legacy' ? 'dp.legacy_asset_id' : 'dp.distribution_item_detail_id';
+        $stmt = $db->prepare("SELECT dp.system_reference, dp.disposal_date, dp.reason, dp.remarks
+                              FROM disposals dp
+                              WHERE dp.source_type = ? AND {$disposalColumn} = ? AND dp.status = 'posted'
+                              ORDER BY dp.disposal_date ASC, dp.id ASC");
+        if ($stmt) {
+            $stmt->bind_param('si', $sourceType, $assetId);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            while ($result && ($row = $result->fetch_assoc())) {
+                $movementRows[] = [
+                    'date' => $row['disposal_date'] ?? null,
+                    'reference' => $row['system_reference'] ?? '',
+                    'receipt_qty' => 0,
+                    'receipt_unit_cost' => 0,
+                    'receipt_cost' => 0,
+                    'issue_qty' => 1,
+                    'issue_reference' => '',
+                    'issue_party' => 'Disposal',
+                    'remarks' => 'Disposal posted' . (!empty($row['reason']) ? ': ' . trim((string) $row['reason']) : ''),
+                    '_order' => 5,
+                ];
+            }
+            $stmt->close();
+        }
+    }
+
+    if (!$movementRows) {
+        return;
+    }
+
+    $card['ledger'] = array_merge((array) ($card['ledger'] ?? []), $movementRows);
+    foreach ($card['ledger'] as $index => &$row) {
+        if (!isset($row['_order'])) {
+            $row['_order'] = $index === 0 ? 0 : 1;
+        }
+    }
+    unset($row);
+    usort($card['ledger'], static function (array $left, array $right): int {
+        $dateCompare = strcmp((string) ($left['date'] ?? ''), (string) ($right['date'] ?? ''));
+        return $dateCompare !== 0 ? $dateCompare : ((int) ($left['_order'] ?? 0) <=> (int) ($right['_order'] ?? 0));
+    });
+    foreach ($card['ledger'] as &$row) {
+        unset($row['_order']);
+    }
+    unset($row);
 }
 
 if ($db) {
@@ -223,7 +402,7 @@ if ($db) {
 
     if ($hasScopingFilter && $source !== 'legacy') {
         $sql = "SELECT
-                    si.id AS card_key,
+                    did.id AS card_key,
                     'system' AS source_type,
                     si.system_reference AS stock_ref,
                     rid.brand,
@@ -243,6 +422,11 @@ if ($db) {
                     CASE WHEN COALESCE(did.current_office_id, 0) > 0 THEN curr_e.last_name ELSE e.last_name END AS last_name,
                     CASE WHEN COALESCE(did.current_office_id, 0) > 0 THEN curr_e.suffix_name ELSE e.suffix_name END AS suffix_name,
                     CASE WHEN COALESCE(did.current_office_id, 0) > 0 THEN curr_e.position_title ELSE e.position_title END AS position_title,
+                    issue_o.office_name AS distribution_office_name,
+                    issue_e.first_name AS distribution_first_name,
+                    issue_e.middle_name AS distribution_middle_name,
+                    issue_e.last_name AS distribution_last_name,
+                    issue_e.suffix_name AS distribution_suffix_name,
                     rc.code AS rc_code,
                     did.property_number,
                     f.fund_code,
@@ -265,7 +449,9 @@ if ($db) {
                 LEFT JOIN classifications c ON c.id = poi.classification_id
                 LEFT JOIN account_codes ac ON ac.id = poi.account_code_id
                 LEFT JOIN offices o ON o.id = COALESCE(NULLIF(did.current_office_id, 0), d.office_id)
+                LEFT JOIN offices issue_o ON issue_o.id = d.office_id
                 LEFT JOIN employees e ON e.id = d.employee_id
+                LEFT JOIN employees issue_e ON issue_e.id = d.employee_id
                 LEFT JOIN employees curr_e ON curr_e.id = did.current_employee_id
                 LEFT JOIN responsibility_codes rc ON rc.id = did.current_responsibility_code_id
                 WHERE poi.item_type IN ('equipment', 'semi_expendable')";
@@ -281,6 +467,12 @@ if ($db) {
             $sql .= " AND COALESCE(NULLIF(did.current_office_id, 0), d.office_id) = ?";
             $types .= 'i';
             $params[] = $officeId;
+        }
+        if ($itemSearch !== '') {
+            $sql .= " AND (did.property_number LIKE ? OR rid.serial_no LIKE ? OR poi.item_description LIKE ? OR rid.brand LIKE ? OR rid.model LIKE ?)";
+            $likeSearch = '%' . $itemSearch . '%';
+            $types .= 'sssss';
+            array_push($params, $likeSearch, $likeSearch, $likeSearch, $likeSearch, $likeSearch);
         }
         if ($itemType !== 'all') {
             $sql .= " AND poi.item_type = ?";
@@ -312,7 +504,7 @@ if ($db) {
             $stmt->execute();
             $res = $stmt->get_result();
             while ($res && ($row = $res->fetch_assoc())) {
-                $cards[] = [
+                $card = [
                     'card_key' => 'system-' . (int) $row['card_key'],
                     'source_type' => 'system',
                     'po_number' => $row['po_number'] ?? '',
@@ -355,13 +547,20 @@ if ($db) {
                             'issue_qty' => 1,
                             'issue_reference' => $row['property_number'] ?? '',
                             'issue_party' => trim(implode(' / ', array_filter([
-                                $row['office_name'] ?? '',
-                                employee_display_name($row),
+                                $row['distribution_office_name'] ?? '',
+                                employee_display_name([
+                                    'first_name' => $row['distribution_first_name'] ?? '',
+                                    'middle_name' => $row['distribution_middle_name'] ?? '',
+                                    'last_name' => $row['distribution_last_name'] ?? '',
+                                    'suffix_name' => $row['distribution_suffix_name'] ?? '',
+                                ]),
                             ]))),
                             'remarks' => 'Issued (' . strtoupper((string) ($row['document_type'] ?? '')) . ')',
                         ],
                     ],
                 ];
+                property_card_append_movement_rows($db, $card, 'system', (int) $row['card_key']);
+                $cards[] = $card;
             }
             $stmt->close();
         }
@@ -380,15 +579,25 @@ if ($db) {
                         la.acquisition_date AS received_date,
                         la.system_reference AS iar_ref,
                         NULL AS useful_life_years,
-                        '' AS accountability_no,
+                        la.accountability_no,
                         la.item_type AS document_type,
-                        la.acquisition_date AS distribution_date,
+                        la.accountability_status,
                         o.office_name,
                         e.first_name,
                         e.middle_name,
                         e.last_name,
                         e.suffix_name,
                         e.position_title,
+                        last_o.office_name AS last_office_name,
+                        last_e.first_name AS last_first_name,
+                        last_e.middle_name AS last_middle_name,
+                        last_e.last_name AS last_last_name,
+                        last_e.suffix_name AS last_suffix_name,
+                        first_from_o.office_name AS first_transfer_from_office_name,
+                        first_from_e.first_name AS first_transfer_from_first_name,
+                        first_from_e.middle_name AS first_transfer_from_middle_name,
+                        first_from_e.last_name AS first_transfer_from_last_name,
+                        first_from_e.suffix_name AS first_transfer_from_suffix_name,
                         rc.code AS rc_code,
                         la.property_number,
                         f.fund_code,
@@ -405,6 +614,19 @@ if ($db) {
                     LEFT JOIN offices o ON o.id = la.office_id
                     LEFT JOIN employees e ON e.id = la.employee_id
                     LEFT JOIN responsibility_codes rc ON rc.id = la.responsibility_code_id
+                    LEFT JOIN offices last_o ON last_o.id = la.last_office_id
+                    LEFT JOIN employees last_e ON last_e.id = la.last_employee_id
+                    LEFT JOIN asset_transfers first_at ON first_at.id = (
+                        SELECT at_first.id
+                        FROM asset_transfers at_first
+                        WHERE at_first.source_type = 'legacy'
+                          AND at_first.legacy_asset_id = la.id
+                          AND at_first.status = 'posted'
+                        ORDER BY at_first.transfer_date ASC, at_first.id ASC
+                        LIMIT 1
+                    )
+                    LEFT JOIN offices first_from_o ON first_from_o.id = first_at.from_office_id
+                    LEFT JOIN employees first_from_e ON first_from_e.id = first_at.from_employee_id
                     WHERE la.is_active = 1";
         $legacyTypes = '';
         $legacyParams = [];
@@ -412,6 +634,12 @@ if ($db) {
             $legacySql .= " AND la.office_id = ?";
             $legacyTypes .= 'i';
             $legacyParams[] = $officeId;
+        }
+        if ($itemSearch !== '') {
+            $legacySql .= " AND (la.property_number LIKE ? OR la.serial_no LIKE ? OR la.item_description LIKE ? OR la.brand LIKE ? OR la.model LIKE ?)";
+            $likeSearch = '%' . $itemSearch . '%';
+            $legacyTypes .= 'sssss';
+            array_push($legacyParams, $likeSearch, $likeSearch, $likeSearch, $likeSearch, $likeSearch);
         }
         if ($itemType !== 'all') {
             $legacySql .= " AND la.item_type = ?";
@@ -443,7 +671,71 @@ if ($db) {
             $legacyStmt->execute();
             $res = $legacyStmt->get_result();
             while ($res && ($row = $res->fetch_assoc())) {
-                $cards[] = [
+                // Legacy system_reference is an import/beginning-balance key, not an IAR number.
+                $legacyAccountabilityNo = trim((string) ($row['accountability_no'] ?? ''));
+                $legacyPropertyNumber = trim((string) ($row['property_number'] ?? ''));
+                $legacyCardAccountabilityNo = $legacyAccountabilityNo;
+                $acquisitionTimestamp = !empty($row['received_date']) ? strtotime((string) $row['received_date']) : false;
+                if ($acquisitionTimestamp !== false && preg_match('/^(PAR|SPHV|SPLV)-\d{4}-\d{2}-(\d{4})$/', $legacyAccountabilityNo, $numberParts)) {
+                    $legacyCardAccountabilityNo = $numberParts[1] . '-' . date('Y-m', $acquisitionTimestamp) . '-' . $numberParts[2];
+                }
+                $lastAccountablePerson = employee_display_name([
+                    'first_name' => $row['last_first_name'] ?? '',
+                    'middle_name' => $row['last_middle_name'] ?? '',
+                    'last_name' => $row['last_last_name'] ?? '',
+                    'suffix_name' => $row['last_suffix_name'] ?? '',
+                ]);
+                $lastIssueParty = trim(implode(' / ', array_filter([
+                    $row['last_office_name'] ?? '',
+                    $lastAccountablePerson,
+                ])));
+                $firstTransferFromParty = trim(implode(' / ', array_filter([
+                    $row['first_transfer_from_office_name'] ?? '',
+                    employee_display_name([
+                        'first_name' => $row['first_transfer_from_first_name'] ?? '',
+                        'middle_name' => $row['first_transfer_from_middle_name'] ?? '',
+                        'last_name' => $row['first_transfer_from_last_name'] ?? '',
+                        'suffix_name' => $row['first_transfer_from_suffix_name'] ?? '',
+                    ]),
+                ])));
+                $currentIssueParty = trim(implode(' / ', array_filter([
+                    $row['office_name'] ?? '',
+                    employee_display_name($row),
+                ])));
+                $currentOfficeName = strtolower(trim((string) ($row['office_name'] ?? '')));
+                $isSupplyCustody = $currentOfficeName === 'supply and property management unit';
+                $legacyIssueParty = $firstTransferFromParty !== ''
+                    ? $firstTransferFromParty
+                    : ($isSupplyCustody && $lastIssueParty !== '' ? $lastIssueParty : $currentIssueParty);
+                $legacyLedger = [
+                    [
+                        'date' => $row['received_date'] ?? null,
+                        'reference' => '',
+                        'receipt_qty' => 1,
+                        'receipt_unit_cost' => (float) ($row['unit_cost'] ?? 0),
+                        'receipt_cost' => (float) ($row['unit_cost'] ?? 0),
+                        'issue_qty' => 0,
+                        'issue_reference' => '',
+                        'issue_party' => '',
+                        'remarks' => 'Beginning balance',
+                    ],
+                ];
+                if ($legacyAccountabilityNo !== '' || $legacyPropertyNumber !== '') {
+                    $legacyLedger[] = [
+                        'date' => $row['received_date'] ?? null,
+                        'reference' => $legacyCardAccountabilityNo !== '' ? $legacyCardAccountabilityNo : $legacyPropertyNumber,
+                        'receipt_qty' => 0,
+                        'receipt_unit_cost' => 0,
+                        'receipt_cost' => 0,
+                        'issue_qty' => $legacyIssueParty !== '' ? 1 : 0,
+                        'issue_reference' => '',
+                        'issue_party' => $legacyIssueParty,
+                        'remarks' => $legacyAccountabilityNo !== ''
+                            ? (strtoupper((string) ($row['item_type'] ?? '')) === 'EQUIPMENT' ? 'PAR No.' : 'ICS No.')
+                            : 'Property Number',
+                    ];
+                }
+                $card = [
                     'card_key' => 'legacy-' . (int) $row['card_key'],
                     'source_type' => 'legacy',
                     'po_number' => '',
@@ -465,26 +757,16 @@ if ($db) {
                     'position_title' => $row['position_title'] ?? '',
                     'rc_code' => $row['rc_code'] ?? '',
                     'unit_cost' => (float) ($row['unit_cost'] ?? 0),
-                    'ledger' => [
-                        [
-                            'date' => $row['received_date'] ?? null,
-                            'reference' => 'Beginning Balance',
-                            'receipt_qty' => 1,
-                            'receipt_unit_cost' => (float) ($row['unit_cost'] ?? 0),
-                            'receipt_cost' => (float) ($row['unit_cost'] ?? 0),
-                            'issue_qty' => 0,
-                            'issue_reference' => '',
-                            'issue_party' => '',
-                            'remarks' => 'Opening balance',
-                        ],
-                    ],
+                    'ledger' => $legacyLedger,
                 ];
+                property_card_append_movement_rows($db, $card, 'legacy', (int) $row['card_key']);
+                $cards[] = $card;
             }
             $legacyStmt->close();
         }
     }
 
-    if ($cards) {
+    if ($cards && $itemSearch === '') {
         $cards = property_card_merge_cards($cards);
     }
 }
@@ -618,7 +900,7 @@ if ($db) {
                     <div class="workspace-header-copy">
                         <p class="page-kicker mb-1">Property reports</p>
                         <h4 class="page-title mb-1">Property Card Print</h4>
-                        <p class="text-muted small mb-0">Choose at least one filter: purchase order, office, source, item type, fund number, or year.</p>
+                        <p class="text-muted small mb-0">Search by property number, serial number, or description to find individual assets, or use the filters to load a batch.</p>
                     </div>
                     <div class="workspace-actions">
                         <a href="<?php echo base_url('modules/property/index.php'); ?>" class="btn btn-outline-secondary">Back to Property Register</a>
@@ -629,6 +911,11 @@ if ($db) {
                 </div>
 
         <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label" for="property-card-item-search">Search for one item</label>
+                <input type="search" name="item_search" id="property-card-item-search" class="form-control" value="<?php echo h($itemSearch); ?>" maxlength="120" placeholder="Property number, serial number, or description">
+                <div class="form-text">Matching assets are shown as separate property cards.</div>
+            </div>
             <div class="col-md-4">
                 <label class="form-label">Purchase Order</label>
                 <select name="purchase_order_id" class="form-select" data-placeholder="All Purchase Orders">
@@ -708,7 +995,7 @@ if ($db) {
         <div class="text-center text-muted border rounded-3 bg-light-subtle py-5 px-3">
             <i class="bi bi-clipboard2-plus d-block fs-1 mb-2"></i>
             <h5 class="mb-1">Choose a report scope</h5>
-            <p class="mb-0">Choose at least one filter: purchase order, office, source, item type, fund number, or year.</p>
+            <p class="mb-0">Search by property number, serial number, or description, or choose another filter to load property cards.</p>
         </div>
     <?php elseif (!$cards): ?>
         <div class="alert alert-info">No property cards found for the current filter.</div>

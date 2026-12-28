@@ -10,6 +10,8 @@ if ($db && function_exists('ensure_receiving_item_variance_columns')) {
     ensure_receiving_item_variance_columns($db);
 }
 $page_title = 'Asset Details';
+$body_class = 'asset-detail-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $source = trim((string) ($_GET['source'] ?? ''));
 $id = (int) ($_GET['id'] ?? 0);
@@ -2591,7 +2593,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
                     <div>
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-                            <h4 class="mb-0"><?php echo h($detailTitle); ?></h4>
+                            <h1 class="h3 mb-0"><?php echo h($detailTitle); ?></h1>
                             <?php if (($asset['item_type'] ?? '') === 'semi_expendable'): ?>
                                 <span class="badge text-bg-info">Semi-Expendable</span>
                             <?php else: ?>

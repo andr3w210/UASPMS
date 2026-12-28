@@ -716,7 +716,8 @@ if ($activeMenuItem) {
     $pageBreadcrumbs[] = ['label' => $activeMenuItem['groupLabel']];
     $pageBreadcrumbs[] = ['label' => $activeMenuItem['itemLabel']];
 }
-if (empty($suppress_standard_page_header)) {
+if (empty($suppress_standard_page_header)
+    && empty($GLOBALS['suppress_standard_page_header'])) {
     render_page_header((string) ($pageTitle ?? 'Dashboard'), $pageBreadcrumbs, $page_header_action ?? null);
 }
 ?>

@@ -5,6 +5,8 @@ require_role('Administrator');
 
 $db = db();
 $page_title = 'Audit Log';
+$body_class = 'audit-log-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 
@@ -500,8 +502,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="card-body p-4">
                 <div class="workspace-header mb-4">
                     <div class="workspace-header-copy">
-                        <p class="page-kicker mb-1">Administration</p>
-                        <h4 class="card-title mb-1">Audit Log</h4>
+                        <p class="page-kicker mb-1">Administration / accountability</p>
+                        <h1 class="card-title mb-1">Audit Activity</h1>
                         <div class="text-muted">Review system activity, master-data changes, sign-ins, and transaction history from one place.</div>
                     </div>
                     <div class="workspace-actions">

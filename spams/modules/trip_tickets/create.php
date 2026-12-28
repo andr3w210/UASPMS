@@ -9,6 +9,8 @@ $tripDb = trip_db();
 $ticketId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 $isEdit = $ticketId > 0;
 $page_title = $isEdit ? 'Edit Trip Ticket' : 'New Trip Ticket';
+$body_class = 'trip-ticket-form-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $employees = [];
@@ -628,7 +630,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="section page-section">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h4 class="mb-1"><?php echo $isEdit ? 'Edit Trip Ticket' : 'New Trip Ticket'; ?></h4>
+            <div class="page-kicker">Transport operations</div>
+            <h1 class="h3 mb-1"><?php echo $isEdit ? 'Edit Trip Ticket' : 'New Trip Ticket'; ?></h1>
             <div class="text-muted">Phase 1 captures the trip ticket and its fuel RIS in one entry.</div>
         </div>
         <a href="<?php echo base_url('modules/trip_tickets/index.php'); ?>" class="btn btn-outline-secondary">Back to List</a>

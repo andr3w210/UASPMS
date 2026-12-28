@@ -94,21 +94,39 @@ if ($db) {
 }
 
 $queryBase = array_filter(['q' => $q, 'status' => $statusFilter, 'per_page' => $perPage], static fn($v) => $v !== '');
+$supplierStats = ['active_count' => 0, 'inactive_count' => 0, 'po_count' => 0];
+if ($db) {
+    $statsResult = $db->query("SELECT SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_count,
+        SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) AS inactive_count,
+        (SELECT COUNT(*) FROM purchase_orders) AS po_count FROM suppliers");
+    if ($statsResult) {
+        $supplierStats = array_merge($supplierStats, $statsResult->fetch_assoc() ?: []);
+    }
+}
+$body_class = 'supplier-directory-workbench';
+$suppress_standard_page_header = true;
 
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 <section class="section">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="supplier-directory-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
-            <h4 class="mb-1">Suppliers</h4>
-            <div class="text-muted"><?php echo (int) $total; ?> supplier<?php echo $total === 1 ? '' : 's'; ?> found</div>
+            <div class="page-kicker">Procurement partners</div>
+            <h1 class="mb-1">Supplier Directory</h1>
+            <div class="supplier-directory-subtitle"><?php echo (int) $total; ?> supplier<?php echo $total === 1 ? '' : 's'; ?> match the current filters</div>
         </div>
         <div class="d-flex gap-2">
             <a href="<?php echo base_url('modules/suppliers/monitoring_calendar.php'); ?>" class="btn btn-outline-primary"><i class="bi bi-calendar3 me-1"></i>Delivery Calendar</a>
             <a href="<?php echo base_url('modules/suppliers/form.php'); ?>" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Add Supplier</a>
         </div>
+    </div>
+
+    <div class="supplier-directory-stats mb-3" aria-label="Supplier registry overview">
+        <div><i class="bi bi-buildings" aria-hidden="true"></i><span><small>Active suppliers</small><strong><?php echo number_format((int) $supplierStats['active_count']); ?></strong></span></div>
+        <div><i class="bi bi-receipt-cutoff" aria-hidden="true"></i><span><small>Purchase orders</small><strong><?php echo number_format((int) $supplierStats['po_count']); ?></strong></span></div>
+        <div><i class="bi bi-archive" aria-hidden="true"></i><span><small>Inactive suppliers</small><strong><?php echo number_format((int) $supplierStats['inactive_count']); ?></strong></span></div>
     </div>
 
     <?php if ($flash): ?>
@@ -118,8 +136,9 @@ require_once __DIR__ . '/../../includes/topbar.php';
         <div class="alert alert-danger"><?php echo h($error); ?></div>
     <?php endforeach; ?>
 
-    <form method="get" class="card shadow-sm mb-3">
+    <form method="get" class="card supplier-directory-filter mb-3">
         <div class="card-body">
+            <div class="supplier-filter-title"><i class="bi bi-search" aria-hidden="true"></i><div><strong>Find a procurement partner</strong><span>Search supplier identity and filter the directory by status.</span></div></div>
             <div class="row g-2 align-items-end">
                 <div class="col-lg-6 col-md-12">
                     <label class="form-label small mb-1">Search</label>
@@ -149,9 +168,10 @@ require_once __DIR__ . '/../../includes/topbar.php';
         </div>
     </form>
 
-    <div class="card shadow-sm">
+    <div class="supplier-results-heading"><div><span class="page-kicker">Procurement partners</span><h2>Suppliers</h2></div><span><?php echo (int) $total; ?> result<?php echo $total === 1 ? '' : 's'; ?></span></div>
+    <div class="card supplier-directory-results">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" data-no-table-search="true">
+            <table class="table align-middle mb-0 supplier-directory-grid" data-no-table-search="true">
                 <thead>
                     <tr>
                         <th>Supplier</th>
@@ -164,11 +184,11 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 </thead>
                 <tbody>
                 <?php if (!$suppliers): ?>
-                    <tr><td colspan="6" class="text-center text-muted py-4">No suppliers match the filters.</td></tr>
+                    <tr class="supplier-empty-row"><td colspan="6" class="text-center text-muted py-4">No suppliers match the filters.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($suppliers as $supplier): $sid = (int) $supplier['id']; ?>
                     <tr>
-                        <td>
+                        <td data-label="Supplier">
                             <div class="d-flex align-items-center gap-2">
                                 <?php echo employees_avatar_html(['first_name' => $supplier['supplier_name'], 'last_name' => '', 'photo_path' => ''], 40); ?>
                                 <div>
@@ -177,14 +197,14 @@ require_once __DIR__ . '/../../includes/topbar.php';
                                 </div>
                             </div>
                         </td>
-                        <td>
+                        <td data-label="Contact">
                             <div class="small"><?php echo h($supplier['contact_person'] ?: '—'); ?></div>
                             <div class="text-muted small"><?php echo h(trim(($supplier['contact_no'] ?? '') . (($supplier['contact_no'] ?? '') && ($supplier['email'] ?? '') ? ' | ' : '') . ($supplier['email'] ?? ''))); ?></div>
                         </td>
                         <td><?php echo h($supplier['tin_no'] ?: '—'); ?></td>
-                        <td class="text-center"><?php echo (int) $supplier['po_count']; ?></td>
-                        <td><span class="badge <?php echo $supplier['is_active'] ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo $supplier['is_active'] ? 'Active' : 'Inactive'; ?></span></td>
-                        <td class="text-end">
+                        <td data-label="Purchase orders" class="text-center"><?php echo (int) $supplier['po_count']; ?></td>
+                        <td data-label="Status"><span class="badge <?php echo $supplier['is_active'] ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo $supplier['is_active'] ? 'Active' : 'Inactive'; ?></span></td>
+                        <td data-label="Actions" class="text-end">
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-strategy="fixed" aria-expanded="false">Actions</button>
                                 <ul class="dropdown-menu dropdown-menu-end">

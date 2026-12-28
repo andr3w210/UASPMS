@@ -84,6 +84,8 @@ function users_generate_initial_password(int $length = 12): string
 
 $db = db();
 $page_title = 'Users';
+$body_class = 'user-accounts-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $resetPasswordModal = $_SESSION['user_reset_password_modal'] ?? null;
 unset($_SESSION['user_reset_password_modal']);
@@ -593,7 +595,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="master-data-header mb-4">
                 <div>
                     <div class="text-uppercase small text-muted fw-semibold">Access Control</div>
-                    <h4 class="mb-1">User Accounts</h4>
+                    <h1 class="h3 mb-1">User Accounts</h1>
                     <div id="recordCount" class="text-muted small">Showing <?php echo count($users); ?> of <?php echo count($users); ?> records</div>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">

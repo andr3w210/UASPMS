@@ -8,6 +8,8 @@ $mainDb = db();
 $tripDb = trip_db();
 $ticketId = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 $page_title = 'Complete Trip';
+$body_class = 'trip-ticket-complete-workbench';
+$suppress_standard_page_header = true;
 $errors = [];
 $flash = get_flash();
 $ticket = null;
@@ -198,7 +200,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
 <section class="section">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h4 class="mb-1">Complete Trip</h4>
+            <div class="page-kicker">Transport operations</div>
+            <h1 class="h3 mb-1">Complete Trip</h1>
             <div class="text-muted">Encode actual odometer and usage details after the travel is finished.</div>
         </div>
         <a href="<?php echo base_url('modules/trip_tickets/view.php?id=' . (int) $ticketId); ?>" class="btn btn-outline-secondary">Back to Details</a>

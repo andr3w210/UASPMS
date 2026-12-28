@@ -65,7 +65,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="d-flex align-items-center gap-3">
                 <?php echo employees_avatar_html(['first_name' => $office['office_code'], 'last_name' => '', 'photo_path' => ''], 72); ?>
                 <div>
-                    <h4 class="mb-1"><?php echo h($office['office_name']); ?></h4>
+                    <div class="page-kicker">Office profile</div>
+                    <h1 class="mb-1"><?php echo h($office['office_name']); ?></h1>
                     <div class="text-muted"><?php echo h($office['office_code']); ?></div>
                     <span class="badge <?php echo $active ? 'bg-success-lt' : 'bg-secondary-lt'; ?>"><?php echo $active ? 'Active' : 'Inactive'; ?></span>
                 </div>

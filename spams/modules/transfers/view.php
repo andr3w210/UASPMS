@@ -325,6 +325,8 @@ if ($stmt) {
 }
 
 $page_title = strtoupper((string) $batch['document_type']) . ' Document ' . $batch['system_reference'];
+$body_class = 'transfer-detail-workbench';
+$suppress_standard_page_header = true;
 $fromOfficer = trim(transfer_batch_person_name($batch, 'from_') . (!empty($batch['from_office_name']) ? ' / ' . $batch['from_office_name'] : ''));
 $toOfficer = trim(transfer_batch_person_name($batch, 'to_') . (!empty($batch['to_office_name']) ? ' / ' . $batch['to_office_name'] : ''));
 $totalAmount = array_sum(array_map(static fn(array $item): float => (float) ($item['amount'] ?? 0), $items));
@@ -340,7 +342,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
                     <div>
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-                            <h4 class="mb-0"><?php echo h($batch['system_reference']); ?></h4>
+                            <div class="page-kicker">Transfer document</div>
+                            <h1 class="mb-0"><?php echo h($batch['system_reference']); ?></h1>
                             <span class="badge text-bg-primary"><?php echo h(strtoupper((string) $batch['document_type'])); ?></span>
                             <span class="badge text-bg-light"><?php echo h(number_format((int) ($batch['item_count'] ?? 0))); ?> item(s)</span>
                         </div>

@@ -263,6 +263,8 @@ if ($db) {
 }
 
 $page_title = 'Beginning Balance Encoding';
+$body_class = 'legacy-assets-workbench';
+$suppress_standard_page_header = true;
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
@@ -284,7 +286,7 @@ $exportUrl = base_url('modules/property/legacy_assets.php?' . http_build_query(a
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
                     <div>
                         <div class="text-uppercase small text-muted fw-semibold">Legacy Workspace</div>
-                        <h4 class="mb-1">Beginning Balance Encoding</h4>
+                        <h1 class="h3 mb-1">Beginning Balance Encoding</h1>
                         <div class="small text-muted">Encoded assets already owned by the university prior to system adoption.</div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">

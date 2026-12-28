@@ -30,6 +30,8 @@ if (!$row) {
 }
 
 $page_title = 'User: ' . ($row['full_name'] ?: $row['username']);
+$body_class = 'user-profile-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $active = (int) $row['is_active'] === 1;
 $locked = !empty($row['locked_until']) && strtotime((string) $row['locked_until']) > time();
@@ -49,7 +51,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
             <div class="d-flex align-items-center gap-3">
                 <?php echo employees_avatar_html(['first_name' => (string) ($row['full_name'] ?: $row['username']), 'last_name' => '', 'photo_path' => ''], 64); ?>
                 <div>
-                    <h4 class="mb-1"><?php echo h($row['full_name'] ?: $row['username']); ?></h4>
+                    <div class="page-kicker">Account profile</div>
+                    <h1 class="mb-1"><?php echo h($row['full_name'] ?: $row['username']); ?></h1>
                     <div class="text-muted">
                         <?php echo h($row['role_name'] ?? ''); ?> &middot; @<?php echo h($row['username']); ?>
                         &nbsp;<?php echo operational_status_badge('user', $active ? 'active' : 'inactive'); ?>

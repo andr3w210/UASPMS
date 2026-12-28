@@ -5,6 +5,8 @@ require_role('Administrator', 'Supply Officer', 'Property Officer');
 
 $db = db();
 $page_title = 'Transfer of Accountability';
+$body_class = 'transfers-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 $errors = [];
 $offices = [];
@@ -126,7 +128,20 @@ function transfer_clean_office_suffix(string $officeCode): string
 
 function transfer_force_office_suffix(string $propertyNumber, string $toOfficeCode): string
 {
-    return trim($propertyNumber);
+    $propertyNumber = trim($propertyNumber);
+    if ($propertyNumber === '') {
+        return '';
+    }
+
+    $officeSuffix = transfer_clean_office_suffix($toOfficeCode);
+    if (preg_match('/^(TEMP)-[A-Z0-9]+-(\d{4})-(\d+)$/i', $propertyNumber, $matches)) {
+        return strtoupper($matches[1]) . '-' . $officeSuffix . '-' . $matches[2] . '-' . $matches[3];
+    }
+    if (preg_match('/^(.+)-[A-Z0-9]+$/', $propertyNumber, $matches)) {
+        return $matches[1] . '-' . $officeSuffix;
+    }
+
+    return $propertyNumber . '-' . $officeSuffix;
 }
 
 function transfer_office_code(array $offices, int $officeId): string
@@ -382,7 +397,8 @@ function transfer_post_asset(
     $sourceType = (string) ($asset['source_type'] ?? '');
     $distributionItemDetailId = $sourceType === 'system' ? (int) ($asset['source_id'] ?? 0) : 0;
     $legacyAssetId = $sourceType === 'legacy' ? (int) ($asset['source_id'] ?? 0) : 0;
-    $propertyNumber = trim((string) ($asset['property_number'] ?? ''));
+    $originalPropertyNumber = trim((string) ($asset['property_number'] ?? ''));
+    $propertyNumber = $originalPropertyNumber;
     $fromOfficeId = (int) ($asset['current_office_id'] ?? 0);
     $fromEmployeeId = (int) ($asset['current_employee_id'] ?? 0);
     $fromRcId = (int) ($asset['current_rc_id'] ?? 0);
@@ -393,6 +409,13 @@ function transfer_post_asset(
         'employee_id' => $fromEmployeeId,
         'responsibility_code_id' => $fromRcId,
     ];
+
+    if ($fromOfficeId !== $toOfficeId) {
+        $propertyNumber = transfer_force_office_suffix($originalPropertyNumber, $toOfficeCode);
+        if ($propertyNumber !== $originalPropertyNumber && asset_identifier_conflict($db, 'property_number', $propertyNumber, $sourceType, $distributionItemDetailId ?: $legacyAssetId)) {
+            throw new RuntimeException('The receiving office property number already belongs to another asset. Resolve the duplicate before transferring this item.');
+        }
+    }
 
     $transferType = transfer_normalize_type($transferType);
     if (schema_has_column($db, 'asset_transfers', 'transfer_type')) {
@@ -1434,7 +1457,8 @@ require_once __DIR__ . '/../../includes/topbar.php';
                 <div class="transfer-shell mb-4">
                     <div class="transfer-hero">
                         <div>
-                            <h5 class="card-title mb-1">Transfer of Accountability</h5>
+                            <div class="workbench-eyebrow">Asset movement / custody</div>
+                            <h1 class="card-title mb-1">Transfer Desk</h1>
                             <div class="small text-muted">Move assets to a new office, accountable employee, and responsibility code.</div>
                         </div>
                         <span class="badge text-bg-light">

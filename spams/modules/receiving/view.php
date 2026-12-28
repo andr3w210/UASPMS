@@ -91,12 +91,17 @@ $totalRejected = array_sum(array_map(static fn($i) => (float) $i['quantity_rejec
 $printable = in_array($receiving['status'], ['completed', 'partial'], true);
 
 $page_title = 'Receiving: ' . $receiving['system_reference'];
+$body_class = 'receiving-detail-workbench';
+$suppress_standard_page_header = true;
 $flash = get_flash();
 require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/sidebar.php';
 require_once __DIR__ . '/../../includes/topbar.php';
 ?>
 <section class="section">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div><div class="page-kicker">Receiving record</div><h1 class="mb-1"><?php echo h($receiving['system_reference']); ?></h1><div class="text-muted">Review delivered quantities, inspection results, and receiving references.</div></div>
+    </div>
     <?php if ($flash): ?>
         <div class="alert alert-<?php echo h($flash['type'] === 'error' ? 'danger' : $flash['type']); ?>"><?php echo h($flash['message']); ?></div>
     <?php endif; ?>
@@ -104,7 +109,7 @@ require_once __DIR__ . '/../../includes/topbar.php';
     <div class="card shadow-sm mb-3">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
-                <h4 class="mb-1"><?php echo h($receiving['system_reference']); ?></h4>
+                <h2 class="h4 mb-1"><?php echo h($receiving['system_reference']); ?></h2>
                 <div class="text-muted">
                     PO <?php echo h($receiving['po_number']); ?> &middot; <?php echo h($receiving['supplier_name']); ?>
                     &nbsp;<span class="badge <?php echo h($statusClasses[$receiving['status']] ?? 'bg-secondary-lt'); ?>"><?php echo h(ucfirst((string) $receiving['status'])); ?></span>
