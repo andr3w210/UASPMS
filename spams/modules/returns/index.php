@@ -716,23 +716,29 @@ if (!$db) {
             $db->begin_transaction();
             try {
                 $userId = current_user_id();
+                $supplyOfficerEmployeeId = return_resolve_spmu_employee_id($db, $spmuOfficeId);
+                $supplyOfficerName = '';
+                if ($supplyOfficerEmployeeId > 0) {
+                    $supplyOfficerStmt = $db->prepare('SELECT first_name, middle_name, last_name, suffix_name FROM employees WHERE id = ? LIMIT 1');
+                    if ($supplyOfficerStmt) {
+                        $supplyOfficerStmt->bind_param('i', $supplyOfficerEmployeeId);
+                        $supplyOfficerStmt->execute();
+                        $supplyOfficerName = employee_display_name($supplyOfficerStmt->get_result()->fetch_assoc() ?: []);
+                        $supplyOfficerStmt->close();
+                    }
+                }
+                $hasSupplyOfficerSnapshot = schema_has_column($db, 'returns', 'supply_officer_name');
 
-                $ins = $db->prepare("
-                    INSERT INTO returns (
-                        system_reference,
-                        source_type,
-                        return_date,
-                        distribution_item_detail_id,
-                        legacy_asset_id,
-                        return_batch_id,
-                        office_id,
-                        employee_id,
-                        reason,
-                        remarks,
-                        status,
-                        created_by
-                    ) VALUES (?, ?, ?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), ?, ?, 'posted', ?)
-                ");
+                $insertSql = $hasSupplyOfficerSnapshot
+                    ? "INSERT INTO returns (
+                           system_reference, source_type, return_date, distribution_item_detail_id, legacy_asset_id,
+                           return_batch_id, office_id, employee_id, supply_officer_name, reason, remarks, status, created_by
+                       ) VALUES (?, ?, ?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, ''), ?, ?, 'posted', ?)"
+                    : "INSERT INTO returns (
+                           system_reference, source_type, return_date, distribution_item_detail_id, legacy_asset_id,
+                           return_batch_id, office_id, employee_id, reason, remarks, status, created_by
+                       ) VALUES (?, ?, ?, ?, ?, NULLIF(?, 0), NULLIF(?, 0), NULLIF(?, 0), ?, ?, 'posted', ?)";
+                $ins = $db->prepare($insertSql);
 
                 if (!$ins) {
                     throw new RuntimeException('Unable to prepare the return insert statement.');
@@ -792,7 +798,11 @@ if (!$db) {
                     $detailIdToSave = $sourceType === 'legacy' ? null : (int) ($assetRow['id'] ?? 0);
                     $legacyIdToSave = $sourceType === 'legacy' ? (int) ($assetRow['id'] ?? 0) : null;
 
-                    $ins->bind_param('sssiiiiissi', $systemRef, $sourceType, $form['return_date'], $detailIdToSave, $legacyIdToSave, $returnBatchId, $officeId, $employeeId, $form['reason'], $form['remarks'], $userId);
+                    if ($hasSupplyOfficerSnapshot) {
+                        $ins->bind_param('sss' . str_repeat('i', 5) . 'sssi', $systemRef, $sourceType, $form['return_date'], $detailIdToSave, $legacyIdToSave, $returnBatchId, $officeId, $employeeId, $supplyOfficerName, $form['reason'], $form['remarks'], $userId);
+                    } else {
+                        $ins->bind_param('sss' . str_repeat('i', 5) . 'ssi', $systemRef, $sourceType, $form['return_date'], $detailIdToSave, $legacyIdToSave, $returnBatchId, $officeId, $employeeId, $form['reason'], $form['remarks'], $userId);
+                    }
                     if (!$ins->execute()) {
                         throw new RuntimeException('Unable to save the return record.');
                     }
@@ -826,6 +836,7 @@ if (!$db) {
                             'return_batch_id' => $returnBatchId,
                             'office_id' => $officeId,
                             'employee_id' => $employeeId,
+                            'supply_officer_name' => $supplyOfficerName,
                             'reason' => $form['reason'],
                         ],
                         'description' => 'Posted asset return.',

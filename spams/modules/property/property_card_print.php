@@ -198,11 +198,12 @@ function property_card_append_movement_rows(mysqli $db, array &$card, string $so
         && schema_has_column($db, 'returns', 'legacy_asset_id')
         && schema_has_column($db, 'returns', 'distribution_item_detail_id')) {
         $returnColumn = $sourceType === 'legacy' ? 'rt.legacy_asset_id' : 'rt.distribution_item_detail_id';
+        $supplyOfficerSelect = schema_has_column($db, 'returns', 'supply_officer_name')
+            ? 'rt.supply_officer_name'
+            : "''";
         $stmt = $db->prepare("SELECT rt.system_reference, rt.return_date, rt.reason, rt.remarks,
-                                     o.office_name, e.first_name, e.middle_name, e.last_name, e.suffix_name
+                                     {$supplyOfficerSelect} AS supply_officer_name
                               FROM returns rt
-                              LEFT JOIN offices o ON o.id = rt.office_id
-                              LEFT JOIN employees e ON e.id = rt.employee_id
                               WHERE rt.source_type = ? AND {$returnColumn} = ? AND rt.status = 'posted'
                               ORDER BY rt.return_date ASC, rt.id ASC");
         if ($stmt) {
@@ -210,9 +211,9 @@ function property_card_append_movement_rows(mysqli $db, array &$card, string $so
             $stmt->execute();
             $result = $stmt->get_result();
             while ($result && ($row = $result->fetch_assoc())) {
-                $formerParty = trim(implode(' / ', array_filter([
-                    $row['office_name'] ?? '',
-                    employee_display_name($row),
+                $supplyParty = trim(implode(' / ', array_filter([
+                    'Supply and Property Management Unit',
+                    trim((string) ($row['supply_officer_name'] ?? '')),
                 ])));
                 $movementRows[] = [
                     'date' => $row['return_date'] ?? null,
@@ -222,7 +223,7 @@ function property_card_append_movement_rows(mysqli $db, array &$card, string $so
                     'receipt_cost' => $unitCost,
                     'issue_qty' => 0,
                     'issue_reference' => '',
-                    'issue_party' => $formerParty,
+                    'issue_party' => $supplyParty,
                     'remarks' => 'Returned to Supply'
                         . (!empty($row['reason']) ? ': ' . trim((string) $row['reason']) : ''),
                     '_order' => 2,
