@@ -6,7 +6,30 @@ No backend rewrite is required.
 ## What it does
 - Opens your existing web app URL inside Android WebView.
 - Supports file upload and camera capture for forms (for example PO scan upload).
+- Downloads generated documents through Android's download manager and can share the latest completed document.
+- Provides launcher shortcuts for QR scanning, Asset Registry, Receiving, and Issuances (long-press the app icon).
+- Shows an in-app retry action when all configured UASPMS server addresses fail.
 - Keeps your current PHP/MySQL system as the single backend.
+
+## Push notifications
+Push notifications are supported for direct UASPMS messages. To enable delivery:
+
+1. Register Android package `com.uaspms.mobile` in Firebase and place the
+   downloaded `google-services.json` in `android/app/`. This project-specific
+   file is ignored by Git and should stay local.
+2. Create a Firebase service account with permission to send FCM messages. Store
+   its JSON file outside the web root and set `FCM_SERVICE_ACCOUNT_PATH` in the
+   server environment (or `spams/.env`) to its absolute path.
+3. Apply `database/145_mobile_push_tokens.sql` to the SPAMS database.
+4. Build and install the app. Sign in and allow notifications when Android asks.
+   The signed-in app registers its device token automatically; a direct UASPMS
+   message then sends a push that opens the Messages screen.
+   The app menu also has **Enable push notifications** for devices where the
+   Android permission was previously declined.
+
+Push is disabled until both Firebase client values and the server service-account
+path are configured. No Firebase credentials are committed to this repository.
+FCM delivery requires Google Play services on the Android device.
 
 ## Default URL
 Configured in:

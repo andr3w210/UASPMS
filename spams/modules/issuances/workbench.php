@@ -72,9 +72,9 @@
                             <h3 class="h5 fw-bold mb-1"><span class="issuance-step-number me-2" aria-hidden="true">2</span>Choose supply stock</h3>
                             <div class="small text-muted">Issue directly from supply lots on hand, optionally narrowed to one PO.</div>
                         </div>
-                        <span class="badge text-bg-light"><?php echo count($stockItems); ?> available lot(s)</span>
                     </div>
 
+                    <?php if ($stockItems): ?>
                     <div class="workspace-summary-grid mb-3">
                         <div class="workspace-summary-card">
                             <div class="workspace-summary-label">Loaded Stock Lots</div>
@@ -126,23 +126,27 @@
 
                     <div class="table-responsive mobile-table-frame mb-4">
                         <table class="table table-sm align-middle" data-no-table-search id="stockTable">
+                            <colgroup>
+                                <col class="issuance-stock-lot-column">
+                                <col class="issuance-stock-description-column">
+                                <col class="issuance-stock-balance-column">
+                                <col class="issuance-stock-issue-column">
+                                <col class="issuance-stock-remarks-column">
+                            </colgroup>
                             <thead>
                                 <tr>
-                                    <th scope="col">Stock Ref</th>
-                                    <th scope="col">Type</th>
+                                    <th scope="col">Stock Lot</th>
                                     <th scope="col">Account / Class / Description</th>
-                                    <th scope="col" class="text-end">Received</th>
-                                    <th scope="col" class="text-end">Issued</th>
                                     <th scope="col" class="text-end">On Hand</th>
-                                    <th scope="col" class="ua-style-width-130px-29dbf95">Issue Qty</th>
-                                    <th scope="col" class="ua-style-width-220px-13bf890">Line Remarks</th>
+                                    <th scope="col">Issue Qty</th>
+                                    <th scope="col">Line Remarks</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php if ($stockItems): ?>
                                     <?php foreach ($groupedStockItems as $group): ?>
                                         <tr class="table-light" data-group-header="1">
-                                            <td colspan="8">
+                                            <td colspan="5">
                                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                                     <div>
                                                         <span class="fw-semibold"><?php echo h($group['classification_name'] ?: 'No inventory class'); ?></span>
@@ -167,37 +171,45 @@
                                             <td>
                                                 <div class="fw-semibold"><?php echo h($stockItem['system_reference']); ?></div>
                                                 <div class="small text-muted"><?php echo h($stockItem['receiving_reference'] ?? ''); ?><?php echo !empty($stockItem['po_number']) ? ' | PO ' . h($stockItem['po_number']) : ''; ?></div>
+                                                <div class="small text-muted">Received <?php echo h(format_quantity($stockItem['quantity_received'])); ?> · Issued <?php echo h(format_quantity($stockItem['quantity_issued'])); ?></div>
                                             </td>
-                                            <td><span class="badge text-bg-success-subtle">Supplies</span></td>
                                             <td>
                                                 <div class="fw-semibold"><?php echo h($stockItem['classification_name'] ?: 'No inventory class'); ?></div>
                                                 <div><?php echo h($stockItem['item_description']); ?></div>
                                                 <div class="small text-muted">
                                                     <?php echo h($stockItem['account_code'] ?: ''); ?><?php echo $stockItem['account_name'] ? ' - ' . h($stockItem['account_name']) : ''; ?>
                                                     <?php echo $uomLabel ? ' | ' . h($uomLabel) : ''; ?>
-                                                    <?php echo $stockItem['po_number'] ? ' | PO ' . h($stockItem['po_number']) : ''; ?>
                                                 </div>
                                             </td>
-                                            <td class="text-end"><?php echo h(format_quantity($stockItem['quantity_received'])); ?></td>
-                                            <td class="text-end"><?php echo h(format_quantity($stockItem['quantity_issued'])); ?></td>
                                             <td class="text-end fw-semibold"><?php echo h(format_quantity($stockItem['quantity_on_hand'])); ?></td>
                                             <td>
                                                 <input type="number" class="form-control form-control-sm issuance-quantity-input" step="1" min="0" max="<?php echo h((string) floor((float) $stockItem['quantity_on_hand'])); ?>" data-unit-cost="<?php echo h((string) $stockItem['unit_cost']); ?>" aria-label="Quantity to issue for <?php echo h($stockItem['system_reference']); ?>" name="items[<?php echo (int) $stockItem['id']; ?>][issue_quantity]" value="0">
                                             </td>
                                             <td>
-                                                <input type="text" class="form-control form-control-sm" name="items[<?php echo (int) $stockItem['id']; ?>][remarks]" value="">
+                                                <input type="text" class="form-control form-control-sm" aria-label="Remarks for <?php echo h($stockItem['system_reference']); ?>" name="items[<?php echo (int) $stockItem['id']; ?>][remarks]" value="">
                                             </td>
                                         </tr>
                                         <?php endforeach; ?>
                                     <?php endforeach; ?>
                                 <?php else: ?>
-                                    <tr><td colspan="8" class="text-center text-muted py-4">No supply stock is available yet. Receive accepted supply items first.</td></tr>
+                                    <tr><td colspan="5" class="text-center text-muted py-4">No supply lots match your search.</td></tr>
                                 <?php endif; ?>
                             </tbody>
                         </table>
                     </div>
+                    <?php else: ?>
+                    <div class="issuance-empty-stock" role="status">
+                        <span class="issuance-empty-stock-icon" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+                        <div>
+                            <h4>No supply stock available</h4>
+                            <p>Receive and accept supply items before issuing them. Available lots will appear here.</p>
+                            <a class="btn btn-sm btn-outline-primary" href="<?php echo h(base_url('modules/receiving/index.php')); ?>"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Go to Receiving</a>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                     </div>
 
+                    <?php if ($stockItems): ?>
                     <div class="issuance-post-bar d-flex flex-wrap align-items-center justify-content-between gap-3">
                         <div>
                             <div class="small text-muted">Selected supply lots</div>
@@ -206,6 +218,7 @@
                         </div>
                         <button type="submit" class="btn btn-primary btn-lg" <?php echo $stockItems ? '' : 'disabled'; ?>><i class="bi bi-send-check me-1" aria-hidden="true"></i> Post issuance &amp; prepare RIS</button>
                     </div>
+                    <?php endif; ?>
                 </form>
             </div>
         </div>

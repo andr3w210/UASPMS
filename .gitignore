@@ -108,6 +108,7 @@ android/key.properties
 android/keystore/*.jks
 android/keystore/*.keystore
 android/local.properties
+android/app/google-services.json
 
 # Android Studio generated / local-only files
 android/.idea/

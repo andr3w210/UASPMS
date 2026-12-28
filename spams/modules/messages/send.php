@@ -169,6 +169,12 @@ $insertStmt->execute();
 $messageId = (int) $insertStmt->insert_id;
 $insertStmt->close();
 
+try {
+    mobile_push_send_direct_message($db, $recipientUserId, $currentUserId);
+} catch (Throwable) {
+    error_log('Mobile push: direct-message notification failed.');
+}
+
 echo json_encode([
     'ok' => true,
     'message' => 'Message sent successfully.',

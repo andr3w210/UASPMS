@@ -5,4 +5,22 @@
     <string name="menu_refresh">Refresh</string>
     <string name="menu_scan_qr">Scan QR</string>
     <string name="menu_sms_gateway">Start SMS Gateway</string>
+    <string name="menu_share_download">Share latest downloaded document</string>
+    <string name="menu_push_notifications">Enable push notifications</string>
+    <string name="push_not_configured">Firebase push is not configured for this app build yet.</string>
+    <string name="connection_error_title">Unable to connect</string>
+    <string name="connection_error_message">The configured UASPMS addresses could not be reached. Check your network and retry.</string>
+    <string name="retry_connection">Retry</string>
+    <string name="download_blocked">This download is outside the configured UASPMS server and was blocked.</string>
+    <string name="download_description">Downloading from UASPMS</string>
+    <string name="download_started">Downloading %1$s</string>
+    <string name="download_failed">Could not start the download.</string>
+    <string name="no_download_to_share">No document has been downloaded yet.</string>
+    <string name="download_not_ready">The latest download is not ready yet.</string>
+    <string name="latest_document">Latest UASPMS document</string>
+    <string name="share_document">Share document</string>
+    <string name="shortcut_asset_registry">Asset Registry</string>
+    <string name="shortcut_receiving">Receiving</string>
+    <string name="shortcut_issuances">Issuances</string>
+    <string name="shortcut_scan_qr">Scan QR</string>
 </resources>

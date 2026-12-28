@@ -3116,6 +3116,9 @@ body.ua-skin.user-accounts-workbench .master-data-header .btn-primary {
 .issuance-workbench form > .issuance-post-bar { grid-column: 1 / -1; }
 .issuance-workbench .issuance-recipient-panel { padding: 1.15rem; border: 1px solid #dce5ef; border-radius: .95rem; background: #fff; box-shadow: 0 4px 18px rgba(20,44,72,.04); }
 .issuance-workbench .issuance-recipient-panel h3 { color: var(--issuance-navy); }
+.issuance-workbench .issuance-recipient-panel > .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-right: 0; margin-left: 0; }
+.issuance-workbench .issuance-recipient-panel > .row > [class*="col-"] { width: auto; max-width: none; padding-right: 0; padding-left: 0; }
+.issuance-workbench .issuance-recipient-panel > .row > .col-md-6 { grid-column: 1 / -1; }
 .issuance-workbench .form-label { color: #41536a; font-size: .82rem; font-weight: 650; }
 .issuance-workbench .form-control,
 .issuance-workbench .form-select { min-height: 2.65rem; border-color: #d4deea; }
@@ -3125,10 +3128,21 @@ body.ua-skin.user-accounts-workbench .master-data-header .btn-primary {
 .issuance-workbench .workspace-summary-card { padding: .85rem 1rem; border: 1px solid #dce5ef; border-radius: .8rem; background: #f7f9fc; }
 .issuance-workbench .workspace-summary-label { color: #697a90; font-size: .74rem; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
 .issuance-workbench .workspace-summary-value { margin-top: .2rem; color: var(--issuance-navy); font-size: 1.22rem; font-weight: 750; font-variant-numeric: tabular-nums; }
-.issuance-workbench #stockTable { min-width: 1050px; }
+.issuance-workbench #stockTable { width: 100%; min-width: 780px; table-layout: fixed; }
+.issuance-workbench #stockTable .issuance-stock-lot-column { width: 22%; }
+.issuance-workbench #stockTable .issuance-stock-description-column { width: 36%; }
+.issuance-workbench #stockTable .issuance-stock-balance-column { width: 12%; }
+.issuance-workbench #stockTable .issuance-stock-issue-column { width: 14%; }
+.issuance-workbench #stockTable .issuance-stock-remarks-column { width: 16%; }
+.issuance-workbench #stockTable input[type="text"] { width: 100%; min-width: 0; }
+.issuance-workbench #stockTable td { overflow-wrap: anywhere; }
 .issuance-workbench #stockTable thead th { position: sticky; z-index: 1; top: 0; background: #f1f5f9; color: #41536a; font-size: .74rem; letter-spacing: .035em; text-transform: uppercase; }
 .issuance-workbench #stockTable tbody tr[data-group-header="1"] td { padding-top: .8rem; padding-bottom: .8rem; border-top: 1px solid #dce5ef; background: #eaf1f8; }
 .issuance-workbench .issuance-quantity-input { min-width: 5rem; font-weight: 700; }
+.issuance-workbench .issuance-empty-stock { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; padding: 1.25rem; border: 1px dashed #c8d5e2; border-radius: .9rem; background: #f7f9fc; }
+.issuance-workbench .issuance-empty-stock-icon { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 2.75rem; place-items: center; border-radius: .8rem; background: #e8f0f7; color: var(--issuance-blue); font-size: 1.15rem; }
+.issuance-workbench .issuance-empty-stock h4 { margin: 0 0 .25rem; color: var(--issuance-navy); font-size: 1rem; font-weight: 700; }
+.issuance-workbench .issuance-empty-stock p { margin: 0 0 .75rem; color: #62748a; font-size: .9rem; }
 .issuance-workbench .issuance-post-bar { position: sticky; bottom: .75rem; z-index: 4; border-color: #cad8e6; border-radius: .95rem; background: rgba(255,255,255,.97); backdrop-filter: blur(8px); }
 .issuance-workbench > .col-12:last-child > .card { border: 1px solid #dce5ef; box-shadow: 0 5px 20px rgba(20,44,72,.045); }
 .issuance-workbench > .col-12:last-child h2 { color: var(--issuance-navy); }
@@ -3152,6 +3166,7 @@ body.ua-skin.user-accounts-workbench .master-data-header .btn-primary {
     .issuance-workbench form > .issuance-recipient-panel,
     .issuance-stock-workspace,
     .issuance-workbench form > .issuance-post-bar { grid-column: 1; }
+    .issuance-workbench .issuance-recipient-panel > .row { grid-template-columns: minmax(0, 1fr); }
     .issuance-workbench .issuance-post-bar { bottom: .4rem; padding: .8rem; }
 }
 .distribution-queue-panel {
@@ -3871,6 +3886,11 @@ body.ua-skin.module-master-data-list .master-data-header .text-uppercase {
 }
 
 @media (max-width: 767.98px) {
+    body.ua-skin.returns-workbench #main > .page-shell > .row {
+        margin-left: -10px;
+        margin-right: -10px;
+    }
+
     body.ua-skin .maintenance-workbench-hero,
     body.ua-skin .stock-catalog-workbench-hero,
     body.ua-skin .transfers-workbench .transfer-hero {

@@ -15,7 +15,8 @@ $partialCount = count(array_filter($purchaseOrders, static fn(array $po): bool =
 $completedCount = count(array_filter($purchaseOrders, static fn(array $po): bool => ($po['status'] ?? '') === 'completed'));
 ?>
 <style>
-.po-preview { --po-navy:#12345b; --po-blue:#1e5b91; background:#f3f6fa; display:grid; gap:1rem; margin:-1rem -1.25rem; min-height:calc(100vh - 6rem); padding:1.25rem; }
+.po-preview { --po-navy:#12345b; --po-blue:#1e5b91; background:#f3f6fa; display:grid; gap:1rem; margin:-1rem -1.25rem; min-height:calc(100vh - 6rem); min-width:0; padding:1.25rem; }
+.po-preview > * { min-width:0; }
 .po-preview-hero { align-items:center; background:linear-gradient(118deg,#102b50,#174a77 68%,#166d78); border-radius:1rem; color:#fff; display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; padding:1.4rem 1.6rem; }
 .po-preview-hero h1 { font-size:clamp(1.5rem,2.3vw,2rem); font-weight:750; letter-spacing:-.03em; margin:.15rem 0 .35rem; }
 .po-preview-hero p { color:rgba(255,255,255,.8); margin:0; max-width:48rem; }
@@ -28,12 +29,14 @@ $completedCount = count(array_filter($purchaseOrders, static fn(array $po): bool
 .po-preview-stat strong { color:#173552; display:block; font-size:1.45rem; margin-top:.15rem; }
 .po-preview-panel { padding:1.1rem; }
 .po-preview-filters { align-items:end; background:#f5f8fb; border:1px solid #e2eaf2; border-radius:.8rem; display:grid; gap:.7rem; grid-template-columns:1fr 1.1fr 1.1fr 1.1fr 1.5fr auto; padding:.8rem; }
+.po-preview-filters > * { min-width:0; }
+.po-preview-filters .form-control,.po-preview-filters .form-select:not(.select2-hidden-accessible),.po-preview-filters .select2-container { max-width:100%; min-width:0; width:100% !important; }
 .po-preview-table th { color:#5a6d83; font-size:.76rem; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
 .po-preview-table td { vertical-align:middle; }
 .po-preview-progress { background:#e8edf3; border-radius:1rem; height:.42rem; min-width:5rem; overflow:hidden; }
 .po-preview-progress span { background:#24816f; display:block; height:100%; }
-@media(max-width:900px){.po-preview-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.po-preview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.po-preview{margin:-.75rem -.75rem;padding:.75rem}.po-preview-filters{grid-template-columns:1fr}.po-preview-stats{gap:.55rem}.po-preview-stat{padding:.8rem}.po-preview-stat strong{font-size:1.2rem}}
+@media(max-width:900px){.po-preview{margin-inline:-12px}.po-preview-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.po-preview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.po-preview{margin:-.75rem -10px;padding:.75rem}.po-preview-filters{grid-template-columns:minmax(0,1fr)}.po-preview-stats{gap:.55rem}.po-preview-stat{padding:.8rem}.po-preview-stat strong{font-size:1.2rem}}
 </style>
 <div class="po-preview" id="poWorkbenchMain">
     <section class="po-preview-hero">

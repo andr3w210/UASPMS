@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_qr"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_camera"
+        android:shortcutShortLabel="@string/shortcut_scan_qr">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.uaspms.mobile"
+            android:targetClass="com.uaspms.mobile.MainActivity">
+            <extra android:name="SHORTCUT_ACTION" android:value="scan" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="asset_registry"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_view"
+        android:shortcutShortLabel="@string/shortcut_asset_registry">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.uaspms.mobile" android:targetClass="com.uaspms.mobile.MainActivity">
+            <extra android:name="APP_PATH" android:value="modules/property/index.php" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="receiving"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_agenda"
+        android:shortcutShortLabel="@string/shortcut_receiving">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.uaspms.mobile" android:targetClass="com.uaspms.mobile.MainActivity">
+            <extra android:name="APP_PATH" android:value="modules/receiving/index.php" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="issuances"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_send"
+        android:shortcutShortLabel="@string/shortcut_issuances">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.uaspms.mobile" android:targetClass="com.uaspms.mobile.MainActivity">
+            <extra android:name="APP_PATH" android:value="modules/issuances/index.php" />
+        </intent>
+    </shortcut>
+</shortcuts>

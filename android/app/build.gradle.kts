@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.google.gms.google-services")
 }
 
 import java.util.Properties
@@ -22,7 +23,6 @@ if (localPropsFile.exists()) {
 }
 fun localUrl(key: String, fallback: String): String =
     "\"${localProps.getProperty(key, fallback)}\""
-
 android {
     namespace = "com.uaspms.mobile"
     compileSdk = 34
@@ -31,8 +31,8 @@ android {
         applicationId = "com.uaspms.mobile"
         minSdk = 24
         targetSdk = 34
-        versionCode = 20
-        versionName = "2.0"
+        versionCode = 21
+        versionName = "2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -92,4 +92,5 @@ dependencies {
     implementation("androidx.camera:camera-view:1.3.1")
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
     implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.0")
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
 }

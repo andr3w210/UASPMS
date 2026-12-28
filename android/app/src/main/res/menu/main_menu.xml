@@ -12,6 +12,15 @@
         android:icon="@android:drawable/ic_menu_camera"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/menu_share_download"
+        android:title="@string/menu_share_download"
+        android:icon="@android:drawable/ic_menu_share"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_push_notifications"
+        android:title="@string/menu_push_notifications"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/menu_sms_gateway"
         android:title="@string/menu_sms_gateway"
         app:showAsAction="never" />

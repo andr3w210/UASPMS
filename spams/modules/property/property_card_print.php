@@ -37,6 +37,18 @@ $hasScopingFilter = $purchaseOrderId > 0
     || $fundNumber !== ''
     || $source !== 'all'
     || $itemType !== 'all';
+$hasAdvancedFilters = $purchaseOrderId > 0
+    || $officeId > 0
+    || $source !== 'all'
+    || $itemType !== 'all'
+    || $fundNumber !== ''
+    || $year > 0;
+$activeAdvancedFilterCount = (int) ($purchaseOrderId > 0)
+    + (int) ($officeId > 0)
+    + (int) ($source !== 'all')
+    + (int) ($itemType !== 'all')
+    + (int) ($fundNumber !== '')
+    + (int) ($year > 0);
 
 if ($db) {
     ensure_legacy_assets_fund_column($db);
@@ -436,7 +448,8 @@ if ($db) {
                     poi.item_type,
                     c.classification_name,
                     c.classification_family,
-                    ac.account_name
+                    ac.account_name,
+                    s.supplier_name
                 FROM distribution_item_details did
                 INNER JOIN distribution_items di ON di.id = did.distribution_item_id
                 INNER JOIN distributions d ON d.id = di.distribution_id AND d.status = 'posted'
@@ -446,6 +459,7 @@ if ($db) {
                 INNER JOIN purchase_order_items poi ON poi.id = ri.purchase_order_item_id
                 INNER JOIN receivings r ON r.id = ri.receiving_id
                 INNER JOIN purchase_orders po ON po.id = r.purchase_order_id
+                LEFT JOIN suppliers s ON s.id = po.supplier_id
                 LEFT JOIN funds f ON f.id = po.fund_id
                 LEFT JOIN classifications c ON c.id = poi.classification_id
                 LEFT JOIN account_codes ac ON ac.id = poi.account_code_id
@@ -545,7 +559,7 @@ if ($db) {
                             'receipt_cost' => (float) ($row['unit_cost'] ?? 0),
                             'issue_qty' => 0,
                             'issue_reference' => '',
-                            'issue_party' => '',
+                            'issue_party' => trim((string) ($row['supplier_name'] ?? '')),
                             'remarks' => 'IAR Number',
                         ],
                         [
@@ -586,6 +600,7 @@ if ($db) {
                         la.serial_no,
                         la.item_description,
                         la.unit_cost,
+                        s.supplier_name,
                         la.acquisition_date AS received_date,
                         la.system_reference AS iar_ref,
                         NULL AS useful_life_years,
@@ -620,6 +635,7 @@ if ($db) {
                     FROM legacy_assets la
                     LEFT JOIN classifications c ON c.id = la.classification_id
                     LEFT JOIN account_codes ac ON ac.id = la.account_code_id
+                    LEFT JOIN suppliers s ON s.id = la.supplier_id
                     LEFT JOIN funds f ON f.id = la.fund_id
                     LEFT JOIN offices o ON o.id = la.office_id
                     LEFT JOIN employees e ON e.id = la.employee_id
@@ -735,7 +751,7 @@ if ($db) {
                         'receipt_cost' => (float) ($row['unit_cost'] ?? 0),
                         'issue_qty' => 0,
                         'issue_reference' => '',
-                        'issue_party' => '',
+                        'issue_party' => trim((string) ($row['supplier_name'] ?? '')),
                         'remarks' => 'Beginning balance',
                     ],
                 ];
@@ -899,124 +915,466 @@ if ($db) {
             white-space: nowrap;
             text-align: center;
         }
+        .property-card-workbench {
+            background: #f2f5f9;
+            color: #182b43;
+        }
+        .property-card-workbench .print-wrap {
+            max-width: 1480px;
+            padding-bottom: 2rem;
+            padding-top: 1.25rem;
+        }
+        .property-card-workbench .pc-hero {
+            align-items: center;
+            background: linear-gradient(118deg, #102944 0%, #173f61 62%, #1c5974 100%);
+            border-radius: 1.1rem;
+            color: #fff;
+            display: flex;
+            gap: 1.5rem;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            overflow: hidden;
+            padding: clamp(1.25rem, 3vw, 2.1rem);
+            position: relative;
+        }
+        .property-card-workbench .pc-hero::after {
+            background: radial-gradient(circle, rgba(117, 206, 208, .18) 0, rgba(117, 206, 208, 0) 68%);
+            content: "";
+            height: 20rem;
+            pointer-events: none;
+            position: absolute;
+            right: -6rem;
+            top: -11rem;
+            width: 20rem;
+        }
+        .property-card-workbench .pc-hero-copy,
+        .property-card-workbench .pc-hero-actions { position: relative; z-index: 1; }
+        .property-card-workbench .pc-eyebrow {
+            color: #9bcbd2;
+            font-size: .72rem;
+            font-weight: 800;
+            letter-spacing: .13em;
+            margin: 0 0 .4rem;
+            text-transform: uppercase;
+        }
+        .property-card-workbench .pc-hero h1 {
+            color: #fff;
+            font-size: clamp(1.45rem, 2.4vw, 2rem);
+            font-weight: 750;
+            letter-spacing: -.025em;
+            margin: 0;
+        }
+        .property-card-workbench .pc-hero p:last-child {
+            color: #d0dce7;
+            font-size: .92rem;
+            margin: .45rem 0 0;
+            max-width: 48rem;
+        }
+        .property-card-workbench .pc-hero-actions {
+            align-items: center;
+            display: flex;
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            gap: .55rem;
+            justify-content: flex-end;
+        }
+        .property-card-workbench .pc-hero-actions .btn {
+            border-radius: .7rem;
+            font-weight: 650;
+            min-height: 2.7rem;
+        }
+        .property-card-workbench .pc-hero-actions .btn-outline-light {
+            background: rgba(255, 255, 255, .07);
+        }
+        .property-card-workbench .pc-search-panel {
+            background: #fff;
+            border: 1px solid #e1e8ef;
+            border-radius: 1rem;
+            box-shadow: 0 9px 28px rgba(23, 48, 75, .055);
+            margin-bottom: 1rem;
+            padding: clamp(1rem, 2vw, 1.45rem);
+        }
+        .property-card-workbench .pc-panel-heading {
+            align-items: center;
+            display: flex;
+            gap: .7rem;
+            margin-bottom: .8rem;
+        }
+        .property-card-workbench .pc-step {
+            align-items: center;
+            background: #e9f2f7;
+            border-radius: .65rem;
+            color: #175272;
+            display: inline-flex;
+            flex: 0 0 2.15rem;
+            font-size: .8rem;
+            font-weight: 800;
+            height: 2.15rem;
+            justify-content: center;
+        }
+        .property-card-workbench .pc-panel-heading h2 {
+            color: #16324c;
+            font-size: 1rem;
+            font-weight: 750;
+            margin: 0;
+        }
+        .property-card-workbench .pc-panel-heading p {
+            color: #627386;
+            font-size: .82rem;
+            margin: .1rem 0 0;
+        }
+        .property-card-workbench .pc-search-row {
+            align-items: end;
+            display: grid;
+            gap: .7rem;
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .property-card-workbench .pc-search-field label,
+        .property-card-workbench .pc-filter-field label {
+            color: #31475d;
+            font-size: .78rem;
+            font-weight: 700;
+            margin-bottom: .35rem;
+        }
+        .property-card-workbench .pc-search-field .form-control {
+            border-color: #cbd7e2;
+            border-radius: .72rem;
+            font-size: .96rem;
+            min-height: 2.9rem;
+            padding-left: 2.75rem;
+        }
+        .property-card-workbench .pc-search-field .form-control:focus,
+        .property-card-workbench .pc-filter-field .form-select:focus,
+        .property-card-workbench .pc-filter-field .select2-selection:focus {
+            border-color: #4284a8;
+            box-shadow: 0 0 0 .2rem rgba(38, 112, 151, .14);
+        }
+        .property-card-workbench .pc-search-wrap { position: relative; }
+        .property-card-workbench .pc-search-icon {
+            color: #718398;
+            left: .9rem;
+            pointer-events: none;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .property-card-workbench .pc-search-actions {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+        .property-card-workbench .pc-search-actions .btn {
+            border-radius: .72rem;
+            min-height: 2.9rem;
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+        .property-card-workbench .pc-filter-details {
+            border-top: 1px solid #e8edf2;
+            margin-top: 1rem;
+            padding-top: .85rem;
+        }
+        .property-card-workbench .pc-filter-details summary {
+            align-items: center;
+            color: #28445e;
+            cursor: pointer;
+            display: flex;
+            font-size: .86rem;
+            font-weight: 700;
+            gap: .55rem;
+            list-style: none;
+            min-height: 2.1rem;
+        }
+        .property-card-workbench .pc-filter-details summary::-webkit-details-marker { display: none; }
+        .property-card-workbench .pc-filter-chevron { color: #5d778c; transition: transform .18s ease; }
+        .property-card-workbench .pc-filter-details[open] .pc-filter-chevron { transform: rotate(90deg); }
+        .property-card-workbench .pc-filter-count {
+            background: #eaf2f7;
+            border-radius: 99px;
+            color: #235878;
+            font-size: .72rem;
+            font-weight: 750;
+            margin-left: .1rem;
+            padding: .15rem .5rem;
+        }
+        .property-card-workbench .pc-filter-help {
+            color: #78899a;
+            font-size: .79rem;
+            font-weight: 400;
+            margin-left: auto;
+        }
+        .property-card-workbench .pc-filter-grid {
+            display: grid;
+            gap: .85rem;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            padding-top: .85rem;
+        }
+        .property-card-workbench .pc-filter-field { min-width: 0; }
+        .property-card-workbench .pc-filter-field .form-select,
+        .property-card-workbench .pc-filter-field .select2-container .select2-selection--single {
+            border-color: #d1dce6;
+            border-radius: .65rem;
+            min-height: 2.55rem;
+        }
+        .property-card-workbench .pc-filter-field .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 2.4rem;
+            padding-left: .75rem;
+        }
+        .property-card-workbench .pc-filter-field .select2-container--default .select2-selection--single .select2-selection__arrow { height: 2.4rem; }
+        .property-card-workbench .pc-result-bar {
+            align-items: center;
+            background: #fff;
+            border: 1px solid #e1e8ef;
+            border-radius: .85rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: .75rem;
+            justify-content: space-between;
+            margin: 0 0 .9rem;
+            padding: .75rem .9rem;
+        }
+        .property-card-workbench .pc-result-count {
+            align-items: center;
+            color: #29445e;
+            display: flex;
+            font-size: .9rem;
+            font-weight: 750;
+            gap: .55rem;
+        }
+        .property-card-workbench .pc-result-count .bi { color: #287094; font-size: 1.05rem; }
+        .property-card-workbench .pc-result-controls {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: .6rem;
+        }
+        .property-card-workbench .pc-result-controls .btn { min-height: 2.35rem; }
+        .property-card-workbench .pc-selected-count { color: #627386; font-size: .8rem; min-width: 6.2rem; }
+        .property-card-workbench .pc-empty-state {
+            align-items: center;
+            background: #fff;
+            border: 1px dashed #bdcbd8;
+            border-radius: 1rem;
+            color: #627386;
+            display: flex;
+            gap: 1rem;
+            margin: 1rem 0;
+            padding: clamp(1.3rem, 3vw, 2rem);
+        }
+        .property-card-workbench .pc-empty-icon {
+            align-items: center;
+            background: #eef4f8;
+            border-radius: .9rem;
+            color: #346983;
+            display: inline-flex;
+            flex: 0 0 3.1rem;
+            font-size: 1.3rem;
+            height: 3.1rem;
+            justify-content: center;
+        }
+        .property-card-workbench .pc-empty-state h2 { color: #17344e; font-size: 1rem; font-weight: 750; margin: 0 0 .25rem; }
+        .property-card-workbench .pc-empty-state p { font-size: .86rem; margin: 0; }
+        .property-card-workbench .property-card-preview { margin-bottom: 1.25rem; }
+        .property-card-workbench .property-card-preview-tools {
+            align-items: center;
+            background: #e6edf3;
+            border: 1px solid #d8e2eb;
+            border-bottom: 0;
+            border-radius: .75rem .75rem 0 0;
+            color: #334b62;
+            display: flex;
+            flex-wrap: wrap;
+            gap: .65rem;
+            justify-content: space-between;
+            padding: .55rem .8rem;
+        }
+        .property-card-workbench .property-card-preview-tools .form-check { margin: 0; min-height: 1.35rem; }
+        .property-card-workbench .property-card-preview-tools .form-check-label { align-items: center; display: inline-flex; font-size: .82rem; font-weight: 700; gap: .4rem; }
+        .property-card-workbench .property-card-preview-tools .form-check-input { margin: 0; }
+        .property-card-workbench .pc-source-badge {
+            background: #fff;
+            border: 1px solid #cbd8e3;
+            border-radius: 99px;
+            color: #4a6075;
+            font-size: .69rem;
+            font-weight: 750;
+            letter-spacing: .035em;
+            padding: .18rem .55rem;
+            text-transform: uppercase;
+        }
+        .property-card-workbench .coa-card {
+            border-color: #bac7d2;
+            border-radius: 0 0 .8rem .8rem;
+            box-shadow: 0 10px 28px rgba(24, 46, 67, .07);
+            overflow: hidden;
+        }
+        .property-card-workbench .coa-card-page { margin-bottom: 0 !important; }
+        .property-card-workbench .coa-sheet { padding: 1.5rem 1.65rem; }
+        .property-card-workbench .coa-title { margin-top: .8rem; }
+        .property-card-workbench :focus-visible { outline: 3px solid #2a7d9e; outline-offset: 2px; }
+        @media (max-width: 991.98px) {
+            .property-card-workbench .pc-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .property-card-workbench .pc-hero { align-items: flex-start; flex-direction: column; }
+            .property-card-workbench .pc-hero-actions { justify-content: flex-start; }
+        }
+        @media (max-width: 575.98px) {
+            .property-card-workbench .print-wrap { padding-left: .7rem; padding-right: .7rem; }
+            .property-card-workbench .pc-search-row { grid-template-columns: 1fr; }
+            .property-card-workbench .pc-search-actions { display: grid; grid-template-columns: 1fr 1fr; }
+            .property-card-workbench .pc-filter-grid { grid-template-columns: 1fr; }
+            .property-card-workbench .pc-filter-help { display: none; }
+            .property-card-workbench .pc-result-bar { align-items: flex-start; flex-direction: column; }
+            .property-card-workbench .pc-result-controls { width: 100%; }
+            .property-card-workbench .pc-result-controls .btn { flex: 1 1 auto; }
+            .property-card-workbench .property-card-preview-tools { align-items: flex-start; flex-direction: column; }
+            .property-card-workbench .coa-sheet { padding: 1rem; }
+        }
         @media print {
             .no-print { display: none !important; }
+            .property-card-workbench,
+            .property-card-workbench .print-wrap { background: #fff !important; padding: 0 !important; }
             .print-wrap { max-width: none; }
-            .coa-card {
+            .property-card-workbench .property-card-preview { margin: 0; }
+            .property-card-workbench .coa-card {
                 border: 0;
+                border-radius: 0;
+                box-shadow: none;
+                overflow: visible;
             }
+            .property-card-workbench .coa-sheet { padding: 24px 0 0; }
         }
     
             <?php echo print_page_number_css(); ?></style>
 </head>
-<body>
-<div class="container mt-3 print-wrap">
-    <div class="no-print mb-3">
-        <div class="card">
-            <div class="card-body p-4">
-                <div class="workspace-header mb-3">
-                    <div class="workspace-header-copy">
-                        <p class="page-kicker mb-1">Property reports</p>
-                        <h4 class="page-title mb-1">Property Card Print</h4>
-                        <p class="text-muted small mb-0">Search by property number, serial number, or description to find individual assets, or use the filters to load a batch.</p>
-                    </div>
-                    <div class="workspace-actions">
-                        <a href="<?php echo base_url('modules/property/index.php'); ?>" class="btn btn-outline-secondary">Back to Property Register</a>
-                        <?php if ($hasScopingFilter && $cards): ?>
-                            <button type="button" class="btn btn-primary" id="printCurrentResult">Print Current Result</button>
-                        <?php endif; ?>
+<body class="property-card-workbench">
+<main class="container print-wrap">
+    <section class="pc-hero no-print" aria-labelledby="property-card-title">
+        <div class="pc-hero-copy">
+            <p class="pc-eyebrow">Property reports</p>
+            <h1 id="property-card-title">Property Card Print</h1>
+            <p>Find a property card by asset details, narrow the results with filters, then print one or several cards.</p>
+        </div>
+        <div class="pc-hero-actions">
+            <a href="<?php echo base_url('modules/property/index.php'); ?>" class="btn btn-outline-light"><i class="bi bi-arrow-left me-1"></i> Property Register</a>
+            <?php if ($hasScopingFilter && $cards): ?>
+                <button type="button" class="btn btn-light" id="printCurrentResult"><i class="bi bi-printer me-1"></i> <span id="printActionLabel">Print all <?php echo count($cards); ?> cards</span></button>
+            <?php endif; ?>
+        </div>
+    </section>
+
+    <section class="pc-search-panel no-print" aria-labelledby="search-panel-title">
+        <div class="pc-panel-heading">
+            <span class="pc-step" aria-hidden="true">01</span>
+            <div>
+                <h2 id="search-panel-title">Find property cards</h2>
+                <p>Search by property number, serial number, or item description.</p>
+            </div>
+        </div>
+        <form method="get">
+            <div class="pc-search-row">
+                <div class="pc-search-field">
+                    <label for="property-card-item-search">Search assets</label>
+                    <div class="pc-search-wrap">
+                        <i class="bi bi-search pc-search-icon" aria-hidden="true"></i>
+                        <input type="search" name="item_search" id="property-card-item-search" class="form-control" value="<?php echo h($itemSearch); ?>" maxlength="120" placeholder="Try a property number, serial number, or description">
                     </div>
                 </div>
-
-        <form method="get" class="row g-3 align-items-end">
-            <div class="col-md-6">
-                <label class="form-label" for="property-card-item-search">Search for one item</label>
-                <input type="search" name="item_search" id="property-card-item-search" class="form-control" value="<?php echo h($itemSearch); ?>" maxlength="120" placeholder="Property number, serial number, or description">
-                <div class="form-text">Matching assets are shown as separate property cards.</div>
+                <div class="pc-search-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i> Find cards</button>
+                    <a href="<?php echo base_url('modules/property/property_card_print.php'); ?>" class="btn btn-outline-secondary">Clear</a>
+                </div>
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Purchase Order</label>
-                <select name="purchase_order_id" class="form-select" data-placeholder="All Purchase Orders">
-                    <option value="">All Purchase Orders</option>
-                    <?php foreach ($purchaseOrders as $po): ?>
-                        <option value="<?php echo (int) $po['id']; ?>" <?php echo $purchaseOrderId === (int) $po['id'] ? 'selected' : ''; ?>>
-                            <?php echo h($po['po_number']); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <div class="form-text">Legacy assets do not have a linked PO unless they were encoded through the new transaction flow.</div>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Office</label>
-                <select name="office_id" class="form-select" data-placeholder="All Offices">
-                    <option value="">All Offices</option>
-                    <?php foreach ($offices as $office): ?>
-                        <option value="<?php echo (int) $office['id']; ?>" <?php echo $officeId === (int) $office['id'] ? 'selected' : ''; ?>>
-                            <?php echo h($office['office_name']); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">Source</label>
-                <select name="source" class="form-select">
-                    <option value="all" <?php echo $source === 'all' ? 'selected' : ''; ?>>All Sources</option>
-                    <option value="system" <?php echo $source === 'system' ? 'selected' : ''; ?>>System Transactions</option>
-                    <option value="legacy" <?php echo $source === 'legacy' ? 'selected' : ''; ?>>Beginning Balance</option>
-                </select>
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">Item Type</label>
-                <select name="item_type" class="form-select">
-                    <option value="all" <?php echo $itemType === 'all' ? 'selected' : ''; ?>>All Types</option>
-                    <option value="equipment" <?php echo $itemType === 'equipment' ? 'selected' : ''; ?>>Equipment</option>
-                    <option value="semi_expendable" <?php echo $itemType === 'semi_expendable' ? 'selected' : ''; ?>>Semi-Expendable</option>
-                </select>
-            </div>
-            <div class="col-md-1">
-                <label class="form-label">Fund No.</label>
-                <select name="fund_number" class="form-select">
-                    <option value="">All</option>
-                    <?php foreach (['01', '05', '06', '07'] as $fundOption): ?>
-                        <option value="<?php echo h($fundOption); ?>" <?php echo $fundNumber === $fundOption ? 'selected' : ''; ?>><?php echo h($fundOption . ' — ' . ($fundNumberLabels[$fundOption] ?? ('Fund ' . $fundOption))); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-md-1">
-                <label class="form-label">Year</label>
-                <select name="year" class="form-select">
-                    <option value="">All</option>
-                    <?php foreach ($years as $yearOption): ?>
-                        <option value="<?php echo (int) $yearOption; ?>" <?php echo $year === (int) $yearOption ? 'selected' : ''; ?>>
-                            <?php echo h((string) $yearOption); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-12 d-flex gap-2">
-                <button class="btn btn-primary" type="submit">Load Cards</button>
-                <a href="<?php echo base_url('modules/property/property_card_print.php'); ?>" class="btn btn-outline-secondary">Clear</a>
-            </div>
-        </form>
-                <?php if ($hasScopingFilter && $cards): ?>
-                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                        <span class="badge text-bg-light"><?php echo count($cards); ?> card(s) match this filter</span>
-                        <button type="button" class="btn btn-sm btn-link p-0" id="selectAllCards">Select all</button>
-                        <button type="button" class="btn btn-sm btn-link p-0" id="selectNoCards">Select none</button>
+            <details class="pc-filter-details" <?php echo $hasAdvancedFilters ? 'open' : ''; ?>>
+                <summary>
+                    <i class="bi bi-chevron-right pc-filter-chevron" aria-hidden="true"></i>
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    Advanced filters
+                    <?php if ($activeAdvancedFilterCount > 0): ?><span class="pc-filter-count"><?php echo $activeAdvancedFilterCount; ?> active</span><?php endif; ?>
+                    <span class="pc-filter-help">Purchase order, office, source, type, fund, and year</span>
+                </summary>
+                <div class="pc-filter-grid">
+                    <div class="pc-filter-field">
+                        <label for="property-card-po">Purchase Order</label>
+                        <select id="property-card-po" name="purchase_order_id" class="form-select" data-placeholder="All Purchase Orders">
+                            <option value="">All Purchase Orders</option>
+                            <?php foreach ($purchaseOrders as $po): ?>
+                                <option value="<?php echo (int) $po['id']; ?>" <?php echo $purchaseOrderId === (int) $po['id'] ? 'selected' : ''; ?>><?php echo h($po['po_number']); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="form-text">Legacy assets may not have a linked PO.</div>
                     </div>
-                <?php endif; ?>
-            </div>
-        </div>
-    </div>
+                    <div class="pc-filter-field">
+                        <label for="property-card-office">Office</label>
+                        <select id="property-card-office" name="office_id" class="form-select" data-placeholder="All Offices">
+                            <option value="">All Offices</option>
+                            <?php foreach ($offices as $office): ?>
+                                <option value="<?php echo (int) $office['id']; ?>" <?php echo $officeId === (int) $office['id'] ? 'selected' : ''; ?>><?php echo h($office['office_name']); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="pc-filter-field">
+                        <label for="property-card-source">Source</label>
+                        <select id="property-card-source" name="source" class="form-select">
+                            <option value="all" <?php echo $source === 'all' ? 'selected' : ''; ?>>All Sources</option>
+                            <option value="system" <?php echo $source === 'system' ? 'selected' : ''; ?>>System Transactions</option>
+                            <option value="legacy" <?php echo $source === 'legacy' ? 'selected' : ''; ?>>Beginning Balance</option>
+                        </select>
+                    </div>
+                    <div class="pc-filter-field">
+                        <label for="property-card-item-type">Item Type</label>
+                        <select id="property-card-item-type" name="item_type" class="form-select">
+                            <option value="all" <?php echo $itemType === 'all' ? 'selected' : ''; ?>>All Types</option>
+                            <option value="equipment" <?php echo $itemType === 'equipment' ? 'selected' : ''; ?>>Equipment</option>
+                            <option value="semi_expendable" <?php echo $itemType === 'semi_expendable' ? 'selected' : ''; ?>>Semi-Expendable</option>
+                        </select>
+                    </div>
+                    <div class="pc-filter-field">
+                        <label for="property-card-fund">Fund No.</label>
+                        <select id="property-card-fund" name="fund_number" class="form-select">
+                            <option value="">All Funds</option>
+                            <?php foreach (['01', '05', '06', '07'] as $fundOption): ?>
+                                <option value="<?php echo h($fundOption); ?>" <?php echo $fundNumber === $fundOption ? 'selected' : ''; ?>><?php echo h($fundOption . ' — ' . ($fundNumberLabels[$fundOption] ?? ('Fund ' . $fundOption))); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="pc-filter-field">
+                        <label for="property-card-year">Acquisition Year</label>
+                        <select id="property-card-year" name="year" class="form-select">
+                            <option value="">All Years</option>
+                            <?php foreach ($years as $yearOption): ?>
+                                <option value="<?php echo (int) $yearOption; ?>" <?php echo $year === (int) $yearOption ? 'selected' : ''; ?>><?php echo h((string) $yearOption); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-sm btn-primary" type="submit">Apply filters</button>
+                    <a href="<?php echo base_url('modules/property/property_card_print.php'); ?>" class="btn btn-sm btn-outline-secondary">Reset filters</a>
+                </div>
+            </details>
+        </form>
+    </section>
 
     <?php if (!$hasScopingFilter): ?>
-        <div class="text-center text-muted border rounded-3 bg-light-subtle py-5 px-3">
-            <i class="bi bi-clipboard2-plus d-block fs-1 mb-2"></i>
-            <h5 class="mb-1">Choose a report scope</h5>
-            <p class="mb-0">Search by property number, serial number, or description, or choose another filter to load property cards.</p>
-        </div>
+        <section class="pc-empty-state no-print" aria-live="polite">
+            <span class="pc-empty-icon"><i class="bi bi-clipboard2-search" aria-hidden="true"></i></span>
+            <div><h2>Start with an asset search</h2><p>Enter a property number, serial number, or description. Use advanced filters to load a batch of cards.</p></div>
+        </section>
     <?php elseif (!$cards): ?>
-        <div class="alert alert-info">No property cards found for the current filter.</div>
+        <section class="pc-empty-state no-print" aria-live="polite">
+            <span class="pc-empty-icon"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <div><h2>No property cards found</h2><p>Try a shorter search, check the spelling, or broaden the filters and search again.</p></div>
+        </section>
+    <?php else: ?>
+        <section class="pc-result-bar no-print" aria-label="Property card results">
+            <div class="pc-result-count"><i class="bi bi-files" aria-hidden="true"></i><span><?php echo count($cards); ?> <?php echo count($cards) === 1 ? 'card' : 'cards'; ?> found</span></div>
+            <div class="pc-result-controls">
+                <span class="pc-selected-count" id="selectedCardCount" aria-live="polite">None selected</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="selectAllCards">Select all</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="selectNoCards">Clear selection</button>
+            </div>
+        </section>
     <?php endif; ?>
 
     <?php foreach ($cards as $card): ?>
@@ -1030,16 +1388,18 @@ if ($db) {
                 trim((string) ($card['serial_no'] ?? '')),
             ]);
             $description = implode(' | ', $descriptionParts);
-            if ($classificationLabel !== '') {
-                $description = $classificationLabel . ' - ' . $description;
-            }
+            $assetClassification = ($card['item_type'] ?? '') === 'equipment' && $classificationLabel !== ''
+                ? $classificationLabel
+                : (string) ($card['account_name'] ?? '');
             $targetRows = 16;
             $blankRows = max(0, $targetRows - count($card['ledger']));
         ?>
-        <div class="coa-card coa-card-page mb-4" data-card-key="<?php echo h((string) ($card['card_key'] ?? '')); ?>">
-            <div class="no-print position-absolute top-0 start-0 p-2 bg-white border rounded-end">
-                <label class="form-check-label small"><input class="form-check-input property-card-select" type="checkbox" name="card_keys[]" value="<?php echo h((string) ($card['card_key'] ?? '')); ?>"> Select card</label>
+        <article class="property-card-preview" data-card-key="<?php echo h((string) ($card['card_key'] ?? '')); ?>">
+            <div class="property-card-preview-tools no-print">
+                <label class="form-check form-check-label"><input class="form-check-input property-card-select" type="checkbox" name="card_keys[]" value="<?php echo h((string) ($card['card_key'] ?? '')); ?>"> Include this card in print</label>
+                <span class="pc-source-badge"><?php echo h(($card['source_type'] ?? '') === 'legacy' ? 'Beginning balance' : 'System transaction'); ?></span>
             </div>
+            <div class="coa-card coa-card-page" data-card-key="<?php echo h((string) ($card['card_key'] ?? '')); ?>">
             <div class="p-3 p-lg-4 coa-sheet">
                 <div class="coa-appendix"><?php echo h($meta['appendix']); ?></div>
                 <div class="coa-title"><?php echo h($meta['title']); ?></div>
@@ -1050,7 +1410,7 @@ if ($db) {
                         <div class="coa-line-fill"><?php echo h(APP_NAME); ?></div>
                     </div>
                     <div class="coa-line-field">
-                        <div class="coa-line-label">Fund Number:</div>
+                        <div class="coa-line-label">Fund Cluster:</div>
                         <div class="coa-line-fill"><?php echo h($card['fund_number']); ?></div>
                     </div>
                 </div>
@@ -1061,7 +1421,7 @@ if ($db) {
                         <col style="width:28%">
                     </colgroup>
                     <tr>
-                        <td class="coa-label-cell"><?php echo h($meta['asset_label']); ?> : <span class="fw-normal"><?php echo h($card['account_name']); ?></span></td>
+                        <td class="coa-label-cell"><?php echo h($meta['asset_label']); ?> : <span class="fw-normal"><?php echo h($assetClassification); ?></span></td>
                         <td class="coa-label-cell" rowspan="2"><?php echo h($meta['number_label']); ?>: <span class="fw-normal"><?php echo h($card['property_number']); ?></span></td>
                     </tr>
                     <tr>
@@ -1133,6 +1493,7 @@ if ($db) {
                     </tbody>
                 </table>
             </div>
+            </div>
         </div>
     <?php endforeach; ?>
 </div>
@@ -1146,18 +1507,27 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    var cards = Array.prototype.slice.call(document.querySelectorAll('.coa-card'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.property-card-preview'));
     var selectAll = document.getElementById('selectAllCards');
     var selectNone = document.getElementById('selectNoCards');
     var printButton = document.getElementById('printCurrentResult');
-    if (selectAll) selectAll.addEventListener('click', function () { cards.forEach(function (card) { card.querySelector('.property-card-select').checked = true; }); });
-    if (selectNone) selectNone.addEventListener('click', function () { cards.forEach(function (card) { card.querySelector('.property-card-select').checked = false; }); });
+    var selectedCount = document.getElementById('selectedCardCount');
+    var printActionLabel = document.getElementById('printActionLabel');
+    function updateSelection() {
+        var count = cards.filter(function (card) { return card.querySelector('.property-card-select').checked; }).length;
+        if (selectedCount) selectedCount.textContent = count ? count + (count === 1 ? ' selected' : ' selected') : 'None selected';
+        if (printActionLabel) printActionLabel.textContent = count ? 'Print selected ' + count + (count === 1 ? ' card' : ' cards') : 'Print all ' + cards.length + (cards.length === 1 ? ' card' : ' cards');
+    }
+    if (selectAll) selectAll.addEventListener('click', function () { cards.forEach(function (card) { card.querySelector('.property-card-select').checked = true; }); updateSelection(); });
+    if (selectNone) selectNone.addEventListener('click', function () { cards.forEach(function (card) { card.querySelector('.property-card-select').checked = false; }); updateSelection(); });
+    cards.forEach(function (card) { card.querySelector('.property-card-select').addEventListener('change', updateSelection); });
     if (printButton) printButton.addEventListener('click', function () {
         var selected = cards.filter(function (card) { return card.querySelector('.property-card-select').checked; });
         cards.forEach(function (card) { card.style.display = selected.length && selected.indexOf(card) === -1 ? 'none' : ''; });
         window.print();
         window.setTimeout(function () { cards.forEach(function (card) { card.style.display = ''; }); }, 500);
     });
+    updateSelection();
 });
 </script>
 <?php if ($autoPrint && $hasScopingFilter && $cards): ?>
